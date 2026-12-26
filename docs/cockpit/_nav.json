@@ -1,0 +1,462 @@
+{
+  "product": "cockpit",
+  "basePath": "/docs/cockpit",
+  "sections": [
+    {
+      "id": "getting-started",
+      "title": "Getting started",
+      "order": 1,
+      "pages": [
+        {
+          "slug": "overview",
+          "title": "Overview",
+          "order": 1,
+          "status": "published",
+          "unlisted": false
+        },
+        {
+          "slug": "core-concepts",
+          "title": "Core concepts",
+          "order": 2,
+          "status": "published",
+          "unlisted": false
+        },
+        {
+          "slug": "quickstart",
+          "title": "Quickstart",
+          "order": 3,
+          "status": "published",
+          "unlisted": false
+        }
+      ]
+    },
+    {
+      "id": "self-host",
+      "title": "Self-host",
+      "order": 2,
+      "pages": [
+        {
+          "slug": "requirements",
+          "title": "Requirements",
+          "order": 1,
+          "status": "published",
+          "unlisted": true
+        },
+        {
+          "slug": "database",
+          "title": "Database and Edge Functions",
+          "order": 2,
+          "status": "published",
+          "unlisted": true
+        },
+        {
+          "slug": "app",
+          "title": "App and environment",
+          "order": 3,
+          "status": "published",
+          "unlisted": true
+        },
+        {
+          "slug": "first-user",
+          "title": "First user",
+          "order": 4,
+          "status": "published",
+          "unlisted": true
+        },
+        {
+          "slug": "upgrading",
+          "title": "Upgrading",
+          "order": 5,
+          "status": "published",
+          "unlisted": true
+        }
+      ]
+    },
+    {
+      "id": "features",
+      "title": "Features",
+      "order": 3,
+      "pages": [
+        {
+          "slug": "new-ui",
+          "title": "The New UI",
+          "order": 1,
+          "status": "published",
+          "unlisted": false,
+          "group": "Home"
+        },
+        {
+          "slug": "dash",
+          "title": "Dash",
+          "order": 2,
+          "status": "published",
+          "unlisted": false,
+          "group": "Home"
+        },
+        {
+          "slug": "search",
+          "title": "Search",
+          "order": 3,
+          "status": "published",
+          "unlisted": false,
+          "group": "Home"
+        },
+        {
+          "slug": "approvals",
+          "title": "Approvals",
+          "order": 4,
+          "status": "published",
+          "unlisted": false,
+          "group": "Inbox"
+        },
+        {
+          "slug": "tasks",
+          "title": "Tasks",
+          "order": 5,
+          "status": "published",
+          "unlisted": false,
+          "group": "Work"
+        },
+        {
+          "slug": "goals",
+          "title": "Goals",
+          "order": 6,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Strategy"
+        },
+        {
+          "slug": "campaigns",
+          "title": "Campaigns",
+          "order": 7,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Sales"
+        },
+        {
+          "slug": "pipeline",
+          "title": "Pipeline",
+          "order": 8,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Sales"
+        },
+        {
+          "slug": "deals",
+          "title": "Deals",
+          "order": 9,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Sales"
+        },
+        {
+          "slug": "products",
+          "title": "Products",
+          "order": 10,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Sales"
+        },
+        {
+          "slug": "content",
+          "title": "Content",
+          "order": 11,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Marketing"
+        },
+        {
+          "slug": "icp",
+          "title": "ICP",
+          "order": 12,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Marketing"
+        },
+        {
+          "slug": "assets",
+          "title": "Assets",
+          "order": 13,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Marketing"
+        },
+        {
+          "slug": "calendar",
+          "title": "Calendar",
+          "order": 14,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Operations & Product"
+        },
+        {
+          "slug": "work-items",
+          "title": "Work items",
+          "order": 15,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Operations & Product"
+        },
+        {
+          "slug": "pull-requests",
+          "title": "Pull requests",
+          "order": 16,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Operations & Product"
+        },
+        {
+          "slug": "github",
+          "title": "GitHub",
+          "order": 17,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Operations & Product"
+        },
+        {
+          "slug": "cases",
+          "title": "Cases",
+          "order": 18,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Support"
+        },
+        {
+          "slug": "users",
+          "title": "Users and members",
+          "order": 19,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Workforce"
+        },
+        {
+          "slug": "agents",
+          "title": "Connecting agents",
+          "order": 20,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Workforce"
+        },
+        {
+          "slug": "desks",
+          "title": "Desks",
+          "order": 21,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Workforce"
+        },
+        {
+          "slug": "permission-sets",
+          "title": "Permission sets",
+          "order": 22,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Workforce"
+        },
+        {
+          "slug": "accounts",
+          "title": "Accounts",
+          "order": 23,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Knowledge"
+        },
+        {
+          "slug": "contacts",
+          "title": "Contacts",
+          "order": 24,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Knowledge"
+        },
+        {
+          "slug": "activities",
+          "title": "Activities",
+          "order": 25,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Knowledge"
+        },
+        {
+          "slug": "meetings",
+          "title": "Meetings and extraction",
+          "order": 26,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Knowledge"
+        },
+        {
+          "slug": "territories",
+          "title": "Territories",
+          "order": 27,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Knowledge"
+        },
+        {
+          "slug": "knowledge",
+          "title": "Knowledge",
+          "order": 28,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Knowledge"
+        },
+        {
+          "slug": "routines",
+          "title": "Routines",
+          "order": 29,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Automations"
+        },
+        {
+          "slug": "llms",
+          "title": "LLMs",
+          "order": 30,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Automations"
+        },
+        {
+          "slug": "classifiers",
+          "title": "Classifiers",
+          "order": 31,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Automations"
+        },
+        {
+          "slug": "decision-flows",
+          "title": "Decision flows",
+          "order": 32,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Automations"
+        },
+        {
+          "slug": "decisions",
+          "title": "Decisions",
+          "order": 33,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Automations"
+        },
+        {
+          "slug": "workflows",
+          "title": "Workflows",
+          "order": 34,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Automations"
+        },
+        {
+          "slug": "integrations",
+          "title": "Integrations",
+          "order": 35,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        },
+        {
+          "slug": "api-keys",
+          "title": "API keys",
+          "order": 36,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        },
+        {
+          "slug": "domains",
+          "title": "Domains",
+          "order": 37,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        },
+        {
+          "slug": "approval-types",
+          "title": "Approval types",
+          "order": 38,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        },
+        {
+          "slug": "kg-health",
+          "title": "KG Health",
+          "order": 39,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        },
+        {
+          "slug": "meeting-pipeline",
+          "title": "Meeting pipeline",
+          "order": 40,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        },
+        {
+          "slug": "notifications",
+          "title": "Notifications",
+          "order": 41,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        },
+        {
+          "slug": "queues",
+          "title": "Queues",
+          "order": 42,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        },
+        {
+          "slug": "logs",
+          "title": "Logs",
+          "order": 43,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Administration"
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "title": "Reference",
+      "order": 4,
+      "pages": [
+        {
+          "slug": "mcp-tools",
+          "title": "MCP tools",
+          "order": 1,
+          "status": "published",
+          "unlisted": false
+        },
+        {
+          "slug": "permissions",
+          "title": "Permissions and API keys",
+          "order": 2,
+          "status": "published",
+          "unlisted": false
+        },
+        {
+          "slug": "entity-fields",
+          "title": "Entity fields",
+          "order": 3,
+          "status": "published",
+          "unlisted": false
+        },
+        {
+          "slug": "http-api",
+          "title": "HTTP API",
+          "order": 4,
+          "status": "published",
+          "unlisted": false
+        }
+      ]
+    }
+  ]
+}

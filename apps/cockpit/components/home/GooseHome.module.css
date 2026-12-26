@@ -1,0 +1,321 @@
+/* T####### — Goose Home (part 2). Scoped to this page; uses the app's
+ * existing tokens (--ink, --muted, --line, --accent, --bg1/--bg2). Visual
+ * reference: "Cockpit · A day with Goose" mockup. Type scale and card
+ * metrics measured from the reference at 1440px (T#######). */
+
+.home {
+  max-width: 42.75rem;
+  margin: 0 auto;
+  padding: 1.5rem 0 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+.hello {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 630;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--sub, var(--muted));
+}
+
+.greeting {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 590;
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.subline {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.card {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.goalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.goalName {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 590;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.goalPeriod {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.goalValue {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.goalValue strong {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.track {
+  height: 10px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.goalStats {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.goalFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.9rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 590;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--link, var(--accent));
+  font-size: 12.5px;
+  font-weight: 520;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sectionLink:hover {
+  text-decoration: underline;
+}
+
+.list,
+.sinceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem 0.25rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.row:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.tile {
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rowText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.rowTitle {
+  font-weight: 580;
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowAction {
+  color: var(--link, var(--accent));
+  font-size: 12.5px;
+  font-weight: 520;
+}
+
+.chev {
+  color: var(--muted);
+  display: inline-flex;
+}
+
+.sinceList li + li {
+  border-top: 1px solid var(--line);
+}
+
+.sinceRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.45rem 0.25rem;
+}
+
+a.sinceRow {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+a.sinceRow:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+a.sinceRow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sinceIcon {
+  color: var(--muted);
+  display: inline-flex;
+  padding-top: 0.15rem;
+}
+
+.sinceTitle {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* T#######: task number + title on Home's since rows. Wraps (long titles and
+ * unbroken strings never push the page sideways at 390px). */
+.sinceTaskLine {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* Mobile (mockup 390px): stacked cards, Review label dropped, a little
+ * bottom room so content clears part 1's bottom tabs. */
+@media (max-width: 640px) {
+  .home {
+    padding: 0.75rem 0 5.5rem;
+    gap: 1.4rem;
+  }
+  .greeting {
+    font-size: 1.55rem;
+  }
+  .card {
+    padding: 1.1rem 1.1rem 1rem;
+  }
+  .goalValue strong {
+    font-size: 1.55rem;
+  }
+  .rowAction {
+    display: none;
+  }
+  .goalFoot {
+    flex-wrap: wrap;
+  }
+}
+
+/* T####### — up to 3 Home goals, stacked in the order they were added. */
+.goalList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.goalListFoot {
+  margin: 0;
+  display: flex;
+  justify-content: flex-end;
+}

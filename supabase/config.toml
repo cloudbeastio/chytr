@@ -1,0 +1,225 @@
+# https://supabase.com/docs/guides/cli/config
+project_id = "your-project-ref"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public", "decisions"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+# GoTrue uses this to build the OAuth 2.1 **consent redirect** (must be a reachable URL, not 127.0.0.1, unless a server listens there). Claude “Connect” goes here → then shows consent on the same project as /auth/v1.
+[auth]
+site_url = "https://your-project-ref.supabase.co"
+# Invite-only project (security review C6). Public self-signup and anonymous sign-ins
+# are OFF: users exist only via the admin invite in Cockpit (/cockpit/api/users ->
+# auth.admin.inviteUserByEmail, service role), which GoTrue still allows with signup
+# disabled, and every login path passes shouldCreateUser:false. Do NOT also set
+# [auth.email] enable_signup = false: that key disables the email PROVIDER, which
+# would break OTP login and invites. The hosted dashboard toggle (Authentication ->
+# Sign In / Providers -> "Allow new users to sign up") must be set to match; this file
+# alone is not proof the hosted project is closed.
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+# Invite and login callbacks. site_url above stays the API host so OAuth
+# consent is {site_url}{authorization_url_path}. If redirect_to is not listed
+# here, GoTrue ignores it and sends the browser to site_url.
+# The invite email is dashboard-managed (no template in this repo). Its href
+# must be {{ .ConfirmationURL }} (embeds redirect_to). Do not use {{ .SiteURL }}
+# as the href — that is the API host, not Cockpit.
+additional_redirect_urls = [
+  "https://cockpit.example.com/login",
+  "https://cockpit.example.com/**",
+  "http://127.0.0.1:3000/**",
+  "http://localhost:3000/**",
+]
+
+[db]
+major_version = 17
+
+# Local `supabase db reset` applies migrations then this seed.
+# Hosted persistent QA skips auto-seed — apply supabase/seed.sql manually after migrations green.
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+
+[auth.oauth_server]
+# Path only — no query. GoTrue appends "?authorization_id=…"; a prior "?page=consent" became "?page=consent?authorization_id=…" (invalid).
+# Pair with Site URL = "https://<public-host>" (no /functions/… on the URL) so full redirect is "…/functions/v1/auth-pages?authorization_id=…".
+# If Site URL is already the function root (…/auth-pages), set authorization path in Dashboard to "/" only.
+enabled = true
+authorization_url_path = "/functions/v1/auth-pages"
+allow_dynamic_registration = true
+
+# Edge gateway JWT check (must live here for hosted deploy; see supabase.com/docs/guides/functions/function-configuration)
+[functions.auth-token]
+verify_jwt = false
+
+[functions.auth-pat]
+verify_jwt = false
+
+[functions.auth-pages]
+verify_jwt = false
+
+[functions.mcp]
+verify_jwt = false
+
+# Added 2026-09-21 (T####### release-verification follow-up). Shipped in
+# PR #1593 (T#######, agent message bus v2) with a per-function
+# supabase/functions/agent-bus/config.toml but no block here — per the
+# 2026-08-05 rule below ("a new function under supabase/functions/<slug>/
+# needs a block here, or it is at best mis-configured and at worst not
+# deployed"), the native Supabase GitHub integration deploys functions
+# declared HERE, not the per-function config.toml. Confirmed missing from
+# prod post-merge (GET .../functions/v1/agent-bus → 404 NOT_FOUND) while
+# .../functions/v1/mcp responded normally.
+[functions.agent-bus]
+verify_jwt = false
+
+[functions.rag-worker]
+verify_jwt = false
+
+[functions.enrichment-worker]
+verify_jwt = false
+
+[functions.oauth-integrations]
+verify_jwt = false
+
+[functions.search]
+verify_jwt = false
+
+[functions.google-sync]
+verify_jwt = false
+
+
+[functions.ingestion-worker]
+verify_jwt = false
+
+[functions.voice-token]
+verify_jwt = false
+
+[functions.voice-pages]
+verify_jwt = false
+
+
+[functions.skill-sync]
+verify_jwt = false
+
+[functions.cb-activity-classifier]
+verify_jwt = false
+
+[functions.cb-activity-process]
+verify_jwt = false
+
+# Transcript workflow mints a task; the task INSERT trigger calls this
+# (util.invoke_edge_function, no user JWT). verify_jwt=false or the
+# GitHub integration never deploys it and the POST 404s.
+[functions.extraction-route]
+verify_jwt = false
+
+# Added 2026-09-22 (T#######). Shipped in PR #1670/#1671/#1675 (Rank-1 decision
+# engine, migration (earlier migration)) with a
+# routine_config row, a pg_cron job ('routine-decision-worker', every 30s) and
+# the supabase/functions/decision-worker/ code -- but no block here. Same
+# incident class documented above for agent-bus (2026-09-21) and the 13-function
+# drift audit (2026-08-05): the native Supabase GitHub integration only deploys
+# functions declared in this file, so decision-worker was never live. The cron
+# job's util.invoke_edge_function('decision-worker', ...) POST 404'd silently
+# every 30s (fire-and-forget pg_net), decision_jobs enqueued by
+# cb-activity-classifier were never drained, and decisions.runs/answers/gates
+# stayed at 0 -- confirmed by the 2026-09-22 coo-daily edge-function snapshot
+# (4c: "decision-worker on main tree, absent from platform list_edge_functions
+# (40 slugs)"). verify_jwt=false matches every other pg_cron-invoked worker
+# above (cb-activity-classifier, rag-worker, etc.) -- the caller is Postgres via
+# util.invoke_edge_function, not a user JWT.
+[functions.decision-worker]
+verify_jwt = false
+
+[functions.notion-sync]
+verify_jwt = false
+
+[functions.cockpit-api]
+verify_jwt = false
+
+[functions.record-update]
+verify_jwt = false
+
+# ------------------------------------------------------------------
+# Added 2026-08-05 (task df1f59c7 drift audit). These 13 functions were
+# LIVE-deployed with verify_jwt=false — confirmed against prod via
+# mcp__Supabase__list_edge_functions — but had NO declaration anywhere in
+# this repo: not here, not in a per-function
+# supabase/functions/<slug>/config.toml. Undeclared means the Supabase
+# default (verify_jwt=true) applies, so any config-driven deploy would have
+# silently flipped all 13 to JWT-required — the same incident class as the
+# ops-heartbeat/ops-dispatch verify_jwt slip of 2026-08-04, which kills a
+# function's callers silently rather than loudly.
+#
+# This matters MORE, not less, now that deploys run through the native
+# Supabase GitHub integration ("Deploy to production", Settings →
+# Integrations) rather than a bespoke Actions workflow: per
+# https://supabase.com/docs/guides/deployment/branching/github-integration
+# that path deploys "Edge Functions declared in config.toml" on every merge
+# to the production branch. Declaration here is what makes a function both
+# deployable and correctly configured. With these 13 added, all 36
+# functions on disk are declared (verified: 0 undeclared).
+#
+# Rule of thumb: a new function under supabase/functions/<slug>/ needs a
+# block here, or it is at best mis-configured and at worst not deployed.
+[functions.entity-extractor]
+verify_jwt = false
+
+[functions.search-maintenance]
+verify_jwt = false
+
+[functions.backfill-orchestrator]
+verify_jwt = false
+
+[functions.github-webhook]
+verify_jwt = false
+
+[functions.github-repo-status]
+verify_jwt = false
+
+[functions.pgflow-step-worker]
+verify_jwt = false
+
+# Added 2026-11-13 (T#######, follow-up to T####### / PR #2498). task-close-gate
+# (Cockpit close-approve / Board Done -> merge_and_close chokepoint, T#######)
+# was never declared here, so the native Supabase GitHub integration never
+# deployed it: QA branch your-project-ref returned 404 NOT_FOUND on
+# POST /functions/v1/task-close-gate (Tester probe, 2026-11-13), and prod is
+# still the hand-deployed v1 of 2026-09-18. Same incident class as agent-bus /
+# decision-worker above. verify_jwt=false per the function's own header
+# ("Deploy: --no-verify-jwt ... this function verifies the JWT itself"): every
+# request without a valid user JWT still gets a 401 from the function, which
+# calls auth.getUser on the bearer token before doing anything.
+[functions.task-close-gate]
+verify_jwt = false
+
+# Added 2026-11-21 (T#######, Tester F4 on T#######). icp-scoring-worker
+# (T####### Phase 2) was never declared here, so the native Supabase GitHub
+# integration never deployed it: pg_cron 'routine-icp-scoring-worker' (*/5)
+# got 404 NOT_FOUND on BOTH the QA branch and prod. verify_jwt=false because
+# the caller is pg_cron via util.invoke_edge_function (no user JWT); the
+# function gates itself with requireCronOrService (x-cron-secret / service
+# role) before doing anything. Spend is bounded by routine_config
+# (max_work_units, default 15) + the 5-minute cadence.
+[functions.icp-scoring-worker]
+verify_jwt = false
+
+# T####### newsletter (the operator 2026-12-16). Each gates itself:
+#   newsletter-subscribe — shared secret (resend.signup_shared_secret) from your website's server-side signup route
+#   newsletter-webhook   — Svix signature (resend.webhook_secret)
+#   resend-publisher     — requireCronOrService (pg_cron resend-publisher-tick)
+[functions.newsletter-subscribe]
+verify_jwt = false
+
+[functions.newsletter-webhook]
+verify_jwt = false
+
+[functions.resend-publisher]
+verify_jwt = false

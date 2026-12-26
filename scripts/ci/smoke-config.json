@@ -1,0 +1,33 @@
+{
+  "baselineFile": "supabase/migrations/00000000000000_baseline.sql",
+  "functionSchemas": [
+    "public",
+    "ops",
+    "decisions",
+    "util"
+  ],
+  "anonExecuteAllowlist": [
+    "is_admin",
+    "is_owner",
+    "is_same_team",
+    "pat_has",
+    "role_allows",
+    "search_entities_resolve"
+  ],
+  "rlsExceptions": [],
+  "emptyTables": [
+    "public.accounts",
+    "public.contacts",
+    "public.deals",
+    "public.projects",
+    "public.tasks",
+    "public.approvals",
+    "public.activities",
+    "public.cockpit_notifications",
+    "public.task_links",
+    "ops.routines",
+    "ops.agent_runtimes",
+    "ops.work_items"
+  ],
+  "unsetOwner": "00000000-0000-0000-0000-000000000001"
+}

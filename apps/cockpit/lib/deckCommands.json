@@ -1,0 +1,110 @@
+{
+  "note": "Curated launcher registry for the swipe deck's end-of-deck command launcher (design doc §6.2, build spec wave 3). Explicit in-repo JSON, not a runtime parse of (internal agent config) — see the design doc's 'Decision — curated in-repo JSON registry' (apps/cockpit has no filesystem access to (internal agent config) at request time). v1 is READ/PROPOSE-ONLY: tapping a chip seeds the end-of-deck graph chat with a status/what's-due question about that workflow — it does NOT dispatch an agent run. Keep in sync with (internal agent config) when a command is added/renamed/retired (a lint check can flag drift later; see design doc §6.2 cost note).",
+  "commands": [
+    {
+      "slug": "meeting-cleanup",
+      "label": "Meeting cleanup (EOD sweep)",
+      "group": "Pipeline ops",
+      "description": "Straggler meeting-ingest pass → stale-claim expiry → Stage-2 assembly → PR. The once-daily EOD reconciliation sweep (renamed from daily-pipeline 2026-07-25 — the hourly meeting-ingest job is now the primary lane).",
+      "seed_prompt": "What's the status of the meeting-cleanup sweep — when did it last run, how many stragglers did it ingest, and is anything overdue?"
+    },
+    {
+      "slug": "stage-2-review",
+      "label": "Stage-2 review queue",
+      "group": "Pipeline ops",
+      "description": "Open Stage-2 flags — misheard names, duplicate entities, unidentified people/companies.",
+      "seed_prompt": "What's currently open in the Stage-2 review queue right now — how many flags, and what's the oldest one?"
+    },
+    {
+      "slug": "approvals",
+      "label": "Approval queue",
+      "group": "Pipeline ops",
+      "description": "Sweep the cb-main approvals table for resolved verdicts and write them back to the wiki.",
+      "seed_prompt": "What's pending in my approval queue right now, and what are the oldest items?"
+    },
+    {
+      "slug": "meeting-ingest",
+      "label": "Meeting ingest (hourly)",
+      "group": "Pipeline ops",
+      "description": "Hourly enrich (Direction A) → extract, per note, in one run. Renamed + reshaped from extract-ready-meetings 2026-07-25 — now the primary meeting-pipeline lane.",
+      "seed_prompt": "Are there any meetings pending enrichment or ready for extraction that haven't been processed yet, and how many?"
+    },
+    {
+      "slug": "briefs",
+      "label": "Upcoming briefs",
+      "group": "Briefs",
+      "description": "Pre-call meeting briefs for upcoming calendar events, plus the rolling register.",
+      "seed_prompt": "What upcoming calls have briefs right now, and are any missing, stale, or due for a refresh?"
+    },
+    {
+      "slug": "analyze-validated",
+      "label": "Stage-3 analysis backlog",
+      "group": "Analysis & memory",
+      "description": "Deep analysis + task proposals over entities that have cleared Stage-2 validation.",
+      "seed_prompt": "Which validated entities are waiting on Stage-3 analysis right now, and what would /analyze-validated pick up if it ran?"
+    },
+    {
+      "slug": "memory-update",
+      "label": "Memory health",
+      "group": "Analysis & memory",
+      "description": "Weekly memory confidence/outcome updates from insights and agent-output feedback.",
+      "seed_prompt": "What's the current state of memories.json — how many active memories, and is anything overdue for a confidence review?"
+    },
+    {
+      "slug": "generate-now",
+      "label": "Regenerate NOW.md",
+      "group": "Analysis & memory",
+      "description": "Rebuild the derived state-of-play snapshot from the commit log and current files.",
+      "seed_prompt": "How stale is NOW.md right now, and what's changed in the graph since it was last generated?"
+    },
+    {
+      "slug": "marketing-engine",
+      "label": "Marketing engine",
+      "group": "Marketing",
+      "description": "Content strategy, scheduling, and publish pipeline for the website and X.",
+      "seed_prompt": "What does the marketing engine's current content pipeline look like — what's scheduled, drafted, or overdue?"
+    },
+    {
+      "slug": "sdr-engine",
+      "label": "SDR engine",
+      "group": "SDR",
+      "description": "Source → qualify → gated-draft → triage outbound prospecting funnel.",
+      "seed_prompt": "What's the current state of the SDR funnel right now — how many prospects at each stage, and any drafts waiting on approval?"
+    },
+    {
+      "slug": "lint-wiki",
+      "label": "Wiki health (lint)",
+      "group": "Repo health",
+      "description": "Read-only sweep for broken links, one-way links, orphan pages, stale claims, and duplicate candidates.",
+      "seed_prompt": "What does the last wiki-lint pass show — any broken links, orphan pages, or stale claims worth flagging?"
+    },
+    {
+      "slug": "questions-digest",
+      "label": "Open questions digest",
+      "group": "Repo health",
+      "description": "Ranked open questions across the Stage-2 queue and entity Open Questions sections.",
+      "seed_prompt": "What are the top open questions across the Stage-2 queue and entity files right now?"
+    },
+    {
+      "slug": "resolve-blockers",
+      "label": "Open build blockers",
+      "group": "Repo health",
+      "description": "Bounded loop that drives /build's Blockers list to resolution.",
+      "seed_prompt": "Are there any open build blockers right now that still need resolving?"
+    },
+    {
+      "slug": "review-prs",
+      "label": "Open PR triage",
+      "group": "Repo health",
+      "description": "Bucket open PRs by routine/feature and decide merge / defer / close-stale.",
+      "seed_prompt": "What open PRs are there right now, and how would they be triaged — merge, defer, or close?"
+    },
+    {
+      "slug": "reconcile-cockpit",
+      "label": "Cockpit reconcile",
+      "group": "Repo health",
+      "description": "Assert wiki⇄Cockpit invariants (open-in-wiki ⇔ one pending approval, no re-opened decided rows).",
+      "seed_prompt": "Is the wiki in sync with Cockpit right now, or are there any open discrepancies?"
+    }
+  ]
+}

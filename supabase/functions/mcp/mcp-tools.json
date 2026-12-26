@@ -1,0 +1,722 @@
+{
+  "tools": [
+    { "name": "rag_search", "required_scopes": ["rag:read"] },
+    { "name": "entity_match_search", "required_scopes": ["rag:read"] },
+    {
+      "name": "search",
+      "required_scopes": ["rag:read"],
+      "description": "Scoped hybrid+entity search: one-shot Grok intent router, optional explicit domain_name/deal_name/project_name filters, gte-small + RRF. In-process in MCP (no HTTP to Edge search)."
+    },
+    { "name": "timeline_for_entity", "required_scopes": ["activities:read", "mentions:read"] },
+    {
+      "name": "activity_timeline",
+      "required_scopes": ["activities:read"],
+      "description": "Owner-scoped activity feed across all entities (temporal read, not entity-scoped like timeline_for_entity). Keyset pagination + coverage declaration (Google via sync; Outlook via Claude activity_create)."
+    },
+    { "name": "activity_create", "required_scopes": ["activities:write"] },
+    { "name": "mention_add", "required_scopes": ["mentions:write", "activities:write"] },
+    { "name": "contact_intake", "required_scopes": ["contacts:write", "accounts:write"] },
+    { "name": "scorecard_get", "required_scopes": ["<dynamic: contacts:read|accounts:read|deals:read>"] },
+    { "name": "campaign_list", "required_scopes": ["campaigns:read"] },
+    { "name": "accounts_due_for_enrichment", "required_scopes": ["accounts:read"] },
+    { "name": "campaign_members_list", "required_scopes": ["campaigns:read"] },
+    {
+      "name": "sdr_member_add_dedupe_check",
+      "required_scopes": ["campaigns:read"],
+      "description": "T#######/T####### owner-wide name+domain check before account mint / campaign_member_add. skipped_sibling_campaign = account already on a sibling campaign (T#######; dual_membership_opt_in bypasses). reject = product_platform | geo_mismatch | domain_mismatch | source_url_domain_mismatch. Includes disqualified/suppressed members. T#######: skipped_relationship (reason relationship=warm|partner|customer|personal) when contact_id or the matched account is not cold; relationship_override=true bypasses. Never auto-merges."
+    },
+    {
+      "name": "campaign_member_add",
+      "required_scopes": ["campaigns:write"],
+      "description": "Add a contact or account to a campaign after sdr_member_add_dedupe_check. T#######: warm|partner|customer|personal relationships return skipped_relationship without insert unless relationship_override=true (stamped on member metadata)."
+    },
+    {
+      "name": "campaign_member_update",
+      "required_scopes": ["campaigns:write"],
+      "description": "Update a campaign_members row's member_status and/or metadata.sdr (merged, never replaced) — the DQ/suppress write path (T#######)."
+    },
+    {
+      "name": "approval_create",
+      "required_scopes": ["approvals:write"],
+      "description": "Create a pending approval. Entity create/update MUST send on_approve or table+fields (legal columns only). Never item_type=manual for a new account/contact/campaign. FKs: uuid or slug; card shows the name. Optional after[] (approval/task ids or task short_ids) + after_require_merged: edges written in the same call; the card waits until predecessors are satisfied after[] is validated before the card is inserted (unknown predecessor = no card). A caller-supplied metadata.dependency_override is dropped. cockpit_question cards: pass work_item_id (the work item you ask from) -> metadata.origin; the operator's answer wakes that session directly (omitted: your live claim; none -> origin_missing). Options in metadata.options are answered as decision_notes 'selected: <option>' + metadata.selected_option."
+    },
+    { "name": "approval_list", "required_scopes": ["approvals:read"], "description": "List approvals in the operator's queue order (public.approval_dependency_state, the same order Cockpit /deck and /approvals use). Pending cards carry queue_position, state (ready|waiting|flagged), waiting_on[], unblocks[] and kicks_off[] (what approving it starts). Promote cards are never hidden for unmet task dependencies. Args: status, item_type, ready_only (hide waiting cards), compact (drop item_snapshot/proposed_payload/agent_irac), limit." },
+    { "name": "approval_rank_set", "required_scopes": ["approvals:write"], "description": "T#######: set the CoS priority order of pending approvals. Ordering write only (never status, decision or on_approve). items [{approval_id, tier do_now|today|backlog|hold, rank?, reason?}], ready_as_of (the review date, default now), note, clear. Decided/missing cards come back in refused[]. Requires actor_runtime_id. Cockpit /approvals + deck render the order, tier chips, reasons and the as-of header." },
+    { "name": "approval_resolve", "required_scopes": ["approvals:write"], "description": "Resolve an approval through public.resolve_approval(). A user session records auth.uid() as human (passed actor ignored). A PAT records the token as agent. Human-only classes can be approved only by an owner or admin. A member cannot approve their own card. A card waiting on unmet predecessors returns {ok:false, error:'waiting', waiting_on}; pass approve_anyway=true to override: one authorised call (resolve_approval_override), recorded in decision_notes and metadata.dependency_overridden; nothing is written to the card if the call is refused." },
+    { "name": "deal_proposals", "required_scopes": ["deals:read"] },
+    {
+      "name": "deals_list",
+      "required_scopes": ["deals:read"],
+      "description": "List CRM deals: stage, closed, forecast_*, amounts, lead_source, Globex fields (scorecard, deal_summary, deal_details, product_offering, strategic_questions, next_steps); optional filter closed, id, name, lead_source (not deal_proposals)."
+    },
+    {
+      "name": "deal_update",
+      "required_scopes": ["deals:write"],
+      "description": "Update writable deal fields via apply_field_write — currently lead_source (outbound-email | x | referral-client | warm-intro | owner-network | inbound-site | partner | claude; null clears)."
+    },
+    {
+      "name": "deal_scorecard_set",
+      "required_scopes": ["deals:write"],
+      "description": "Write ARMBAR scorecard (schema_version 1) + narrative fields; mirrors probability→forecast_percentage; product_offering jsonb array."
+    },
+    { "name": "deal_proposal_resolve", "required_scopes": ["deals:write"] },
+    { "name": "entity_get", "required_scopes": ["<dynamic: contacts:read|accounts:read|deals:read|projects:read|campaigns:read>"] },
+    { "name": "extraction_pending", "required_scopes": ["approvals:read"] },
+    { "name": "extraction_review", "required_scopes": ["approvals:write"] },
+    { "name": "extraction_review_bulk", "required_scopes": ["approvals:write"] },
+    { "name": "extraction_threshold_set", "required_scopes": ["approvals:write"] },
+    { "name": "extraction_metrics", "required_scopes": ["approvals:read"] },
+    { "name": "skill_list", "required_scopes": ["approvals:read"] },
+    { "name": "skill_get", "required_scopes": ["approvals:read"] },
+    { "name": "skill_metrics", "required_scopes": ["approvals:read"] },
+    {
+      "name": "skill_create",
+      "required_scopes": ["skills:write"],
+      "description": "Create a skill knowledge doc (public.skills) and enqueue sync to xAI Collections."
+    },
+    {
+      "name": "skill_update",
+      "required_scopes": ["skills:write"],
+      "description": "Update a skill doc by id; enqueue xAI Collection re-sync."
+    },
+    { "name": "entity_search_diag", "required_scopes": ["rag:read"] },
+    {
+      "name": "entity_state_get",
+      "required_scopes": ["<dynamic: contacts:read|accounts:read|deals:read|projects:read>"],
+      "description": "Read brain-log agent_state for an entity (contacts|accounts|deals|projects)."
+    },
+    {
+      "name": "entity_state_set",
+      "required_scopes": ["<dynamic: contacts:write|accounts:write|deals:write|projects:write>"],
+      "description": "Replace brain-log agent_state for an entity, with optional optimistic concurrency."
+    },
+    {
+      "name": "entity_state_patch",
+      "required_scopes": ["<dynamic: contacts:write|accounts:write|deals:write|projects:write>"],
+      "description": "Shallow-merge a patch into agent_state, with optional optimistic concurrency."
+    },
+    {
+      "name": "entity_note_add",
+      "required_scopes": ["notes:write"],
+      "description": "Append a brain-log note (observation) to an entity."
+    },
+    {
+      "name": "entity_notes_list",
+      "required_scopes": ["notes:read"],
+      "description": "List recent brain-log notes for an entity, newest first. Long note bodies are truncated for transport; see the tool's full description for the truncated/omitted-notes contract."
+    },
+    {
+      "name": "work_clock_in",
+      "required_scopes": ["work:write"],
+      "description": "Claim a unit of work. Pass the dispatched work_item_id to claim exactly that row (never inserts); else CAS on ops.work_items unique(kind,ref), with task-gate (kind, task id) claims redirected to the open dispatched ticket or refused (no twin). Returns the work_item_id ticket. Live foreign lease → ok:false conflict:true; stale lease reclaimed. Returns runtime_run_id when dispatch already stamped the row (legacy chyt_id). No stub chytr create."
+    },
+    {
+      "name": "work_set_session",
+      "required_scopes": ["work:write"],
+      "description": "Record live session + (repo, branch) on a claimed work item. Call after work_clock_in; once per repo. When session_url set, stamps runtime_run_id (join key) and returns chytr_correlation — IMMEDIATELY write chytr_correlation.write_json to .chytr/correlation.json (or scripts/chytr-stamp-correlation.sh) so hooks stream under the same id."
+    },
+    {
+      "name": "work_heartbeat",
+      "required_scopes": ["work:write"],
+      "description": "Explicit keep-alive on a claimed/running work item; returns lease_expires_at."
+    },
+    {
+      "name": "work_log",
+      "required_scopes": ["work:write"],
+      "description": "Log a line for a claimed work item (bumps heartbeat, claimed→running); best-effort chytr ingest keyed by runtime run id (legacy chyt_id)."
+    },
+    {
+      "name": "work_block",
+      "required_scopes": ["work:write"],
+      "description": "Mark a work item blocked on a gap (policy|data|tool) with a reason; best-effort chytr 'error' ingest by runtime run id."
+    },
+    {
+      "name": "work_clock_out",
+      "required_scopes": ["work:write"],
+      "description": "Release a work item with a terminal status (done|failed|skipped); best-effort chytr session_end ingest by runtime run id (no chyts PATCH)."
+    },
+    {
+      "name": "work_item_checkin",
+      "required_scopes": ["work:write", "tasks:write"],
+      "description": "The one agent call to finish task work: check in a claimed work item with an outcome (build: submitted|blocked; task-qa: pass|fail; task-review: approve|reject|needs_joe (reject takes evidence.return_to=qa when only QA is incomplete); a scoped/partial QA pass is refused (incomplete_pass); cos-escalation: unblocked|needs_joe|cancel), a note and evidence. Cockpit owns the resulting task status, next work item and wake-up; requires actor_runtime_id. See skill work-item-checkin."
+    },
+    {
+      "name": "work_status",
+      "required_scopes": ["work:read"],
+      "description": "Read work-item state by exactly one of work_item_id, (kind+ref), or run_id (run_id includes the parent job_runs row). OAuth-allowed."
+    },
+    {
+      "name": "cockpit_get",
+      "required_scopes": ["cockpit:read"],
+      "description": "Aggregate Cockpit home payload: pending approvals, notifications, timeline, sales/projects/campaigns summaries. NOTE (2026-09-24): top-level `marketing` key renamed to `campaigns`, `runs` sub-key dropped — see T#######."
+    },
+    {
+      "name": "cockpit_notifications_list",
+      "required_scopes": ["cockpit:read"],
+      "description": "List cockpit_notifications for the token owner; default unread."
+    },
+    {
+      "name": "cockpit_notification_resolve",
+      "required_scopes": ["cockpit:write"],
+      "description": "Mark a cockpit notification read or dismissed."
+    },
+    { "name": "task_create", "required_scopes": ["tasks:write"], "description": "Create a backlog task (project_id defaults to cb-ops). Decide human_approval_to_close deliberately (set true for any task whose PR/output touches prod, migrations, or external sends; later raise with task_set_close_gate): false (default) = PR auto-merges via label `routine` and the agent self-closes; true = human-merged + close-ack card. Any agent creating a task should ask whether human review is wanted (the operator, 2026-09-22, T#######). The flag is the sole gate — prose never gates; a mismatch returns a warning. Optional due_date (T#######; YYYY-MM-DD = EOD PT or ISO-8601) — a warning is returned when omitted. Optional entity links account_id / deal_id / campaign_id / contact_ids / related_entities (T#######; shown on the task in Cockpit, filter task_list by them). Optional verifier / reviewer {type: agent_runtime|user, id} (T#######, T#######) name the QA runtime (verifier = QA, e.g. Tester; runs first) and the reviewer (runs after QA) — T#######. Optional hidden_until (T#######) hides it from the default task_list/board load until that date — set it on future-dated backlog work instead of leaving it on the board." },
+    { "name": "task_list", "required_scopes": ["tasks:read"], "description": "List tasks with board filters; rows include due_date and unmet_deps/blocked_by/predecessor_stuck (T#######); missing_due_date/due_before/due_after filters (T#######). include_hidden (T#######, default false) opts into tasks whose hidden_until is still in the future." },
+    { "name": "task_set_close_gate", "required_scopes": ["tasks:write"], "description": "Set human_approval_to_close on an existing task (T#######). Raise-only for agents: value=true open to tasks:write; value=false needs an admin/the operator session (PATs refused). Mandatory reason; every change writes a task comment (who, old->new, reason). Global default stays false." },
+    { "name": "task_set_due", "required_scopes": ["tasks:write"], "description": "Set or clear a task's due_date (T#######). YYYY-MM-DD = end of day America/Los_Angeles, or ISO-8601; null clears." },
+    { "name": "task_hide", "required_scopes": ["tasks:write"], "description": "Hide/unhide a task via hidden_until (T#######). Pass hidden_until to hide, omit/null to unhide. Cleared automatically on any transition into todo/doing/review/stuck." },
+    { "name": "task_review_verdict", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. QA/review loop verdict (T#######; T#######: QA runs BEFORE review). pass|bounce for a task in qa (QA runtime = verifier_*) or review (reviewer). qa+pass -> review when a reviewer is set, else it is the last gate; the last gate's pass mints the close-ack card (gated tasks). A task submitted under the old order (in review, QA runtime set, no QA pass) hands on to qa on its review pass. bounce (note required) -> todo (original assignee kept; the todo dispatch wakes it; findings on the task's work item brief) + task comment + Bus ping to the assignee runtime; resubmit goes back through QA. Actor must be the stage's QA runtime/reviewer; the assignee cannot check its own work." },
+    { "name": "task_move_to_verify", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. DEPRECATED (T#######: the verify stage is now qa and runs before review). Kept for one release as an alias of task_review_verdict(verdict=pass) for a task in qa: the QA runtime passes it on to review. Refuses any other status. Prefer task_review_verdict." },
+    { "name": "task_dependency_set", "required_scopes": ["tasks:write"], "description": "Create/update a task dependency edge (predecessor blocks successor) incl. require_predecessor_done / require_predecessor_merged flags; cycles rejected (T#######)." },
+    { "name": "task_dependency_remove", "required_scopes": ["tasks:write"], "description": "Delete a task dependency edge and its mirrored blocked_by link (T#######)." },
+    { "name": "task_dependency_list", "required_scopes": ["tasks:read"], "description": "List a task's predecessors and successors with status and gate flags (T#######)." },
+    { "name": "task_update", "required_scopes": ["tasks:write"], "description": "Update mutable task fields (T#######): title, description, priority, due_date, hidden_until, project_id, metadata (shallow merge), parent_task_id, verifier (= the QA runtime) / reviewer ({type,id}; null clears; T#######, T#######, T#######), and entity links (account_id, deal_id, campaign_id, contact_ids, related_entities). Status, human_approval_to_close and assignee are not settable here. Changes are audited in metadata.field_updates." },
+    { "name": "task_get", "required_scopes": ["tasks:read"], "description": "Get one task with readiness, dependency edges and parent (T#######). The task row includes verifier_type/verifier_id (T#######) and reviewer_type/reviewer_id (T#######). work_items[] (T#######): every work item on the task and its escalation subtasks, newest first, with role (build|qa|review|escalation), runtime id + name, status, claimed/ended times, session_url, session_kind and prs[] {repo, number, url, role, state}." },
+    { "name": "task_execution_summary", "required_scopes": ["tasks:read"], "description": "Shared execution summary for one task (T#######): origin, start_authority, stage, lease, blockers, next_actor, permitted_actions, and detail fields — same JSON as Cockpit / goose_task_context.execution." },
+    { "name": "task_scope_revise", "required_scopes": ["tasks:write"], "description": "Append a task scope revision (CoS runtime with live work-item claim only)." },
+    { "name": "capability_route_preview", "required_scopes": ["tasks:read"], "description": "Preview capability routing (read-only; no routing_decisions row)." },
+    { "name": "task_route_apply", "required_scopes": ["tasks:write"], "description": "Apply capability routing for a task (CoS runtime with live work-item claim only)." },
+    { "name": "task_transfer_claim", "required_scopes": ["tasks:write"], "description": "Transfer task delivery ownership (CoS claim); posts claim-transferred message on the build ticket." },
+    { "name": "goose_ask", "required_scopes": ["goose:ask"], "description": "Enqueue a Goose internal request as the declared runtime principal; polls up to 8s then returns queued/running if still in flight." },
+    { "name": "goose_request_status", "required_scopes": ["goose:ask"], "description": "Poll Goose internal request status for the declared runtime principal." },
+    { "name": "task_claim", "required_scopes": ["tasks:write"], "description": "CAS-claim todo tasks for an agent_runtime." },
+    { "name": "task_claim_work_item", "required_scopes": ["tasks:write"], "description": "Claim exactly the one task a dispatched work_item references. Optional claim_nonce (T####### P1): delegates to task_pickup and returns {task, claim}." },
+    { "name": "task_pickup", "required_scopes": ["tasks:write", "comments:read"], "description": "Work-item-scoped claim + full task AND project comment history; auto-acks unread handoff comments. Response includes desk_context (scratch pad + pinned and last-30-day desk memory). Optional claim_nonce redeems a dispatch claim; response carries claim." },
+    { "name": "desk_scratchpad_get", "required_scopes": ["projects:read"], "description": "Read a desk scratch pad (projects.agent_state.scratchpad) and its updated_at. desk_id is the project id." },
+    { "name": "desk_scratchpad_set", "required_scopes": ["projects:write"], "description": "Overwrite a desk scratch pad. 16 KiB cap. expected_updated_at returns error=conflict when stale." },
+    { "name": "desk_memory_append", "required_scopes": ["projects:write"], "description": "Append a desk_memory row. No delete. Does not write entity_notes." },
+    { "name": "desk_memory_list", "required_scopes": ["projects:read"], "description": "List desk memory. Default: pinned plus the last 30 days. days and include_all. Trim sets archived_at. Nothing is deleted." },
+    { "name": "desk_memory_pin", "required_scopes": ["projects:write"], "description": "Pin or unpin a desk_memory row. Pinning clears archived_at. Pinned rows are never archived." },
+    { "name": "desk_context_get", "required_scopes": ["projects:read"], "description": "Scratch pad plus desk memory for one desk. Same shape as task_pickup.desk_context." },
+    { "name": "task_reassign", "required_scopes": ["tasks:reassign"], "description": "Reassign a task (any status) to a new agent runtime/user with a mandatory handoff comment; dispatchable statuses re-dispatch via todo." },
+    { "name": "task_complete", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. Complete todo/doing task (or close_gated error)." },
+    { "name": "task_stuck", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. Human/Cockpit only: mark task stuck + notify. Agent callers get use_work_item_checkin." },
+    { "name": "task_escalate", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. Human escalation path: one CoS-assigned escalation subtask, parent blocked + stuck; second call returns the open one (T#######)." },
+    { "name": "task_escalation_resolve", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. CoS-only close of an escalation; resolution note required; parent returns to todo with the note as a comment and re-dispatches (T#######)." },
+    { "name": "task_start", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. CAS todo→doing (human/Cockpit progress)." },
+    { "name": "task_resume", "required_scopes": ["tasks:write"], "description": "CAS stuck→todo; refuses unmet dependencies." },
+    { "name": "task_demote", "required_scopes": ["tasks:write"], "description": "CAS todo→backlog (defer); clears dormant work items." },
+    { "name": "task_reopen", "required_scopes": ["tasks:write"], "description": "CAS done|cancelled|review→backlog|todo|doing|stuck; clears completed_at/archived." },
+    { "name": "task_bulk_cancel", "required_scopes": ["tasks:write"], "description": "T#######: cancel up to 200 tasks (uuid or T-short id) via task_cancel per row. reason required. Per-row status re-check; already done/cancelled rows (e.g. closed by a parent cascade) are skipped, never abort the batch. canary=N runs the first N and returns remaining_task_ids; dry_run writes nothing." },
+    { "name": "task_bulk_complete", "required_scopes": ["tasks:write"], "description": "T#######: complete up to 200 tasks via task_complete per row. Human/Cockpit only (agents refused, T#######). Same args and per-row semantics as task_bulk_cancel; close-gated tasks skipped." },
+    { "name": "dispatch_health", "required_scopes": ["work:read"], "description": "T#######: ops-dispatch outcomes per runtime (ops.heartbeat_runs) with error class (auth|billing|network|timeout|not_found|rate_limited|bad_request|upstream_5xx), healthy flag and last N redacted attempts. Read-only." },
+    { "name": "cron_status", "required_scopes": ["work:read"], "description": "T#######: pg_cron jobs with last run + failures in the window (never the command text) plus a pg_net net._http_response summary. Redacted. Read-only." },
+    { "name": "runtime_token_health", "required_scopes": ["work:read"], "description": "T#######: routine-token verdict per runtime (auth_failing|no_secret|failing_other|no_recent_dispatch|ok) from real dispatch outcomes, with the open runtime_auth_failed Cockpit alert. Passive; never reads a secret. Read-only." },
+    { "name": "task_cancel", "required_scopes": ["tasks:write"], "description": "Ungated CAS to cancelled from backlog|todo|doing|review|stuck; never re-dispatches; auto-rejects pending close_ack/promote approvals; reason required. Use task_reopen to bring it back." },
+    { "name": "task_request_promote", "required_scopes": ["tasks:write"], "description": "Open task_promote approval with task_ids[]. Pass a chain (head + its successors) to get ONE card: approving it starts the dependency-free tasks and leaves the rest in backlog as approved-waiting (metadata.promotion.approved_waiting) until their predecessors are done and merged. Promote cards are never hidden for unmet task dependencies. Optional after[] (approval/task ids or task short_ids) + after_require_merged write dependency edges on the opened card(s) in the same call." },
+    { "name": "task_request_close", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. Human close-out call (T#######). no_pr=true + note submits a gated review-loop task with no linked PR into the loop (T####### #4). Close task_ids[]. human_approval_to_close=true: opens a task_close_ack approval, as before. =false (T#######): no card — merges a linked, green PR (merge commit only) then closes to done, or closes directly with no PR. Optional work_item_id+work_result clocks that ONE work item out to done in the same call, but only once ok:true (strict success contract) — never on a blocked[] outcome." },
+    { "name": "task_pr_check_complete", "required_scopes": ["tasks:write"], "description": "T####### — record a PR check verdict (pass|fail + head_sha + evidence) on a Reviewer tests-and-conflicts or Tester qa-testing subtask. Identity: a runtime-bound PAT, or (T#######) a declared actor_runtime_id on a shared token; either must be the role runtime AND the subtask assignee. Unknown runtime / mismatch refused. A passing Tester verdict requests the parent close." },
+    { "name": "task_pr_gate_status", "required_scopes": ["tasks:read"], "description": "T####### — for a pr-check-gate build task or subtask: build task, PR url, current head SHA and gate evaluation. Check agents use it to know what to test." },
+    { "name": "api_token_bind_runtime", "required_scopes": ["runtimes:bind"], "description": "T####### — bind an API token (by api_tokens.id, never its secret) to a pr-gate check runtime (CPO / QA). Writes only api_tokens.metadata.runtime_id. Refuses revoked / already-bound tokens. Requires runtimes:bind. Audited." },
+    { "name": "comment_create", "required_scopes": ["comments:write"], "description": "Create first-class comment with related links." },
+    { "name": "comment_list", "required_scopes": ["comments:read"], "description": "List comments for wake drain / panels. status defaults to unread, or to all statuses under a related_type+related_id filter; 'all' for every status. related_type normalized (task/tasks); T…/W… short ids accepted as related_id. offset + order (asc|desc) paginate; next_offset on a full page (T#######)." },
+    { "name": "comment_ack", "required_scopes": ["comments:write"], "description": "Acknowledge a comment." },
+    { "name": "comment_applied", "required_scopes": ["comments:write"], "description": "Mark comment applied." },
+    { "name": "comment_dismiss", "required_scopes": ["comments:write"], "description": "Dismiss a comment." },
+    {
+      "name": "resolve_meeting_desk",
+      "required_scopes": ["graph:write"],
+      "description": "Desk for meeting follow-up cards (T#######): meeting_desk_rules (Clientco/Partnerco, owner the operator), else the extraction task's final route, else meeting_route_resolve (client project / Sales / CoS). The calendar desk tag is no longer read."
+    },
+    {
+      "name": "calendar_event_desk_tag_set",
+      "required_scopes": ["graph:write"],
+      "description": "Set/remove the calendar desk tag (metadata.desk_project_id) on one calendar_event activity for resolve_meeting_desk Rule 1. Merge-only, idempotent, refuses non-calendar rows and inactive projects, never overwrites a human-set tag unless force=true."
+    },
+    {
+      "name": "meeting_graph_checkin",
+      "required_scopes": ["graph:write"],
+      "description": "Atomic whole-meeting check-in (renamed from graph_checkin in M1, 2026-08-11). Routes through public.graph_checkin_apply(payload, 'meeting-ingest-note'); `activity` required. T#######: optional `task` (extraction task id + final title, desk, links), `run_log` and `nothing_recorded` route the call through public.meeting_extraction_checkin in the same transaction."
+    },
+    {
+      "name": "meeting_brief_checkin",
+      "required_scopes": ["graph:write"],
+      "description": "Pre-call brief check-in. Routes through public.graph_checkin_apply(payload, 'brief-generate') → graph_checkin_brief_core. Requires calendar_activity_id + brief; no activity/transcript/entities."
+    },
+    {
+      "name": "entity_graph_checkin",
+      "required_scopes": ["graph:write"],
+      "description": "Per-entity check-in for the entity lanes — one generic tool with a REQUIRED `lane` validated against public.graph_checkin_lane_config (D-the operator-1). Carries NO activity (design §6.4). No entity lane is registered until M2, so every call refuses with lane_not_registered."
+    },
+    {
+      "name": "graph_checkin",
+      "required_scopes": ["graph:write"],
+      "description": "DEPRECATING ALIAS (M1, 2026-08-11) for meeting_graph_checkin — identical payload and behaviour, plus {deprecated:true, use_instead} on the response. Never a 404; every existing caller keeps working while it migrates."
+    },
+    {
+      "name": "graph_checkin_revert",
+      "required_scopes": ["graph:write"],
+      "description": "Revert a prior graph_checkin transaction as a unit, by run_id (compensating transaction, not a raw rollback). Calls public.graph_checkin_revert(p_run_id, p_actor)."
+    },
+    {
+      "name": "entity_create",
+      "required_scopes": ["graph:write"],
+      "description": "DEPRECATED 2026-08-11 (M0 governance) — writes nothing and returns {deprecated:true}. Entity creation is a human-only approval class (D-the operator-7): propose via graph_checkin entities[] op:create, approve in Cockpit. The public.entity_create RPC is unchanged and still backs the on_approve executor."
+    },
+    {
+      "name": "entity_field_write",
+      "required_scopes": ["graph:write"],
+      "description": "Precedence-checked single-field write via public.apply_field_write (the provenance chokepoint). Identity-class fields never apply (M0, 2026-08-11): aliases pends a graph_entity_alias card; slug / id / canonical_contact_id are refused with the route to take."
+    },
+    {
+      "name": "file_reserve",
+      "required_scopes": ["files:write"],
+      "description": "Step 1/3: sha256 dedup BEFORE any byte moves; mints the 'reserved' files row + a signed upload URL. A hash hit returns {status:'exists', file_id} and NO upload URL."
+    },
+    {
+      "name": "file_commit",
+      "required_scopes": ["files:write"],
+      "description": "Step 3/3: verify the object exists and its size matches the reserved row, then flip metadata.state reserved -> ready."
+    },
+    {
+      "name": "file_link",
+      "required_scopes": ["files:write"],
+      "description": "Write one file_links row (output-of | attached-to). entity_type literals are SINGULAR."
+    },
+    {
+      "name": "file_unlink",
+      "required_scopes": ["files:write"],
+      "description": "Remove one file_links row. Never deletes the file, its other links, or share history — there is no file_delete."
+    },
+    {
+      "name": "file_share_record",
+      "required_scopes": ["files:write"],
+      "description": "LEDGER ONLY — append one file_shares row for a share that ALREADY happened. Transmits nothing. Refuses when the confidentiality label forbids the audience (D-the operator-1)."
+    },
+    {
+      "name": "files_for_entity",
+      "required_scopes": ["files:read"],
+      "description": "Links + share ledger for one record."
+    },
+    {
+      "name": "file_signed_url",
+      "required_scopes": ["files:read"],
+      "description": "Short-lived signed download URL; TTL is config keyed off the file's confidentiality label (D-the operator-2: 7d shareable, 1h internal)."
+    },
+    {
+      "name": "marketing_media_publish",
+      "required_scopes": ["marketing:media:write"],
+      "description": "Copy a committed deliverables file you own into the marketing-media bucket (what x-publisher reads); overwrite defaults true. Image/video only, allow-listed prefixes, sha256-verified. PAT-only scope."
+    },
+    {
+      "name": "marketing_asset_create",
+      "required_scopes": ["files:write"],
+      "description": "Create a marketing-asset identity (deck, one-pager, logo, pack, image, doc). Optional brand (slug, error if unknown) and metadata (jsonb). Byte-free — follow with marketing_asset_version_add."
+    },
+    {
+      "name": "marketing_asset_version_add",
+      "required_scopes": ["files:write"],
+      "description": "Add one immutable version to an asset, pointing at a file_id already reserved+committed via file_reserve/file_commit. Sets current_version_id unless set_current=false."
+    },
+    {
+      "name": "marketing_asset_list",
+      "required_scopes": ["files:read"],
+      "description": "List marketing assets, newest-updated first, filterable by kind/domain/brand/campaign_id/project_id; rows include brand_slug/brand_name."
+    },
+    {
+      "name": "marketing_asset_get",
+      "required_scopes": ["files:read"],
+      "description": "One asset's identity plus its full version history and which version is current."
+    },
+    {
+      "name": "marketing_asset_set_current",
+      "required_scopes": ["files:write"],
+      "description": "Point an asset's current_version_id at a different existing version (rollback or promote). Versions are immutable."
+    },
+    {
+      "name": "product_list",
+      "required_scopes": ["products:read"],
+      "description": "List catalog products, newest-updated first. Filter by status, product_line, or q (name search)."
+    },
+    {
+      "name": "product_get",
+      "required_scopes": ["products:read"],
+      "description": "Fetch one product by id or slug."
+    },
+    {
+      "name": "product_upsert",
+      "required_scopes": ["products:write"],
+      "description": "Create or update a catalog product. A create or a name/slug rename mints a pending product_create/product_rename approval (never-auto-create, human-only); every other field on an existing product applies directly. list_price is dollars."
+    },
+    {
+      "name": "deal_line_item_set",
+      "required_scopes": ["deals:write"],
+      "description": "Create or update one deal_line_items row (product optional, quantity, unit_amount in dollars). Applies directly — not identity-class."
+    },
+    {
+      "name": "deal_line_items_list",
+      "required_scopes": ["deals:read"],
+      "description": "List line items for a deal, joined with the linked product's name/slug, ordered by sort_order."
+    },
+    {
+      "name": "campaign_product_link",
+      "required_scopes": ["campaigns:write"],
+      "description": "Link or unlink a product to a campaign (campaign_products). Linking twice is a no-op (already_linked:true)."
+    },
+    {
+      "name": "campaign_products_list",
+      "required_scopes": ["campaigns:read"],
+      "description": "List products linked to a campaign, with each product's name/slug/status."
+    },
+    {
+      "name": "workflow_template_step_update",
+      "required_scopes": ["workflows:write"],
+      "description": "T#######: repoint one template step's assignee (agent_runtime|user, both null clears) by step_id or template_id+position. Owner or admin. Audited (mcp_config_audit). Does not demote an active template."
+    },
+    {
+      "name": "routine_upsert",
+      "required_scopes": ["routines:write"],
+      "description": "T#######: partial create/update of an ops.routines INSTANT (desk-pickup) row. Scheduled rows refused (task_scheduled_* owns them). Create lands disabled unless enabled=true. Admin only. Audited (mcp_config_audit)."
+    },
+    {
+      "name": "workflow_template_create",
+      "required_scopes": ["workflows:write"],
+      "description": "Upsert a workflow template (+ optional replace-all create_task steps that mint full standard tasks). Wraps workflow_template_upsert. PAT-only write."
+    },
+    {
+      "name": "workflow_apply",
+      "required_scopes": ["workflows:write"],
+      "description": "Mint a workflow parent + full standard child tasks (create_task only) from an active template. Wraps workflow_apply. PAT-only write."
+    },
+    {
+      "name": "workflow_trigger_describe",
+      "required_scopes": ["workflows:read"],
+      "description": "Describe a workflow template's trigger contract (input_schema subset, trigger, trigger_mode, engine). Workspace derived from the PAT binding. Wraps workflow_trigger_describe."
+    },
+    {
+      "name": "workflow_trigger",
+      "required_scopes": ["workflows:write"],
+      "description": "Trigger a workflow template by slug with typed input validated against its input_schema; dedupe key namespaced mcp:. Workspace derived from the PAT binding. Wraps workflow_trigger_enqueue. PAT-only write."
+    },
+    {
+      "name": "workflow_trigger_objects",
+      "required_scopes": ["workflows:read"],
+      "description": "List DB objects a workflow trigger can watch (ops, hook state, matchable columns). Workspace derived from the PAT binding. Wraps workflow_trigger_objects_list."
+    },
+    {
+      "name": "workflow_trigger_list",
+      "required_scopes": ["workflows:read"],
+      "description": "List declarative workflow triggers (enabled, mode, action_kind, event counts); optional object filter. Workspace derived from the PAT binding. Wraps workflow_trigger_list."
+    },
+    {
+      "name": "workflow_trigger_events",
+      "required_scopes": ["workflows:read"],
+      "description": "List recent workflow trigger events, filter by template_id/status, limit 1-500. Workspace derived from the PAT binding. Wraps workflow_trigger_events_list."
+    },
+    {
+      "name": "workflow_trigger_test",
+      "required_scopes": ["workflows:read"],
+      "description": "Pure dry run of a trigger against an existing row; writes nothing. Workspace derived from the PAT binding. Wraps workflow_trigger_test."
+    },
+    {
+      "name": "workflow_trigger_save",
+      "required_scopes": ["workflows:write"],
+      "description": "Create/update a declarative workflow trigger (action kinds start_workflow|approval_create|task_create|notify). Saved disabled. Workspace derived from the PAT binding. Wraps workflow_trigger_upsert. PAT-only write."
+    },
+    {
+      "name": "workflow_trigger_enable",
+      "required_scopes": ["workflows:write"],
+      "description": "Enable/disable a workflow trigger and/or set mode shadow_match|live. live from a named actor returns pending_approval + approval_id and does not flip trigger_mode until the Cockpit Approval is approved. Every change is logged (who, when, before/after) in workflow_trigger_toggles. Workspace derived from the PAT binding. Wraps workflow_trigger_set_state (set_mode + set_enabled). PAT-only write."
+    },
+    {
+      "name": "flow_start",
+      "required_scopes": ["workflows:write"],
+      "description": "Start a registered Cockpit pgflow flow (JSON in → run_id out). Wraps cockpit_flow_start. Same contract as POST /cockpit/api/flows/:slug/start and the DB trigger door."
+    },
+    {
+      "name": "flow_run_status",
+      "required_scopes": ["workflows:write"],
+      "description": "Read a Cockpit pgflow run + step states (wraps cockpit_flow_run_status). No pgflow schema grant."
+    },
+    {
+      "name": "task_scheduled_list",
+      "required_scopes": ["tasks:read"],
+      "description": "List routines (scheduled tasks) you may manage (project owner or admin). Optional project_id filter; soft-deleted rows hidden unless include_deleted. Paginated (limit/offset, total + next_offset); compact by default (metadata.field_updates -> field_updates_count), verbose=true for full rows (T#######)."
+    },
+    {
+      "name": "task_scheduled_get",
+      "required_scopes": ["tasks:read"],
+      "description": "Get one routine (scheduled task) by uuid plus its bound ops.routines row."
+    },
+    {
+      "name": "task_scheduled_create",
+      "required_scopes": ["routines:write"],
+      "description": "Create a routine (scheduled task; held in backlog until task_scheduled_enable). Requires routines:write. Audited in the same transaction."
+    },
+    {
+      "name": "task_scheduled_update",
+      "required_scopes": ["routines:write"],
+      "description": "Edit a routine (partial patch). Requires routines:write. Audited (before/after)."
+    },
+    {
+      "name": "task_scheduled_disable",
+      "required_scopes": ["routines:write"],
+      "description": "Disable a routine: schedule_enabled=false and its ops job disabled so no further task is minted. Requires routines:write. Audited."
+    },
+    {
+      "name": "task_scheduled_enable",
+      "required_scopes": ["routines:write"],
+      "description": "Enable a routine and bind its ops.routines row. Requires routines:write. Audited in the same transaction."
+    },
+    {
+      "name": "task_scheduled_delete",
+      "required_scopes": ["routines:write"],
+      "description": "Soft-delete a routine: disable schedule + job, status=cancelled, metadata.deleted_at. Requires routines:write. Audited."
+    },
+    {
+      "name": "agent_bus_subscribe",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Subscribe this agent session to the message bus after work_clock_in (presence + heartbeat). agent_id = ops.agent_runtimes.id."
+    },
+    {
+      "name": "agent_bus_list_agents",
+      "required_scopes": ["agent_bus:read"],
+      "description": "List agents (default active = subscribed + heartbeat). DoD: get all agents."
+    },
+    {
+      "name": "agent_bus_broadcast",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Broadcast to active agents with eager receipts. Realtime = id+preview only."
+    },
+    {
+      "name": "agent_bus_send",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Send direct/group message to agent_ids (runtime-addressed; for broadcasts). Task-specific messages go through message_send."
+    },
+    {
+      "name": "agent_bus_inbox",
+      "required_scopes": ["agent_bus:read"],
+      "description": "Pull inbox for an agent — fallback for runtime-addressed broadcasts; task messages arrive as pending_messages (message_send). Returns only unacked receipts unless a status is passed; ack each item with agent_bus_ack."
+    },
+    {
+      "name": "agent_bus_reply",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Reply on a thread (group or direct). DoD respond."
+    },
+    {
+      "name": "agent_bus_ack",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Ack a message receipt for this agent."
+    },
+    {
+      "name": "message_send",
+      "required_scopes": ["agent_bus:write"],
+      "description": "THE way to message the session working a task/work item (routed by work item: piggyback on next tool call, live-session post, or fresh run; unacked escalate to CoS then the operator)."
+    },
+    {
+      "name": "message_ack",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Acknowledge work-item messages after reading and acting on them (message_ids + work_item_id)."
+    },
+    {
+      "name": "message_list",
+      "required_scopes": ["agent_bus:read"],
+      "description": "List messages routed to a task or work item with delivery/ack/escalation state."
+    },
+    {
+      "name": "messenger_claim",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Messenger host: claim coalesced deliveries to post into live Claude Code sessions."
+    },
+    {
+      "name": "messenger_report",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Messenger host: report the result of a claimed delivery."
+    },
+    {
+      "name": "messenger_health_report",
+      "required_scopes": ["agent_bus:write"],
+      "description": "Messenger host: report login/wrapper health; unhealthy opens an incident."
+    },
+    {
+      "name": "entity_context_query",
+      "required_scopes": ["rag:read"],
+      "description": "resolve -> hybrid entity pack: question + entity (id or unique name) -> entity card (contact/account/deal/project/campaign) + hybrid-RAG chunks scoped to that entity's own activities/notes (never a global RAG dump) + open/recent tasks. Prefer over raw rag_search for entity-scoped Q&A."
+    },
+    {
+      "name": "icp_list",
+      "required_scopes": ["icp:read"],
+      "description": "List ICP profiles (versioned rows), defaulting to status=active. T####### Phase 1."
+    },
+    {
+      "name": "icp_get",
+      "required_scopes": ["icp:read"],
+      "description": "One ICP profile (full criteria) by id or slug, plus its full version history. T####### Phase 1."
+    },
+    {
+      "name": "icp_propose_version",
+      "required_scopes": ["icp:write"],
+      "description": "Propose a new/updated ICP profile version as a draft row; mints a the operator approval to activate it. Never activates inline. T####### Phase 1."
+    },
+    {
+      "name": "account_fit_score",
+      "required_scopes": ["icp:write"],
+      "description": "Score an account against an ICP (deterministic hard-disqualifier gate, then an LLM rubric); writes accounts.icp_id/icp_tier/fit_score/fit_reasons via apply_field_write. T####### Phase 1."
+    },
+    {
+      "name": "accounts_by_tier",
+      "required_scopes": ["icp:read"],
+      "description": "List accounts filtered by ICP fit tier/ICP/min_score. Intent filtering is Phase 2. T####### Phase 1."
+    },
+    {
+      "name": "campaign_icp_set",
+      "required_scopes": ["campaigns:write"],
+      "description": "Attach one or more ICPs to a campaign via campaign_icps (M:N join; reuses campaigns:write, not icp:write). T####### Phase 1."
+    },
+    {
+      "name": "outcomes_list",
+      "required_scopes": ["engagement_outcomes:read"],
+      "description": "List engagement outcomes (committed results on a deal/project) with typed filters. T#######."
+    },
+    {
+      "name": "outcome_create",
+      "required_scopes": ["engagement_outcomes:write"],
+      "description": "Create an engagement outcome (deal or project, at least one required). status=achieved is refused — see outcome_confirm. T#######."
+    },
+    {
+      "name": "outcome_update",
+      "required_scopes": ["engagement_outcomes:write"],
+      "description": "Update an engagement outcome's ordinary fields. status=achieved and confirmed_state are refused — see outcome_confirm. T#######."
+    },
+    {
+      "name": "outcome_confirm",
+      "required_scopes": ["engagement_outcomes:write"],
+      "description": "Confirm/reject a suggested outcome, or propose it as achieved (mints a human-only-class Cockpit approval — no agent can approve its own achieved card). T#######."
+    },
+    {
+      "name": "metric_catalog_list",
+      "required_scopes": ["metrics:read"],
+      "description": "List the built-in Goals metric catalog (fixed in code). T#######."
+    },
+    {
+      "name": "metric_query",
+      "required_scopes": ["metrics:read"],
+      "description": "Compute one built-in catalog metric via public.metric_query(). Returns not_yet_available rather than zero for an undeployed metric. CRO/CCO metrics take exclude_account_ids / exclude_domains filters. T#######, T#######."
+    },
+    {
+      "name": "charter_list",
+      "required_scopes": ["charters:read"],
+      "description": "List charters (current published/latest-draft per slug by default). project_id returns a desk's published charters (inherits the nearest ancestor desk's when it has none). T#######, T#######."
+    },
+    {
+      "name": "charter_get",
+      "required_scopes": ["charters:read"],
+      "description": "Get one charter with its sections, measures (incl. live metric values), and method/obstacle task links. T#######."
+    },
+    {
+      "name": "charter_propose_version",
+      "required_scopes": ["charters:write"],
+      "description": "Propose a new charter draft/version (with owning/contributor desks) and mint the publish approval in one transaction — never publishes inline. T#######, T#######."
+    },
+    {
+      "name": "cases_list",
+      "required_scopes": ["cases:read"],
+      "description": "List support cases with typed filters (status, account_id, project_id, outcome_id). T#######."
+    },
+    {
+      "name": "case_create",
+      "required_scopes": ["cases:write"],
+      "description": "Create a support case against an account (required) and optionally a project, optionally linked to an engagement outcome at create time. T#######."
+    },
+    {
+      "name": "case_update",
+      "required_scopes": ["cases:write"],
+      "description": "Update a case's fields, and/or link/unlink it to an engagement outcome. T#######."
+    },
+    {
+      "name": "llm_provider_list",
+      "required_scopes": ["decisions:read"],
+      "description": "List LLM providers (key, https endpoint, enabled, has_vault). Never returns a Vault id or API token. Workspace owner or admin only."
+    },
+    {
+      "name": "llm_provider_create",
+      "required_scopes": ["decisions:write"],
+      "description": "Create an LLM provider. Optional token is stored in Vault and is not returned. enabled defaults false. Provider API tokens are not agent MCP PATs. Workspace owner or admin only. An anthropic token is refused: the Anthropic key lives in Cockpit Settings > Integrations."
+    },
+    {
+      "name": "llm_provider_update",
+      "required_scopes": ["decisions:write"],
+      "description": "Update an LLM provider by provider_key. A blank or omitted token keeps the Vault secret. Does not return the secret. Workspace owner or admin only. An anthropic token is refused: the Anthropic key lives in Cockpit Settings > Integrations."
+    },
+    {
+      "name": "llm_provider_disable",
+      "required_scopes": ["decisions:write"],
+      "description": "Disable an LLM provider (kill switch). The Vault secret is kept. Workspace owner or admin only."
+    },
+    {
+      "name": "llm_binding_list",
+      "required_scopes": ["decisions:read"],
+      "description": "List named model bindings and flow options. No secrets. Workspace owner or admin only."
+    },
+    {
+      "name": "llm_binding_create",
+      "required_scopes": ["decisions:write"],
+      "description": "Create a named model binding. model_id must be a pinned id, not a floating alias. One binding per flow and role. Workspace owner or admin only."
+    },
+    {
+      "name": "llm_binding_update",
+      "required_scopes": ["decisions:write"],
+      "description": "Update a model binding by id. Omit a field to leave it unchanged. model_id, when set, must be a pinned id. Workspace owner or admin only."
+    },
+    {
+      "name": "llm_binding_disable",
+      "required_scopes": ["decisions:write"],
+      "description": "Disable a model binding (kill switch). The row stays. Workspace owner or admin only."
+    },
+    {
+      "name": "decision_flow_list",
+      "required_scopes": ["decisions:read"],
+      "description": "List every decision flow (flow_key, description, enabled, question-set version, binding count) plus can_create. Wraps decisions_graph_list."
+    },
+    {
+      "name": "decision_flow_get",
+      "required_scopes": ["decisions:read"],
+      "description": "Load one decision flow plus the live path highlight from the newest recorded run. Wraps decisions_graph_get. Does not execute."
+    },
+    {
+      "name": "decision_flow_create",
+      "required_scopes": ["decisions:write"],
+      "description": "Create a disabled decision flow plus question set v1. Admin only. Wraps decisions_graph_create. Does not run the flow."
+    },
+    {
+      "name": "decision_flow_test",
+      "required_scopes": ["decisions:read"],
+      "description": "Dry-run a saved decision flow against fixture answers. Returns the path highlight. Writes nothing and calls no provider."
+    },
+    {
+      "name": "classifier_flows_list",
+      "required_scopes": ["classifiers:read"],
+      "description": "List classifier flows and question-set versions. can_edit reflects classifiers:write. T#######."
+    },
+    {
+      "name": "classifier_flow_get",
+      "required_scopes": ["classifiers:read"],
+      "description": "Read one classifier flow and its question-set versions. T#######."
+    },
+    {
+      "name": "classifier_flow_create",
+      "required_scopes": ["classifiers:write"],
+      "description": "Create a classifier flow and its first pinned question set (choice / score / bool). T#######."
+    },
+    {
+      "name": "classifier_flow_update",
+      "required_scopes": ["classifiers:write"],
+      "description": "Edit classifier flow metadata (description, enabled, act policy). Does not rewrite question sets. T#######."
+    },
+    {
+      "name": "classifier_flow_archive",
+      "required_scopes": ["classifiers:write"],
+      "description": "Archive (soft delete) or restore a classifier flow. Archive forces it disabled and hides it by default. Owner or admin only. T#######."
+    },
+    {
+      "name": "classifier_question_set_create",
+      "required_scopes": ["classifiers:write"],
+      "description": "Append an immutable question-set version. pin=true points the flow at it. T#######."
+    },
+    {
+      "name": "classifier_question_set_pin",
+      "required_scopes": ["classifiers:write"],
+      "description": "Pin an existing question-set version on its flow. T#######."
+    }
+  ]
+}

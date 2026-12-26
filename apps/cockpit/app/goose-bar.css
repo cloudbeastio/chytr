@@ -1,0 +1,1280 @@
+/*
+ * Goose chat anywhere (T#######, design §7.1): ALL Goose bar / sheet / composer / card CSS,
+ * including the record-drawer flex-layout block. Every selector is scoped under
+ * :root:has(.app-shell.goose) — the drawer, the Ask panel and menus render outside .app-shell,
+ * so the :root form is the one that reaches them — and matches nothing with New UI off.
+ * Colours are the shell's own tokens (globals.css), so the light theme follows for free.
+ */
+
+/* ---- 1. Record drawer: flex column, .drawer-body scrolls, bar is the last child (§7.3) ---- */
+:root:has(.app-shell.goose) aside.drawer.open:has(> .goose-bar) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+:root:has(.app-shell.goose) aside.drawer:has(> .goose-bar) > .drawer-head {
+  flex: 0 0 auto;
+}
+
+:root:has(.app-shell.goose) aside.drawer:has(> .goose-bar) > .drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 1rem;
+}
+
+:root:has(.app-shell.goose) aside.drawer > .goose-bar {
+  flex: 0 0 auto;
+}
+
+/* ---- 2. The bar ---- */
+:root:has(.app-shell.goose) .goose-bar {
+  position: relative;
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 1.5;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-bar-drawer {
+  padding: 8px 0 max(12px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--bg1);
+}
+
+:root:has(.app-shell.goose) .goose-bar-page {
+  --goose-rail: 0rem;
+  position: fixed;
+  z-index: 35;
+  bottom: 16px;
+  width: min(760px, calc(100vw - var(--goose-rail) - 32px));
+  left: calc(var(--goose-rail) + (100vw - var(--goose-rail) - min(760px, calc(100vw - var(--goose-rail) - 32px))) / 2);
+}
+
+:root:has(.app-shell.goose) .goose-bar.is-inert {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+:root:has(.app-shell.goose) .app-shell.goose:has(.goose-bar-page) .main {
+  padding-bottom: 7.5rem;
+}
+
+:root:has(.app-shell.goose) .goose-bar-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 5px;
+}
+
+:root:has(.app-shell.goose) .goose-bar-page .goose-bar-row {
+  box-shadow: var(--shadow-pop);
+}
+
+:root:has(.app-shell.goose) .goose-bar-page .goose-bar-docked {
+  box-shadow: var(--shadow-pop);
+}
+
+:root:has(.app-shell.goose) .goose-bar-page .goose-talk {
+  box-shadow: var(--shadow-pop);
+}
+
+:root:has(.app-shell.goose) .goose-bar-row:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong));
+}
+
+:root:has(.app-shell.goose) .goose-bar-composer {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+:root:has(.app-shell.goose) .goose-bar-chips {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 0;
+}
+
+:root:has(.app-shell.goose) .goose-bar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-bar-chip button {
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-bar-plus {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-bar-plus:hover {
+  background: var(--fill-hover);
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-bar-input {
+  flex: 1 1 120px;
+  min-width: 0;
+  max-height: 160px;
+  resize: none;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--ink);
+  font: inherit;
+  padding: 6px 4px;
+}
+
+:root:has(.app-shell.goose) .goose-bar-input::placeholder {
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-bar-mic {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-bar-mic:hover {
+  background: var(--fill-hover);
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-bar-mic.is-recording {
+  background: var(--crit-dim);
+  color: var(--crit);
+}
+
+:root:has(.app-shell.goose) .goose-bar-voice {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg0);
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-bar-send {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg0);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-bar-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+:root:has(.app-shell.goose) .goose-bar-mic:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:root:has(.app-shell.goose) .goose-bar-kbd {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-right: 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-bar-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 6;
+  width: 220px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: var(--shadow-pop);
+}
+
+:root:has(.app-shell.goose) .goose-bar-record-pick {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 6;
+  width: min(320px, 86vw);
+  max-height: 280px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: var(--shadow-pop);
+}
+
+:root:has(.app-shell.goose) .goose-bar-record-pick .goose-sheet-search {
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+:root:has(.app-shell.goose) .goose-bar-record-pick .goose-msg-note {
+  padding: 6px 8px;
+}
+
+:root:has(.app-shell.goose) .goose-bar-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-bar-menu-item:hover {
+  background: var(--fill-hover);
+}
+
+:root:has(.app-shell.goose) .goose-bar-error {
+  color: var(--crit);
+  font-size: 12.5px;
+}
+
+:root:has(.app-shell.goose) .goose-bar > .goose-bar-error {
+  padding: 0 4px 6px;
+}
+
+:root:has(.app-shell.goose) .goose-bar-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-pop);
+}
+
+:root:has(.app-shell.goose) .goose-bar-hint:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-bar-hint-name {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-bar-hint-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* docked: Chat | Talk */
+:root:has(.app-shell.goose) .goose-bar-docked {
+  display: flex;
+  gap: 8px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 5px;
+}
+
+:root:has(.app-shell.goose) .goose-bar-chat {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 9px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-bar-chat:hover {
+  background: var(--accent-dim);
+}
+
+:root:has(.app-shell.goose) .goose-bar-talk {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--bg0);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-bar-talk:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:root:has(.app-shell.goose) .goose-bar-badge {
+  min-width: 18px;
+  border-radius: 999px;
+  padding: 0 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* talk: Listening… [Type instead] [End] */
+:root:has(.app-shell.goose) .goose-talk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: var(--menu-bg);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 5px 5px 5px 14px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-talk-wave {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+:root:has(.app-shell.goose) .goose-talk.is-live .goose-talk-wave {
+  animation: goose-bar-pulse 1.2s ease-in-out infinite;
+}
+
+:root:has(.app-shell.goose) .goose-talk-text {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+:root:has(.app-shell.goose) .goose-talk-last {
+  flex: 1 0 100%;
+  order: 5;
+  padding: 0 9px 4px 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* shared controls */
+:root:has(.app-shell.goose) .goose-btn {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-btn:hover {
+  background: var(--fill-hover);
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:root:has(.app-shell.goose) .goose-btn-primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+:root:has(.app-shell.goose) .goose-btn-primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  color: var(--accent-ink);
+}
+
+:root:has(.app-shell.goose) .goose-btn-quiet {
+  border-color: transparent;
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-btn-danger {
+  border-color: color-mix(in srgb, var(--crit) 45%, transparent);
+  color: var(--crit);
+}
+
+:root:has(.app-shell.goose) .goose-btn-danger:hover {
+  background: var(--crit-dim);
+  color: var(--crit);
+}
+
+:root:has(.app-shell.goose) .goose-more {
+  width: 100%;
+}
+
+:root:has(.app-shell.goose) .goose-chip {
+  display: inline-block;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-chip-warn {
+  border-color: transparent;
+  background: var(--warn-dim);
+  color: var(--warn);
+}
+
+:root:has(.app-shell.goose) .goose-chip-crit {
+  border-color: transparent;
+  background: var(--crit-dim);
+  color: var(--crit);
+}
+
+:root:has(.app-shell.goose) .goose-chip-btn {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-chip-btn:hover {
+  background: var(--fill-hover);
+}
+
+:root:has(.app-shell.goose) .goose-chip-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---- 3. The sheet: opens upward from the bar ---- */
+:root:has(.app-shell.goose) .goose-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg2) 55%, var(--bg1));
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: 0 -10px 30px color-mix(in srgb, #000 40%, transparent);
+  transition: height 0.18s ease;
+}
+
+:root:has(.app-shell.goose) .goose-bar-drawer .goose-sheet {
+  bottom: 100%;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+:root:has(.app-shell.goose) .goose-sheet-title {
+  font-weight: 600;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-reading {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-sheet-spacer {
+  flex: 1 1 auto;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:root:has(.app-shell.goose) .goose-seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+}
+
+:root:has(.app-shell.goose) .goose-seg-btn {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-seg-btn.is-active {
+  background: var(--fill-active);
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-sheet-search {
+  width: 150px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: none;
+  color: var(--ink);
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12px;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-btn {
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-btn:hover {
+  background: var(--fill-hover);
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-sheet-min {
+  width: 30px;
+  padding: 4px 0;
+  text-align: center;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-strip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-label {
+  flex: 0 0 auto;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-thread-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-thread-chip:hover {
+  background: var(--fill-hover);
+}
+
+:root:has(.app-shell.goose) .goose-thread-chip.is-active {
+  border-color: var(--accent);
+}
+
+:root:has(.app-shell.goose) .goose-thread-chip-needs-input {
+  border-color: color-mix(in srgb, var(--warn) 60%, transparent);
+  color: var(--warn);
+}
+
+:root:has(.app-shell.goose) .goose-thread-chip-failed {
+  border-color: color-mix(in srgb, var(--crit) 60%, transparent);
+  color: var(--crit);
+}
+
+:root:has(.app-shell.goose) .goose-thread-chip-waiting {
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-thread-pill {
+  flex: 0 0 auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11.5px;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+:root:has(.app-shell.goose) .goose-sheet-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-sheet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:root:has(.app-shell.goose) .goose-thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+:root:has(.app-shell.goose) .goose-thread-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+:root:has(.app-shell.goose) .goose-thread-ask {
+  border-left: 2px solid var(--warn);
+  padding: 4px 10px;
+  color: var(--warn);
+  font-weight: 600;
+}
+
+:root:has(.app-shell.goose) .goose-approvals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---- 4. Messages ---- */
+:root:has(.app-shell.goose) .goose-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+:root:has(.app-shell.goose) .goose-msg-user {
+  align-items: flex-end;
+}
+
+:root:has(.app-shell.goose) .goose-msg-meta {
+  font-size: 11.5px;
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-msg-bubble {
+  max-width: 85%;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--fill-active);
+  padding: 8px 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root:has(.app-shell.goose) .goose-msg-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root:has(.app-shell.goose) .goose-msg-text p {
+  margin: 0 0 8px;
+}
+
+:root:has(.app-shell.goose) .goose-msg-text p:last-child {
+  margin-bottom: 0;
+}
+
+:root:has(.app-shell.goose) .goose-msg-cite {
+  border: 0;
+  background: none;
+  padding: 0 1px;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-msg-cite:hover {
+  text-decoration: underline;
+}
+
+:root:has(.app-shell.goose) .goose-msg-system {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-msg-note {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-msg-snippet {
+  font-size: 12px;
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-msg-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-msg-link:hover {
+  text-decoration: underline;
+}
+
+:root:has(.app-shell.goose) .goose-msg-typing {
+  color: var(--muted);
+  letter-spacing: 2px;
+  animation: goose-bar-pulse 1.2s ease-in-out infinite;
+}
+
+:root:has(.app-shell.goose) .goose-msg-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+:root:has(.app-shell.goose) .goose-msg-source {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-msg-source:hover {
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-msg-actions {
+  display: flex;
+  gap: 12px;
+  min-height: 18px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+:root:has(.app-shell.goose) .goose-msg:hover .goose-msg-actions {
+  opacity: 1;
+}
+
+:root:has(.app-shell.goose) .goose-msg:focus-within .goose-msg-actions {
+  opacity: 1;
+}
+
+:root:has(.app-shell.goose) .goose-msg-actions button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-msg-actions button:hover {
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-msg-fallback {
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  border-radius: 10px;
+  background: var(--warn-dim);
+  padding: 10px 12px;
+}
+
+:root:has(.app-shell.goose) .goose-msg-fallback ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ---- 5. Cards ---- */
+:root:has(.app-shell.goose) .goose-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg2);
+  padding: 11px 12px;
+}
+
+:root:has(.app-shell.goose) .goose-card-proposal {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg1));
+}
+
+:root:has(.app-shell.goose) .goose-card-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+:root:has(.app-shell.goose) .goose-card-title {
+  font-weight: 600;
+}
+
+:root:has(.app-shell.goose) .goose-card-title-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-card-title-link:hover {
+  text-decoration: underline;
+}
+
+:root:has(.app-shell.goose) .goose-card-body {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root:has(.app-shell.goose) .goose-card-foot {
+  font-size: 12px;
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+:root:has(.app-shell.goose) .goose-card-done {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-card-input {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--bg1);
+  color: var(--ink);
+  padding: 6px 8px;
+  font: inherit;
+}
+
+:root:has(.app-shell.goose) .goose-card-count {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-card-approval .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+:root:has(.app-shell.goose) .goose-show-scroll {
+  max-height: 260px;
+  overflow: auto;
+}
+
+:root:has(.app-shell.goose) .goose-show-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+:root:has(.app-shell.goose) .goose-show-table th {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 8px;
+  text-align: left;
+  font-weight: 500;
+  color: var(--sub);
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+:root:has(.app-shell.goose) .goose-show-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 8px;
+  vertical-align: top;
+}
+
+:root:has(.app-shell.goose) .goose-show-table tr[role="button"] {
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-show-table tr[role="button"]:hover {
+  background: var(--fill-hover);
+}
+
+/* ---- 6. Approval Ask panel and the drawer Goose item ---- */
+:root:has(.app-shell.goose) .goose-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+:root:has(.app-shell.goose) .goose-ask-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:root:has(.app-shell.goose) .goose-ask-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+:root:has(.app-shell.goose) .goose-ask-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  padding: 6px;
+  font: inherit;
+}
+
+:root:has(.app-shell.goose) .goose-ask-icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+:root:has(.app-shell.goose) .goose-ask-icon:hover {
+  background: var(--fill-hover);
+}
+
+:root:has(.app-shell.goose) .goose-ask-icon.is-on {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+:root:has(.app-shell.goose) .goose-ask-foot {
+  font-size: 12px;
+  color: var(--sub);
+}
+
+:root:has(.app-shell.goose) .goose-record-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+}
+
+:root:has(.app-shell.goose) .goose-record-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+:root:has(.app-shell.goose) .goose-record-head .goose-btn {
+  margin-left: auto;
+  padding: 4px 10px;
+}
+
+:root:has(.app-shell.goose) .goose-record-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+:root:has(.app-shell.goose) .goose-record-who {
+  margin-right: 6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---- 7. Focus ---- */
+:root:has(.app-shell.goose) .goose-bar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:root:has(.app-shell.goose) .goose-bar input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+:root:has(.app-shell.goose) .goose-ask button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:root:has(.app-shell.goose) .goose-record-item button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:root:has(.app-shell.goose) .goose-card-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@keyframes goose-bar-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (min-width: 900px) {
+  :root:has(.app-shell.goose) .app-shell.goose {
+    --goose-rail-width: 13rem;
+  }
+
+  :root:has(.app-shell.goose) .app-shell.goose[data-rail="collapsed"] {
+    --goose-rail-width: 3.75rem;
+  }
+
+  :root:has(.app-shell.goose) .goose-bar-page {
+    --goose-rail: var(--goose-rail-width, 13rem);
+  }
+}
+
+/* Phone: full-screen drawer with the bar at the bottom; the page bar sits above the bottom tabs. */
+@media (max-width: 899px) {
+  :root:has(.app-shell.goose) .goose-bar-page {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 16px);
+    left: 8px;
+  }
+
+  :root:has(.app-shell.goose) .app-shell.goose:has(.goose-bar-page) .main {
+    padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  :root:has(.app-shell.goose) .goose-bar-kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  :root:has(.app-shell.goose) .goose-bar-chat {
+    height: 44px;
+  }
+
+  :root:has(.app-shell.goose) .goose-bar-talk {
+    height: 44px;
+  }
+
+  :root:has(.app-shell.goose) .goose-bar-input {
+    font-size: 16px;
+  }
+
+  :root:has(.app-shell.goose) .goose-ask-input {
+    font-size: 16px;
+  }
+
+  :root:has(.app-shell.goose) .goose-sheet-reading {
+    max-width: 38%;
+  }
+
+  :root:has(.app-shell.goose) .goose-sheet-search {
+    width: 110px;
+  }
+
+  :root:has(.app-shell.goose) .goose-bar-menu {
+    width: min(260px, 86vw);
+  }
+
+  :root:has(.app-shell.goose) .goose-msg-bubble {
+    max-width: 92%;
+  }
+}
+
+@media (hover: none) {
+  :root:has(.app-shell.goose) .goose-msg-actions {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.app-shell.goose) .goose-sheet {
+    transition: none;
+  }
+
+  :root:has(.app-shell.goose) .goose-talk.is-live .goose-talk-wave {
+    animation: none;
+  }
+
+  :root:has(.app-shell.goose) .goose-msg-typing {
+    animation: none;
+  }
+}

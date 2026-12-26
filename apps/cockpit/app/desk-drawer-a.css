@@ -1,0 +1,365 @@
+/*
+ * Desk drawer Concept A (T#######). Visual source of truth: the approved
+ * mockup desk-drawer-concept-a.html. Same language as the task drawer
+ * Concept A (T#######): ink #f0f0f0 on #070707, link #7bafe9. Everything is
+ * scoped under .dda so nothing leaks into the legacy drawer.
+ */
+.dda {
+  --dda-ink: #f0f0f0;
+  --dda-mid: #b8b8b8;
+  --dda-sub: #8a8a8a;
+  --dda-line: #2a2a2a;
+  --dda-edge: #3a3a3a;
+  --dda-blue: #7bafe9;
+  --dda-paper: #070707;
+  --dda-wash: #121212;
+  --dda-tint: color-mix(in srgb, var(--dda-blue) 9%, transparent);
+  color: var(--dda-ink);
+  background: var(--dda-paper);
+  font: 14px/1.5 Inter, system-ui, sans-serif;
+  letter-spacing: -0.012em;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dda h1,
+.dda h2,
+.dda p {
+  margin: 0;
+}
+.dda b {
+  font-weight: 590;
+}
+.dda button {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: none;
+  border-radius: 7px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+.dda button:hover {
+  background: var(--dda-wash);
+}
+.dda button:focus-visible {
+  outline: 2px solid var(--dda-blue);
+  outline-offset: 1px;
+}
+.dda button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.dda svg {
+  flex-shrink: 0;
+}
+.dda-line,
+.dda-apart {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 0;
+}
+.dda-apart {
+  justify-content: space-between;
+}
+.dda-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+  color: var(--dda-sub);
+}
+.dda-meta,
+.dda small,
+.dda time {
+  font-size: 12px;
+  color: var(--dda-sub);
+  font-variant-numeric: tabular-nums;
+}
+.dda-head {
+  padding: 2px 2px 0;
+}
+.dda-crumb {
+  min-width: 0;
+}
+.dda-crumb > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dda h1 {
+  font-size: 22px;
+  font-weight: 610;
+  line-height: 1.25;
+  letter-spacing: -0.043em;
+  margin: 12px 0 7px;
+  overflow-wrap: anywhere;
+}
+.dda h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.033em;
+  margin: 8px 0;
+}
+.dda-status {
+  font-size: 13px;
+  color: var(--dda-mid);
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.dda-dot {
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: var(--dda-blue);
+  flex-shrink: 0;
+}
+.dda-dot.idle {
+  background: var(--dda-edge);
+}
+.dda-blue {
+  color: var(--dda-blue);
+}
+.dda .dda-link {
+  color: var(--dda-blue);
+  font-size: 12px;
+  min-height: 23px;
+  font-weight: 530;
+  gap: 3px;
+  white-space: nowrap;
+}
+.dda .dda-link:hover {
+  background: none;
+  text-decoration: underline;
+}
+.dda-actions {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+}
+.dda-nav {
+  border-bottom: 1px solid var(--dda-line);
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  padding: 0 2px;
+}
+.dda .dda-nav button {
+  font-size: 13px;
+  font-weight: 510;
+  color: var(--dda-mid);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 0;
+  white-space: nowrap;
+}
+.dda .dda-nav button:hover {
+  color: var(--dda-ink);
+  background: none;
+}
+.dda .dda-nav button[aria-pressed="true"] {
+  border-color: var(--dda-ink);
+  color: var(--dda-ink);
+  font-weight: 620;
+}
+.dda-pane {
+  padding: 16px 2px 28px;
+}
+.dda-pane p,
+.dda-foot {
+  color: var(--dda-mid);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.dda .dda-resource {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-bottom: 1px solid var(--dda-line);
+  border-radius: 0;
+  padding: 13px 2px;
+}
+.dda-resource > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.dda-resource b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.dda-resource small {
+  display: block;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.dda-group {
+  margin: 18px 0 0;
+}
+.dda-group:first-child {
+  margin-top: 0;
+}
+.dda-hint {
+  font-size: 12px;
+  margin: 16px 0;
+  color: var(--dda-sub);
+}
+.dda .dda-fold {
+  width: 100%;
+  justify-content: space-between;
+  padding: 8px 0;
+  color: var(--dda-sub);
+}
+.dda-timeline {
+  padding: 0 2px 20px;
+}
+.dda-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+  color: var(--dda-mid);
+}
+.dda-rule {
+  height: 1px;
+  background: var(--dda-line);
+  flex: 1;
+}
+.dda-event {
+  display: grid;
+  position: relative;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 11px;
+  padding-bottom: 16px;
+}
+.dda-event:not(.last)::before {
+  content: "";
+  position: absolute;
+  left: 12.5px;
+  top: 28px;
+  bottom: 2px;
+  border-left: 1px solid var(--dda-line);
+}
+.dda .dda-headline {
+  width: 100%;
+  min-height: 26px;
+  font-size: 14px;
+  font-weight: 560;
+  gap: 7px;
+}
+.dda-headline > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dda time {
+  white-space: nowrap;
+  font-size: 11px;
+}
+.dda-evmeta {
+  font-size: 12px;
+  color: var(--dda-sub);
+}
+.dda-note {
+  margin: 6px 0 3px;
+  padding: 1px 0 1px 12px;
+  border-left: 2px solid var(--dda-line);
+  font-size: 13px;
+  color: var(--dda-mid);
+  overflow-wrap: anywhere;
+}
+.dda-node {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  background: var(--dda-wash);
+  color: var(--dda-mid);
+  flex-shrink: 0;
+}
+.dda-node.active {
+  background: var(--dda-tint);
+  color: var(--dda-blue);
+}
+.dda .dda-btn {
+  padding: 7px 12px;
+  font-size: 13px;
+  border: 1px solid var(--dda-edge);
+  font-weight: 540;
+}
+.dda .dda-return {
+  margin-bottom: 12px;
+}
+.dda-notice {
+  padding: 13px;
+  background: var(--dda-wash);
+  margin: 16px 0;
+  border-radius: 10px;
+  color: var(--dda-mid);
+  font-size: 13px;
+}
+.dda-props {
+  margin: 8px 0 0;
+}
+.dda-props > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--dda-line);
+  font-size: 13px;
+}
+.dda-props dt {
+  color: var(--dda-sub);
+}
+.dda-props dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.dda-scratch {
+  white-space: pre-wrap;
+  font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--dda-mid);
+  background: var(--dda-wash);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 8px 0 0;
+  max-height: 22rem;
+  overflow: auto;
+}
+.dda-error {
+  color: #f19b9b;
+  font-size: 12.5px;
+  margin: 8px 0;
+}
+/* Desk tools reuse ProjectPanelDeskTools inside the Agent tools tab. */
+.dda-tools .desk-tools-head {
+  display: none;
+}
+@media (max-width: 448px) {
+  .dda .dda-nav button {
+    font-size: 12px;
+  }
+  .dda h1 {
+    font-size: 20px;
+  }
+}
+
+/* T#######: a turn in the desk's "Main chat" entry. */
+.dda-turn-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

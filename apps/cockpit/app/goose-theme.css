@@ -1,0 +1,91 @@
+/* =====================================================================
+ * Cockpit New UI ("Goose") theme — THE single theme source (T#######).
+ *
+ * Cockpit consumes this file directly (imported by app/layout.tsx right
+ * after globals.css). The auth-pages edge UI (MCP sign-in / OAuth consent /
+ * tokens) cannot import CSS from the Cockpit host at runtime, so
+ * `npm run theme:sync` generates
+ * supabase/functions/auth-pages/gooseTokens.generated.ts from the two token
+ * blocks below, and tests/auth-pages-theme-drift.test.mjs (CI-blocking)
+ * fails when that file is out of date.
+ *
+ * To change the theme: edit the tokens here, run `npm run theme:sync`,
+ * commit both files. Keep values as #rrggbb hex or
+ * color-mix(in srgb, var(--ink) N%, transparent) so the generator can read
+ * them.
+ * ===================================================================== */
+
+/* New UI themes (T####### follow-up, the operator 2026-12-17: "get rid of the green
+ * and go with the black ... lite/dark themes, saved at the user level").
+ * These rules match ONLY while the Goose shell (.app-shell.goose, the New UI
+ * flag) is on the page, so the legacy green look is untouched. The theme is
+ * the user's own choice (user_metadata.cockpit_theme), set on the shell as
+ * data-theme; black ("dark") is the default. Tokens live on :root so the
+ * drawer and other overlays rendered outside .app-shell follow them too.
+ * ===================================================================== */
+/* Palette from the reference the operator named (T#######, 2026-12-18): "Cockpit · A
+ * day with Goose" (cockpit-a-day-with-goose-pu5h.pages.cursorusercontent.com).
+ * One ink colour over one page colour, with ink at fixed alphas for every
+ * secondary step: 74% body-secondary (nav text, meta), 62% labels/eyebrows,
+ * 20% input borders, 12% lines, 8% active fills, 6% hover fills.
+ * Dark: ink #F0F0F0 on #070707. Light: ink #141414 on #FCFCFC.
+ * Blue is the only hue: links and progress (#7BAFE9 dark / #2778C1 light,
+ * darkened to #1F6BAD in Light for AA on hover fills).
+ * --muted/--sub are solid equivalents of ink 74% / 62% over the page, so
+ * existing color-mix(var(--muted) …) rules keep working. */
+:root:has(.app-shell.goose) {
+  --bg0: #070707;
+  --bg1: #070707;
+  --bg2: #121212;
+  --ink: #f0f0f0;
+  --muted: #b3b3b3;
+  --sub: #989898;
+  --line: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 20%, transparent);
+  --fill-hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --fill-active: color-mix(in srgb, var(--ink) 8%, transparent);
+  --accent: #7bafe9;
+  --accent-ink: #070707;
+  --link: #7bafe9;
+  /* Status hues: same values as the base :root, stated here so this file is
+   * a complete theme source (auth-pages reads them; T#######). */
+  --warn: #e0a35c;
+  --crit: #e07070;
+  --sidebar-bg: #070707;
+  --menu-bg: #0f0f0f;
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --font: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* GooseCall's own fallbacks (--text-dim/--border/--surface-2) follow the theme. */
+  --text-dim: var(--sub);
+  --border: var(--line);
+  --surface-2: var(--bg2);
+  color-scheme: dark;
+}
+
+:root:has(.app-shell.goose[data-theme="light"]) {
+  --bg0: #fcfcfc;
+  --bg1: #fcfcfc;
+  --bg2: #f1f1f1;
+  --ink: #141414;
+  --muted: #505050;
+  --sub: #6c6c6c;
+  /* Reference blue #2778C1 is 4.5:1 on the page but drops under AA on a
+   * hover fill; one step darker keeps links AA on every light surface. */
+  --accent: #1f6bad;
+  --accent-ink: #fcfcfc;
+  --link: #1f6bad;
+  --sidebar-bg: #fcfcfc;
+  --menu-bg: #ffffff;
+  --shadow-pop: 0 12px 32px rgba(20, 20, 20, 0.14);
+  /* Status hues darkened for text on a light page (WCAG AA >= 4.5:1 on
+   * #FCFCFC); the dark-page values above are too pale to read here. */
+  --warn: #8f5400;
+  --warn-dim: color-mix(in srgb, #8f5400 12%, transparent);
+  --crit: #b42318;
+  --crit-dim: color-mix(in srgb, #b42318 10%, transparent);
+  --cb: #1d6aa3;
+  --ld: #7d5f17;
+  --shared: #5a4bb0;
+  --accent-dim: color-mix(in srgb, #1f6bad 12%, transparent);
+  color-scheme: light;
+}

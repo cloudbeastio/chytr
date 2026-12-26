@@ -1,0 +1,60 @@
+# Cockpit
+
+> Agents propose and people decide. One control plane, the same features on every self-hosted install. This index lists published pages only.
+
+## Getting started
+
+- [Overview](/docs/cockpit/getting-started/overview): What Cockpit is, who it is for, and how the screens are organized.
+- [Core concepts](/docs/cockpit/getting-started/core-concepts): Agents propose, humans approve, and the objects Cockpit keeps in between.
+- [Quickstart](/docs/cockpit/getting-started/quickstart): Sign in, create a task, and open the approval queue.
+## Features
+
+- [The New UI](/docs/cockpit/features/new-ui): Home, Inbox, Work and Organization, plus pins, recents, history, theme and the Goose bar.
+- [Dash](/docs/cockpit/features/dash): The home screen for what needs a person today.
+- [Search](/docs/cockpit/features/search): Name search in the top bar versus semantic search over indexed text.
+- [Approvals](/docs/cockpit/features/approvals): How agent cards work, and how to approve or reject them.
+- [Tasks](/docs/cockpit/features/tasks): The board for work, from backlog to done, including the close gate.
+- [Goals](/docs/cockpit/features/goals): Charters and the metrics that show whether a goal is moving.
+- [Campaigns](/docs/cockpit/features/campaigns): The motions that group members, products, and ICP profiles.
+- [Pipeline](/docs/cockpit/features/pipeline): Campaign members, CRM prospects, and the inbound intake queue.
+- [Deals](/docs/cockpit/features/deals): The deal board, the campaign pipeline, and the fields on a deal.
+- [Products](/docs/cockpit/features/products): The catalog you attach to a deal or a campaign, with create and rename gated for agents.
+- [Content](/docs/cockpit/features/content): A read-only board of marketing content items the engine has already produced.
+- [ICP](/docs/cockpit/features/icp): Ideal-customer profiles, fit scores, and the approval that activates a new version.
+- [Assets](/docs/cockpit/features/assets): Marketing files with versions, so the bytes live once and the identity stays stable.
+- [Calendar](/docs/cockpit/features/calendar): Month, day, and list views of meetings, plus a proposal when a gap needs a decision.
+- [Work items](/docs/cockpit/features/work-items): The lease an agent holds while it runs a task, from clock-in to clock-out.
+- [Pull requests](/docs/cockpit/features/pull-requests): Open pull requests next to the tasks they close, and the check-in that links them.
+- [GitHub](/docs/cockpit/features/github): How pull requests link to tasks, how a close merges them, and what a failed merge means.
+- [Cases](/docs/cockpit/features/cases): Support cases on an account, with outcomes that a person confirms.
+- [Users and members](/docs/cockpit/features/users): Workspace roles, invites, and what a member can do.
+- [Connecting agents](/docs/cockpit/features/agents): Runtimes, personal access tokens, and the MCP endpoint.
+- [Desks](/docs/cockpit/features/desks): Projects as the home for tasks, shown as a team or as a list.
+- [Permission sets](/docs/cockpit/features/permission-sets): Named bundles of scopes, which are the only authorization layer on a token.
+- [Accounts](/docs/cockpit/features/accounts): The company list, and how an agent proposes a company instead of inserting one.
+- [Contacts](/docs/cockpit/features/contacts): People on accounts, and the approval an agent uses to propose one.
+- [Activities](/docs/cockpit/features/activities): Mail, calendar, and meeting rows, and the feed an agent reads.
+- [Meetings and extraction](/docs/cockpit/features/meetings): Headless extraction contract — review calls, thresholds, statuses, and how a proposal is filed.
+- [Territories](/docs/cockpit/features/territories): Coverage slices for a channel partner, proposed by an agent and accepted by a person.
+- [Knowledge](/docs/cockpit/features/knowledge): The skill registry agents can read, update, and dispatch.
+- [Routines](/docs/cockpit/features/routines): Scheduled and instant jobs bound to a runtime, separate from workflow templates.
+- [LLMs](/docs/cockpit/features/llms): Named model instances and provider credentials. Cockpit edits the registry. Edge workers call the provider.
+- [Classifiers](/docs/cockpit/features/classifiers): Create and edit classification flows and their pinned question sets, and read usage.
+- [Decision flows](/docs/cockpit/features/decision-flows): The trigger, decide, gate, and act configuration for a declared decision flow.
+- [Decisions](/docs/cockpit/features/decisions): The audit of activity-quality classification, separate from the approval queue.
+- [Workflows](/docs/cockpit/features/workflows): Workflow templates, what a trigger does today, and how to run one.
+- [Integrations](/docs/cockpit/features/integrations): Connect Google, GitHub, and X for the workspace, plus Cursor Cloud.
+- [API keys](/docs/cockpit/features/api-keys): Personal access tokens, the permission sets on them, and the one-time secret.
+- [Domains](/docs/cockpit/features/domains): The workspace label catalog for tasks, projects, and filters.
+- [Approval types](/docs/cockpit/features/approval-types): The field shapes and type contracts that decide what a create card may contain.
+- [KG Health](/docs/cockpit/features/kg-health): Counts and extraction gaps for the knowledge graph, not the review queue.
+- [Meeting pipeline](/docs/cockpit/features/meeting-pipeline): Health of the meeting ingest lane, including sync drift.
+- [Notifications](/docs/cockpit/features/notifications): The in-app inbox, and the same read and dismiss calls an agent can make.
+- [Queues](/docs/cockpit/features/queues): Queue depth, in-progress work, and the controls that repair or run a tick.
+- [Logs](/docs/cockpit/features/logs): Heartbeat ticks and recent agent runs, plus hook stats for the last week.
+## Reference
+
+- [MCP tools](/docs/cockpit/reference/mcp-tools): Every MCP tool, its scope, and the parameters you pass.
+- [Permissions and API keys](/docs/cockpit/reference/permissions): One permission-set layer for the app and the API, agent tokens, and who a row belongs to.
+- [Entity fields](/docs/cockpit/reference/entity-fields): Allowed fields and values for approval cards and the main records.
+- [HTTP API](/docs/cockpit/reference/http-api): Session routes under /cockpit/api, plus the MCP and ingest endpoints.
