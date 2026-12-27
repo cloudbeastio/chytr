@@ -22,6 +22,7 @@ export function HomeBrief({
   postmortem,
   escalationTaskLabels,
   sinceVisitTitle,
+  isAdmin = false,
 }: {
   eyebrow: string;
   greeting: string;
@@ -33,6 +34,7 @@ export function HomeBrief({
   postmortem: EscalationPostmortemData | null;
   escalationTaskLabels: Record<string, HomeTaskLabel>;
   sinceVisitTitle: string;
+  isAdmin?: boolean;
 }) {
   const { sections } = brief;
 
@@ -62,6 +64,7 @@ export function HomeBrief({
         section={sections.escalations}
         postmortem={postmortem}
         taskLabels={escalationTaskLabels}
+        isAdmin={isAdmin}
       />
 
       {quickAccess}

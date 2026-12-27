@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { seedNavItems, useNavItems } from "@/components/navItemsStore";
-import { isSamePageRecordHref } from "@/lib/navPrefs";
+import { displayNavLabel, isSamePageRecordHref } from "@/lib/navPrefs";
 import styles from "./NavHistoryView.module.css";
 
 function formatWhen(iso: string): string {
@@ -34,7 +34,7 @@ export function NavHistoryView({
     seedNavItems({ enabled, userId, pins });
   }, [enabled, userId, pins]);
 
-  const { history } = useNavItems();
+  const { history, pins: pinned } = useNavItems();
 
   return (
     <div className={styles.page} data-testid="nav-history">
@@ -44,6 +44,36 @@ export function NavHistoryView({
           Everything you opened in Cockpit on this browser, newest first.
         </p>
       </header>
+      {/* T#######: Home's Pinned list shows 5 and links here, so the full
+          pinned list lives on this page. */}
+      {pinned.length > 0 ? (
+        <section aria-label="Pinned" data-testid="nav-history-pinned">
+          <h2 className={styles.sub}>Pinned ({pinned.length})</h2>
+          <ul className={styles.list}>
+            {pinned.map((pin) => (
+              <li key={pin.href}>
+                <Link
+                  href={pin.href}
+                  className={styles.row}
+                  onClick={(e) => {
+                    if (
+                      typeof window !== "undefined" &&
+                      isSamePageRecordHref(pin.href, window.location.pathname)
+                    ) {
+                      e.preventDefault();
+                      window.history.pushState({ __drawer: true }, "", pin.href);
+                      window.dispatchEvent(new PopStateEvent("popstate"));
+                    }
+                  }}
+                >
+                  <span className={styles.label}>{displayNavLabel(pin)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {pinned.length > 0 ? <h2 className={styles.sub}>History</h2> : null}
       {history.length === 0 ? (
         <p className={styles.empty}>No views logged yet. Open a page or record to start.</p>
       ) : (
@@ -64,7 +94,7 @@ export function NavHistoryView({
                   }
                 }}
               >
-                <span className={styles.label}>{entry.label}</span>
+                <span className={styles.label}>{displayNavLabel(entry)}</span>
                 <time className={styles.time} dateTime={entry.at}>
                   {formatWhen(entry.at)}
                 </time>

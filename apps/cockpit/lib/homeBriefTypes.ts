@@ -20,7 +20,56 @@ export type HomeBriefSection = {
   source_ids: string[];
   computed_at: string | null;
   unavailable: boolean;
+  /**
+   * T####### — since_last_visit only: tasks whose status changed in the
+   * window, each once under its current status. null when the payload has
+   * none (an older `home_brief_read`, or another section).
+   */
+  status_counts?: HomeBriefStatusCounts | null;
 };
+
+/** T####### — the summary line's order and labels. */
+export const HOME_STATUS_COUNT_KEYS = [
+  ["todo", "Todo"],
+  ["doing", "Doing"],
+  ["qa", "QA"],
+  ["stuck", "Stuck"],
+  ["review", "Review"],
+  ["done", "Done"],
+] as const;
+
+export type HomeStatusCountKey = (typeof HOME_STATUS_COUNT_KEYS)[number][0];
+
+export type HomeBriefStatusCounts = Record<HomeStatusCountKey, number>;
+
+/** Reads `status_counts`; a missing or malformed value reads as null, a missing key as 0. */
+export function parseStatusCounts(raw: unknown): HomeBriefStatusCounts | null {
+  const o = asRecord(raw);
+  if (!o) return null;
+  const out = {} as HomeBriefStatusCounts;
+  for (const [key] of HOME_STATUS_COUNT_KEYS) {
+    const v = o[key];
+    const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : 0;
+    out[key] = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+  return out;
+}
+
+/**
+ * The summary line: every status in order, zeros included; null when there
+ * are no counts or every count is zero (the line is hidden).
+ */
+export function statusCountsLine(
+  counts: HomeBriefStatusCounts | null | undefined,
+): { key: HomeStatusCountKey; label: string; count: number }[] | null {
+  if (!counts) return null;
+  const line = HOME_STATUS_COUNT_KEYS.map(([key, label]) => ({
+    key,
+    label,
+    count: counts[key] ?? 0,
+  }));
+  return line.some((c) => c.count > 0) ? line : null;
+}
 
 export type HomeBriefPayload = {
   sections: Record<HomeBriefSectionKey, HomeBriefSection>;
@@ -51,7 +100,8 @@ function parseSection(raw: unknown): HomeBriefSection {
   const computed_at =
     typeof o?.computed_at === "string" ? o.computed_at : null;
   const unavailable = o?.unavailable === true;
-  return { items, source_ids, computed_at, unavailable };
+  const status_counts = parseStatusCounts(o?.status_counts);
+  return { items, source_ids, computed_at, unavailable, status_counts };
 }
 
 export function parseHomeBriefPayload(raw: unknown): HomeBriefPayload | null {

@@ -25,7 +25,8 @@ The database ships as one migration, `supabase/migrations/00000000000000_baselin
 | App host | Any Node 22 host. On Vercel, set the project root to `apps/cockpit` |
 | Database | Your own Supabase project, Postgres 17 (`major_version` in `supabase/config.toml`). A local `supabase start` runs 17.12 |
 | CLI | Supabase CLI, for `link`, `db push`, and `functions deploy` |
-| Local stack | Docker, only if you run `supabase start` on a machine |
+| Local stack | Docker, only if you run `supabase start` on a machine. A first run downloads several GB of images |
+| Shell tools | `psql` and `curl`. `psql` runs `supabase/seed.sql` again after the first owner is claimed; `curl` is used for the Auth admin and `bootstrap_owner` calls |
 
 ## Get the code
 
@@ -34,7 +35,7 @@ Clone the repository and pin a release tag. Releases are tags named `vX.Y.Z`. Do
 ```bash
 git clone https://github.com/cloudbeastio/chytr.git
 cd chytr
-git checkout v0.1.4
+git checkout v0.1.5
 ```
 
 The tree holds three directories you use:

@@ -7805,6 +7805,21 @@ button.knowledge-chip:hover {
   gap: 0.75rem;
   margin-bottom: 0.6rem;
 }
+.aq-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+/* T#######: phone-only filter toggle (shown in the 899px block). */
+.aq-filter-toggle {
+  display: none;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
 .aq-head h1 {
   margin: 0;
   font-size: 1.4rem;
@@ -7845,6 +7860,22 @@ button.knowledge-chip:hover {
 }
 .aq-tabs button.is-on .aq-tab-count {
   color: var(--accent);
+}
+/* T#######: History is an icon-only tab sized to its content (>= 44px). */
+.aq-tabs button.aq-tab-icon {
+  flex: 0 0 auto;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.75rem;
+  align-self: stretch;
+}
+.aq-tabs button.aq-tab-icon.is-on {
+  padding-top: 0;
+}
+.aq-tabs button.aq-tab-icon svg {
+  display: block;
 }
 .aq-toolbar {
   display: flex;
@@ -8326,6 +8357,22 @@ button.knowledge-chip:hover {
   }
   .aq-tabs button {
     font-size: 0.84rem;
+  }
+  /* T#######: filters collapse on phone; the toggle in the header opens them. */
+  .aq-filter-toggle {
+    display: inline-flex;
+  }
+  .aq-toolbar:not(.is-open) {
+    display: none;
+  }
+  .aq-head {
+    gap: 0.5rem;
+  }
+  .aq-head h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

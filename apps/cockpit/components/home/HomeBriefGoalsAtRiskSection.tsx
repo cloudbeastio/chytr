@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { HomeBriefSection } from "@/lib/homeBriefTypes";
+import { homeListPreview } from "@/lib/homeView";
 import { HomeBriefSectionShell } from "./HomeBriefSectionShell";
 import styles from "./GooseHome.module.css";
 
@@ -27,7 +28,7 @@ export function HomeBriefGoalsAtRiskSection({
       testId="home-brief-goals"
     >
       <ul className={styles.list}>
-        {section.items.map((item, i) => {
+        {homeListPreview(section.items).rows.map((item, i) => {
           const projectId =
             typeof item.project_id === "string"
               ? item.project_id

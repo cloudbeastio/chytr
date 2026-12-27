@@ -168,3 +168,25 @@ export function matchesSearch(haystack: Array<string | null | undefined>, query:
   const text = haystack.filter(Boolean).join("\n").toLowerCase();
   return q.split(/\s+/).every((tok) => text.includes(tok));
 }
+
+/** How many decisions History lists with an empty search (T#######). */
+export const HISTORY_RECENT_LIMIT = 10;
+
+/**
+ * T####### — trim an already filtered, newest-first History list for display.
+ * With an empty search it keeps the `limit` most recent rows, plus the
+ * deep-linked `focusId` row when that falls outside them (kept in date order,
+ * so it lands in its own day group). With a search it returns every match.
+ */
+export function recentHistory<T extends { id: string }>(
+  rows: T[],
+  opts: { searching: boolean; focusId?: string | null; limit?: number },
+): T[] {
+  if (opts.searching) return rows;
+  const limit = opts.limit ?? HISTORY_RECENT_LIMIT;
+  const head = rows.slice(0, limit);
+  const focusId = opts.focusId;
+  if (!focusId || head.some((r) => r.id === focusId)) return head;
+  const idx = rows.findIndex((r) => r.id === focusId);
+  return idx < 0 ? head : [...head, rows[idx]];
+}

@@ -7,7 +7,7 @@ import {
   togglePinned,
   useNavItems,
 } from "@/components/navItemsStore";
-import { isSamePageRecordHref, type NavLink } from "@/lib/navPrefs";
+import { displayNavLabel, isSamePageRecordHref, type NavLink } from "@/lib/navPrefs";
 
 /**
  * New UI sidebar: Pinned, then Recent (T####### follow-up, the operator 2026-12-17:
@@ -37,7 +37,7 @@ export function GooseSideLists({
         currentHref={currentHref}
         onNavigate={onNavigate}
         action={(item) => ({
-          label: `Unpin ${item.label}`,
+          label: `Unpin ${displayNavLabel(item)}`,
           glyph: "×",
           run: () => void togglePinned(item),
         })}
@@ -54,12 +54,12 @@ export function GooseSideLists({
         currentHref={currentHref}
         onNavigate={onNavigate}
         action={(item) => ({
-          label: `Pin ${item.label}`,
+          label: `Pin ${displayNavLabel(item)}`,
           glyph: "+",
           run: () => void togglePinned(item),
         })}
         secondary={(item) => ({
-          label: `Remove ${item.label} from recent`,
+          label: `Remove ${displayNavLabel(item)} from recent`,
           run: () => removeRecent(item.href),
         })}
       />
@@ -106,7 +106,7 @@ function SideList({
                   href={item.href}
                   className={active ? "active" : undefined}
                   aria-current={active ? "page" : undefined}
-                  title={item.label}
+                  title={displayNavLabel(item)}
                   onClick={(e) => {
                     // A record on the page already open: the route does not
                     // change, so open the drawer in place the way the
@@ -121,9 +121,9 @@ function SideList({
                   }}
                 >
                   <span className="goose-side-initial" aria-hidden>
-                    {item.label.trim().charAt(0).toUpperCase() || "•"}
+                    {displayNavLabel(item).trim().charAt(0).toUpperCase() || "•"}
                   </span>
-                  <span className="goose-side-label">{item.label}</span>
+                  <span className="goose-side-label">{displayNavLabel(item)}</span>
                 </Link>
                 <span className="goose-side-actions">
                   {b ? (

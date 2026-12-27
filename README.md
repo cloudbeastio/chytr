@@ -24,6 +24,10 @@ The seed adds setup rows only (domains, the project-creation actor, a default pr
 
 The docs are also published at [chytr.ai/docs](https://www.chytr.ai/docs). The project site is [chytr.ai](https://chytr.ai).
 
+## Get the code
+
+The clone command and the current release tag are in [Requirements → Get the code](docs/cockpit/self-host/requirements.md#get-the-code). Releases are tags named `vX.Y.Z`.
+
 ## Self-host
 
 Read these in order:
@@ -36,16 +40,17 @@ Read these in order:
 
 ## First owner
 
-After `supabase db push`, create your auth user (dashboard or Auth admin API), then, as the
-service role:
+After the database is up (`supabase start` on a local stack, `supabase db push` on a hosted project), create your auth user (Supabase dashboard or the Auth admin API). Then run as the service role:
 
 ```sql
 select public.bootstrap_owner('you@example.com');
 ```
 
-This claims the install: it sets the owner setting, the admin profile flag, the admin
-permission set and the owner membership for that user. It runs once. A second call raises
-`owner already set`.
+This claims the install. It sets the owner setting, the admin profile flag, the admin permission set and the owner membership for that user. It runs once. A second call raises `owner already set`.
+
+Run `supabase/seed.sql` again so the default project exists.
+
+To let an agent work, issue an API token and connect an MCP client. Both steps are on the [First user](docs/cockpit/self-host/first-user.md) page.
 
 ## Scrub gate
 

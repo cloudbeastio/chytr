@@ -45,6 +45,12 @@ export const MEETING_BLOCK_TYPES = ["meeting_notes", "transcription"] as const;
 
 export type MeetingBlockInfo = {
   status: "ok" | "no_meeting_block" | "unsupported";
+  /**
+   * T#######: the meeting-notes block's own id. Notion shows this block as a
+   * page (the row's `view-url`), and the 12/01 backfill (T#######) saved some
+   * meetings under this id instead of the database row's page id.
+   */
+  blockId: string | null;
   title: string | null;
   childIds: { summary?: string; notes?: string; transcript?: string };
 };
@@ -62,6 +68,7 @@ export function findMeetingNotesBlock(blocks: Block[]): MeetingBlockInfo {
       const title = richTextPlain(body.title).trim() || null;
       return {
         status: "ok",
+        blockId: typeof b.id === "string" && b.id ? b.id : null,
         title,
         childIds: {
           summary: typeof children.summary_block_id === "string" ? children.summary_block_id : undefined,
@@ -72,7 +79,7 @@ export function findMeetingNotesBlock(blocks: Block[]): MeetingBlockInfo {
     }
   }
   const anyUnsupported = (blocks ?? []).some((b) => b?.type === "unsupported");
-  return { status: anyUnsupported ? "unsupported" : "no_meeting_block", title: null, childIds: {} };
+  return { status: anyUnsupported ? "unsupported" : "no_meeting_block", blockId: null, title: null, childIds: {} };
 }
 
 export type KnownPage = {
@@ -81,27 +88,49 @@ export type KnownPage = {
   tombstone: boolean;
   extracted: boolean;
   content_hash: string | null;
+  /**
+   * T#######: which activity key matched. 'row_alias' = the activity holds the
+   * meeting under its block id and carries this row id in
+   * raw_payload.notion_row_page_id. Absent on older function versions.
+   */
+  matched_via?: "source_id" | "raw_notion_page_id" | "row_alias" | null;
 };
+
+/**
+ * T#######: a page titled "VOID" (or "VOID …") is a tombstone the user left in
+ * the Notion database. Never saved.
+ */
+export function isVoidMeetingName(name: string | null | undefined): boolean {
+  return /^\s*void\b/i.test(String(name ?? ""));
+}
 
 export type ListComparePlan = {
   toSave: MeetingCandidate[];        // ready, no activity — newest first
   toRefresh: MeetingCandidate[];     // ready, activity exists, Summary hash changed
   alreadyPresent: number;
+  knownViaBlock: number;             // T#######: present under the meeting-notes block id
+  voided: number;                    // T#######: titled VOID, skipped
   tombstones: number;
   unready: { no_summary: number; settling: number; no_last_edited: number };
 };
 
 /**
  * Pure. `classified` must already be sorted newest first. A ready page whose
- * plain id is not in `known` (or known with no activity) is missing → save.
+ * plain id is not in `known` (or known with no activity) is missing → save —
+ * unless (T#######) its meeting-notes block id, from `blockIds` (row plain id →
+ * block plain id), is known: then the meeting is already saved under the block
+ * id and the row counts as present. A note matched through its block id (or
+ * the stamped row alias) is never refreshed: notion_meeting_ingest_upsert keys
+ * on the row id it is given and would save a duplicate.
  */
 export function planListCompare(
   classified: MeetingCandidate[],
   known: Map<string, KnownPage>,
   hashes: Map<string, string | null>,
+  blockIds: Map<string, string> = new Map(),
 ): ListComparePlan {
   const plan: ListComparePlan = {
-    toSave: [], toRefresh: [], alreadyPresent: 0, tombstones: 0,
+    toSave: [], toRefresh: [], alreadyPresent: 0, knownViaBlock: 0, voided: 0, tombstones: 0,
     unready: { no_summary: 0, settling: 0, no_last_edited: 0 },
   };
   const seen = new Set<string>();
@@ -113,13 +142,32 @@ export function planListCompare(
       plan.unready[c.reason as keyof ListComparePlan["unready"]] += 1;
       continue;
     }
-    const k = known.get(plain);
-    if (!k || !k.activity_id) {
-      plan.toSave.push(c);
+    if (isVoidMeetingName(c.title)) {
+      plan.voided += 1;
       continue;
+    }
+    let k = known.get(plain);
+    let viaBlock = false;
+    if (!k || !k.activity_id) {
+      const block = blockIds.get(plain);
+      const kb = block && block !== plain ? known.get(block) : undefined;
+      if (kb && kb.activity_id) {
+        k = kb;
+        viaBlock = true;
+      } else {
+        plan.toSave.push(c);
+        continue;
+      }
+    } else if (k.matched_via === "row_alias") {
+      viaBlock = true;
     }
     if (k.tombstone) {
       plan.tombstones += 1;
+      continue;
+    }
+    if (viaBlock) {
+      plan.knownViaBlock += 1;
+      plan.alreadyPresent += 1;
       continue;
     }
     const h = hashes.get(plain) ?? null;

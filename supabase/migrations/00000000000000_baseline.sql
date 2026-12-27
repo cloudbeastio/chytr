@@ -38361,6 +38361,7 @@ DECLARE
   r record;
   v_counts jsonb;
   v_rec2 record;
+  v_rows jsonb;
   v_impersonated boolean := false;
 BEGIN
   v_saved := current_setting('request.jwt.claims', true);
@@ -38518,7 +38519,8 @@ BEGIN
   END;
   v_sections := v_sections || jsonb_build_object('goose_verified', v_sec);
 
-  -- since_last_visit (T#######: task number/title, one row per task)
+  -- since_last_visit (T#######: task number/title, one row per task;
+  -- T#######: plus status_counts for the summary line)
   BEGIN
     v_items := '[]'::jsonb;
     v_ids := '[]'::jsonb;
@@ -38642,8 +38644,31 @@ BEGIN
         'verb', CASE WHEN r.kind = 'completed' THEN 'finished' END)));
       v_ids := v_ids || to_jsonb(coalesce(r.task_id::text, r.work_item_id::text, r.escalation_id::text, r.id));
     END LOOP;
+    -- T#######: tasks whose status changed in the window, once each under
+    -- the status they have now (every matching task, not just the rows).
+    SELECT jsonb_build_object(
+             'todo',   count(*) FILTER (WHERE t.status = 'todo'),
+             'doing',  count(*) FILTER (WHERE t.status = 'doing'),
+             'qa',     count(*) FILTER (WHERE t.status = 'qa'),
+             'stuck',  count(*) FILTER (WHERE t.status = 'stuck'),
+             'review', count(*) FILTER (WHERE t.status = 'review'),
+             'done',   count(*) FILTER (WHERE t.status = 'done'))
+      INTO v_counts
+      FROM (
+        SELECT DISTINCT fh.record_id
+          FROM public.field_history fh
+         WHERE fh.record_table = 'tasks'
+           AND fh.field_name = 'status'
+           AND fh.changed_at >= v_since
+      ) ch
+      JOIN public.tasks t ON t.id = ch.record_id
+     WHERE t.status IN ('todo', 'doing', 'qa', 'stuck', 'review', 'done')
+       AND t.task_type IS DISTINCT FROM 'escalation'
+       AND public._task_exec_visible(t, v_viewer, p_allowed_domains)
+       AND public._task_exec_domain_ok(t.domain, p_allowed_domains);
     v_sec := jsonb_build_object(
-      'items', v_items, 'source_ids', v_ids, 'computed_at', now(), 'unavailable', false);
+      'items', v_items, 'source_ids', v_ids, 'computed_at', now(), 'unavailable', false,
+      'status_counts', v_counts);
   EXCEPTION WHEN OTHERS THEN
     v_sec := jsonb_build_object(
       'items', '[]'::jsonb, 'source_ids', '[]'::jsonb, 'computed_at', now(), 'unavailable', true);
@@ -38651,21 +38676,42 @@ BEGIN
   v_sections := v_sections || jsonb_build_object('since_last_visit', v_sec);
 
   -- escalations (counts from resumption view, 7d window)
+  -- T#######: ordered (still open first, then newest received) and each
+  -- escalation also comes back as a row Home can draw: number, title, state
+  -- and times. Number and title only when the viewer can open the
+  -- escalation task itself; source_ids keeps the same order.
   BEGIN
     v_items := '[]'::jsonb;
     v_ids := '[]'::jsonb;
+    v_rows := '[]'::jsonb;
     v_counts := jsonb_build_object(
       'received', 0, 'resolved', 0, 'reopened', 0, 'still_blocked', 0, 'resumed', 0);
     FOR v_rec2 IN
-      SELECT er.*, p.status AS parent_status
+      SELECT er.*,
+             p.status AS parent_status,
+             e.short_id AS esc_short_id,
+             e.title AS esc_title,
+             (public._task_exec_visible(e, v_viewer, p_allowed_domains)
+              AND public._task_exec_domain_ok(e.domain, p_allowed_domains)) AS esc_visible
         FROM ops.escalation_resumptions er
         JOIN public.tasks p ON p.id = er.parent_task_id
+        JOIN public.tasks e ON e.id = er.escalation_id
        WHERE er.received_at >= now() - interval '7 days'
          AND public._home_brief_escalation_visible(er.escalation_id, v_viewer, p_allowed_domains)
+       ORDER BY (er.resolved_at IS NULL) DESC, er.received_at DESC, er.escalation_id
     LOOP
       v_counts := jsonb_set(v_counts, '{received}',
         to_jsonb((v_counts->>'received')::int + 1));
       v_ids := v_ids || to_jsonb(v_rec2.escalation_id);
+      IF jsonb_array_length(v_rows) < 50 THEN
+        v_rows := v_rows || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+          'escalation_id', v_rec2.escalation_id,
+          'short_id', CASE WHEN v_rec2.esc_visible THEN v_rec2.esc_short_id END,
+          'title', CASE WHEN v_rec2.esc_visible THEN v_rec2.esc_title END,
+          'state', CASE WHEN v_rec2.resolved_at IS NULL THEN 'open' ELSE 'resolved' END,
+          'received_at', v_rec2.received_at,
+          'resolved_at', v_rec2.resolved_at)));
+      END IF;
       IF v_rec2.resolved_at IS NOT NULL THEN
         v_counts := jsonb_set(v_counts, '{resolved}',
           to_jsonb((v_counts->>'resolved')::int + 1));
@@ -38683,7 +38729,7 @@ BEGIN
           to_jsonb((v_counts->>'resumed')::int + 1));
       END IF;
     END LOOP;
-    v_items := jsonb_build_array(jsonb_build_object('counts', v_counts));
+    v_items := jsonb_build_array(jsonb_build_object('counts', v_counts, 'rows', v_rows));
     v_sec := jsonb_build_object(
       'items', v_items, 'source_ids', v_ids, 'computed_at', now(), 'unavailable', false);
   EXCEPTION WHEN OTHERS THEN
@@ -45222,7 +45268,7 @@ $_$;
 -- Name: notion_meeting_known_pages(text[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) RETURNS TABLE(notion_page_id text, activity_id uuid, tombstone boolean, extracted boolean, content_hash text)
+CREATE FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) RETURNS TABLE(notion_page_id text, activity_id uuid, tombstone boolean, extracted boolean, content_hash text, matched_via text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -45235,18 +45281,76 @@ CREATE FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) RETURNS TAB
          a.id,
          coalesce(a.metadata ? 'duplicate_of_activity_id', false),
          a.id IS NOT NULL AND a.extraction_run_id IS NOT NULL,
-         s.content_hash
+         s.content_hash,
+         a.matched_via
     FROM ids i
     LEFT JOIN LATERAL (
-      SELECT x.id, x.metadata, x.extraction_run_id
-        FROM public.activities x
-       WHERE lower(replace(coalesce(x.source_id, ''), '-', '')) = i.plain
-          OR lower(replace(coalesce(x.raw_payload->>'notion_page_id', ''), '-', '')) = i.plain
-       ORDER BY x.created_at
+      SELECT m.id, m.metadata, m.extraction_run_id, m.matched_via
+        FROM (
+          SELECT x.id, x.metadata, x.extraction_run_id, x.created_at,
+                 CASE WHEN lower(replace(coalesce(x.source_id, ''), '-', '')) = i.plain
+                      THEN 'source_id' ELSE 'raw_notion_page_id' END AS matched_via,
+                 0 AS pref
+            FROM public.activities x
+           WHERE lower(replace(coalesce(x.source_id, ''), '-', '')) = i.plain
+              OR lower(replace(coalesce(x.raw_payload->>'notion_page_id', ''), '-', '')) = i.plain
+          UNION ALL
+          -- [T#######] the activity holds the meeting under its block id and
+          -- carries this row id as an alias.
+          SELECT x.id, x.metadata, x.extraction_run_id, x.created_at,
+                 'row_alias' AS matched_via,
+                 1 AS pref
+            FROM public.activities x
+           WHERE lower(replace(coalesce(x.raw_payload->>'notion_row_page_id', ''), '-', '')) = i.plain
+        ) m
+       ORDER BY m.pref, m.created_at
        LIMIT 1
     ) a ON true
     LEFT JOIN public.notion_meeting_content_state s ON s.notion_page_id = i.plain;
 $$;
+
+
+--
+-- Name: notion_meeting_stamp_row_alias(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notion_meeting_stamp_row_alias(p_pairs jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $_$
+DECLARE
+  v_stamped integer := 0;
+  v_skipped integer := 0;
+  v_pair jsonb;
+  v_row text;
+  v_block text;
+  v_row_dashed text;
+  v_n integer;
+BEGIN
+  IF p_pairs IS NULL OR jsonb_typeof(p_pairs) <> 'array' THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'p_pairs must be a json array');
+  END IF;
+  FOR v_pair IN SELECT * FROM jsonb_array_elements(p_pairs) LOOP
+    v_row   := lower(replace(btrim(coalesce(v_pair->>'row_page_id', '')), '-', ''));
+    v_block := lower(replace(btrim(coalesce(v_pair->>'block_page_id', '')), '-', ''));
+    IF v_row !~ '^[0-9a-f]{32}$' OR v_block !~ '^[0-9a-f]{32}$' OR v_row = v_block THEN
+      v_skipped := v_skipped + 1;
+      CONTINUE;
+    END IF;
+    v_row_dashed := substr(v_row, 1, 8) || '-' || substr(v_row, 9, 4) || '-' || substr(v_row, 13, 4)
+                    || '-' || substr(v_row, 17, 4) || '-' || substr(v_row, 21, 12);
+    UPDATE public.activities x
+       SET raw_payload = coalesce(x.raw_payload, '{}'::jsonb)
+                         || jsonb_build_object('notion_row_page_id', v_row_dashed)
+     WHERE (lower(replace(coalesce(x.source_id, ''), '-', '')) = v_block
+            OR lower(replace(coalesce(x.raw_payload->>'notion_page_id', ''), '-', '')) = v_block)
+       AND coalesce(x.raw_payload->>'notion_row_page_id', '') = '';
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    v_stamped := v_stamped + v_n;
+  END LOOP;
+  RETURN jsonb_build_object('ok', true, 'stamped', v_stamped, 'skipped', v_skipped);
+END;
+$_$;
 
 
 --
@@ -74021,7 +74125,9 @@ CREATE VIEW ops.escalation_resumptions AS
           WHERE ((fh.record_table = 'tasks'::text) AND (fh.record_id = e.parent_task_id) AND (fh.field_name = 'status'::text) AND (fh.old_value = to_jsonb('stuck'::text)) AND (fh.new_value IS DISTINCT FROM to_jsonb('stuck'::text)) AND (fh.changed_at > e.created_at))) clr ON (true))
      LEFT JOIN LATERAL ( SELECT min(w.claimed_at) AS resumed_at
            FROM ops.work_items w
-          WHERE ((w.source_kind = 'task'::text) AND (w.source_ref = e.parent_task_id) AND (w.kind = ANY (ARRAY['task'::text, 'task-fix'::text])) AND (clr.blocker_cleared_at IS NOT NULL) AND (w.claimed_at IS NOT NULL) AND (w.claimed_at > clr.blocker_cleared_at) AND (public._home_brief_task_status_at(e.parent_task_id, w.claimed_at) = 'doing'::text))) res ON (true))
+          WHERE ((w.source_kind = 'task'::text) AND (w.source_ref = e.parent_task_id) AND (w.kind = ANY (ARRAY['task'::text, 'task-fix'::text])) AND (clr.blocker_cleared_at IS NOT NULL) AND (w.claimed_at IS NOT NULL) AND (w.claimed_at > clr.blocker_cleared_at) AND ((public._home_brief_task_status_at(e.parent_task_id, w.claimed_at) = 'doing'::text) OR (EXISTS ( SELECT 1
+                   FROM public.field_history fd
+                  WHERE ((fd.record_table = 'tasks'::text) AND (fd.record_id = e.parent_task_id) AND (fd.field_name = 'status'::text) AND (fd.new_value = to_jsonb('doing'::text)) AND (fd.changed_at >= w.claimed_at) AND (fd.changed_at <= (w.claimed_at + '00:05:00'::interval)))))))) res ON (true))
   WHERE (e.task_type = 'escalation'::text);
 
 
@@ -83609,6 +83715,13 @@ CREATE INDEX activities_quality_class_idx ON public.activities USING btree (qual
 --
 
 CREATE INDEX activities_raw_notion_page_plain_idx ON public.activities USING btree (lower(replace(COALESCE((raw_payload ->> 'notion_page_id'::text), ''::text), '-'::text, ''::text)));
+
+
+--
+-- Name: activities_raw_notion_row_page_plain_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX activities_raw_notion_row_page_plain_idx ON public.activities USING btree (lower(replace(COALESCE((raw_payload ->> 'notion_row_page_id'::text), ''::text), '-'::text, ''::text)));
 
 
 --
@@ -102341,6 +102454,14 @@ GRANT ALL ON FUNCTION public.notion_meeting_ingest_upsert(p_notion_page_id text,
 
 REVOKE ALL ON FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) TO service_role;
+
+
+--
+-- Name: FUNCTION notion_meeting_stamp_row_alias(p_pairs jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.notion_meeting_stamp_row_alias(p_pairs jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.notion_meeting_stamp_row_alias(p_pairs jsonb) TO service_role;
 
 
 --

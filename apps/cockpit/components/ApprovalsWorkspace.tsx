@@ -15,6 +15,7 @@ import {
 } from "@/components/approvals/ApprovalsHistory";
 import { loadDeskMap, type DeskInfo } from "@/components/approvals/deskMap";
 import { DomainFilter } from "@/components/DomainFilter";
+import { IconFilter, IconHistory } from "@/components/gooseIcons";
 import { useEntityDrawerOptional } from "@/components/EntityDrawer";
 import { useGooseOptional } from "@/components/goose/GooseProvider";
 import { isDashApprovalStatus } from "@/lib/approvalDashStatus";
@@ -30,6 +31,17 @@ import type { Domain } from "@/lib/domain";
  * localStorage), `?approval=` / `?card=` (opens that decision, or the History
  * row / record drawer when it is already decided), `?desk=` and `?status=`
  * (approved | backlog | rejected → History with that outcome; open → Review).
+ *
+ * T####### (the operator, 2026-12-26): the History tab is a clock icon only — no word,
+ * no count — and takes just the width it needs; Review and Waiting share the
+ * rest with their labels and counts. History loads on its first open.
+ *
+ * At phone width (<= 899px) the filter bar (search, desk, outcome, domain) is
+ * collapsed by default on every tab; a Filter button beside Refresh opens it
+ * and shows how many filters are active, so none is hidden silently. Filters
+ * stay applied while collapsed; "Clear filters" resets them (incl. ?desk= and
+ * ?status=). Above that width the bar is always shown and the button hidden.
+ * The open state is not remembered between visits.
  */
 
 /** Legacy view names in the URL (`?view=`) — kept for deep links. */
@@ -77,9 +89,8 @@ function outcomeFromParams(sp: URLSearchParams): HistoryOutcomeFilter {
   return isDashApprovalStatus(s) && s !== "open" ? s : "all";
 }
 
-function fmtCount(n: number | null | undefined, capped = false): string {
-  if (n == null) return "…";
-  return capped ? `${n}+` : String(n);
+function fmtCount(n: number | null | undefined): string {
+  return n == null ? "…" : String(n);
 }
 
 export function ApprovalsWorkspace({
@@ -107,11 +118,9 @@ export function ApprovalsWorkspace({
   const [desks, setDesks] = useState<Array<{ project_id: string | null; desk_name: string }>>([]);
   const [deskError, setDeskError] = useState<string | null>(null);
   const [counts, setCounts] = useState<{ review: number; waiting: number } | null>(null);
-  const [historyCount, setHistoryCount] = useState<{ n: number | null; capped: boolean }>({
-    n: null,
-    capped: false,
-  });
   const [refreshing, setRefreshing] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [historyFocusId, setHistoryFocusId] = useState<string | null>(null);
   const listRef = useRef<ApprovalsListHandle>(null);
   const historyRef = useRef<ApprovalsHistoryHandle>(null);
@@ -253,11 +262,6 @@ export function ApprovalsWorkspace({
     (c: { review: number; waiting: number } | null) => setCounts(c),
     [],
   );
-  const onHistoryCount = useCallback(
-    (n: number | null, capped: boolean) =>
-      setHistoryCount((prev) => (prev.n === n && prev.capped === capped ? prev : { n, capped })),
-    [],
-  );
 
   // Refresh re-runs each surface's own load() — exactly what a reload sees
   // (the operator, 2026-09-23 — T#######).
@@ -275,11 +279,31 @@ export function ApprovalsWorkspace({
     }
   }, [refreshing, loadDesks]);
 
-  const tabs: Array<{ id: WorkspaceTab; label: string; count: string }> = [
+  const tabs: Array<{ id: ApprovalsTab; label: string; count: string }> = [
     { id: "review", label: "Review", count: fmtCount(counts?.review) },
     { id: "waiting", label: "Waiting", count: fmtCount(counts?.waiting) },
-    { id: "history", label: "History", count: fmtCount(historyCount.n, historyCount.capped) },
   ];
+
+  // Every active filter counts once, so a collapsed bar never hides one.
+  const activeFilterCount =
+    (search.trim() ? 1 : 0) +
+    (desk ? 1 : 0) +
+    (domain !== "all" ? 1 : 0) +
+    (tab === "history" && outcome !== "all" ? 1 : 0);
+
+  const clearFilters = useCallback(() => {
+    setSearch("");
+    setDesk(null);
+    setDomain("all");
+    setOutcome("all");
+    replaceParams({ desk: null, status: null });
+  }, [replaceParams]);
+
+  // History's "Search" link: open the bar and put the cursor in the search box.
+  const openSearch = useCallback(() => {
+    setFiltersOpen(true);
+    window.requestAnimationFrame(() => searchRef.current?.focus());
+  }, []);
 
   const deskKnown = desk == null || desk === "none" || desks.some((d) => d.project_id === desk);
 
@@ -287,15 +311,33 @@ export function ApprovalsWorkspace({
     <div className="aq-page">
       <div className="aq-head">
         <h1>Approvals</h1>
-        <button
-          type="button"
-          className="btn btn-tiny"
-          disabled={refreshing}
-          aria-label="Refresh approvals"
-          onClick={() => void handleRefresh()}
-        >
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </button>
+        <div className="aq-head-actions">
+          <button
+            type="button"
+            className="btn btn-tiny"
+            disabled={refreshing}
+            aria-label="Refresh approvals"
+            onClick={() => void handleRefresh()}
+          >
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-tiny aq-filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="aq-filter-panel"
+            onClick={() => setFiltersOpen((v) => !v)}
+            data-testid="approvals-filter-toggle"
+          >
+            <IconFilter size={15} />
+            <span>Filter</span>
+            {activeFilterCount > 0 ? (
+              <span className="tb-fcount" aria-label={`${activeFilterCount} active`}>
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
       </div>
 
       <div className="aq-tabs" role="tablist" aria-label="Approvals">
@@ -312,10 +354,27 @@ export function ApprovalsWorkspace({
             {t.label} <span className="aq-tab-count">{t.count}</span>
           </button>
         ))}
+        <button
+          type="button"
+          role="tab"
+          id="aq-tab-history"
+          aria-selected={tab === "history"}
+          aria-label="History"
+          title="History"
+          className={`aq-tab-icon${tab === "history" ? " is-on" : ""}`}
+          onClick={() => selectTab("history")}
+        >
+          <IconHistory size={18} />
+        </button>
       </div>
 
-      <div className="aq-toolbar">
+      <div
+        className={`aq-toolbar${filtersOpen ? " is-open" : ""}`}
+        id="aq-filter-panel"
+        data-testid="approvals-filters"
+      >
         <input
+          ref={searchRef}
           type="search"
           className="aq-search"
           placeholder={tab === "history" ? "Search decisions and notes" : "Search approvals"}
@@ -354,6 +413,11 @@ export function ApprovalsWorkspace({
           </select>
         ) : null}
         <DomainFilter value={domain} onChange={setDomain} />
+        {activeFilterCount > 0 ? (
+          <button type="button" className="btn btn-tiny" onClick={clearFilters}>
+            Clear filters
+          </button>
+        ) : null}
       </div>
 
       {deskError ? (
@@ -413,8 +477,8 @@ export function ApprovalsWorkspace({
           domain={domain}
           outcome={outcome}
           deskMap={deskMap}
-          onCount={onHistoryCount}
           focusId={historyFocusId}
+          onOpenSearch={openSearch}
           onFocusMiss={onHistoryFocusMiss}
         />
       </div>

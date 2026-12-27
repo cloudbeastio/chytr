@@ -20,7 +20,7 @@ Copy `apps/cockpit/.env.example` to `.env.local` for a local run. On a host, set
 
 | Variable | Where it is read | Required |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Browser and server | Yes. Your project URL, `https://<your-project-ref>.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Browser and server | Yes. Your project URL, `https://<your-project-ref>.supabase.co` on a hosted project |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser and server | Yes. The anon or publishable key only |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only | Yes for invites, ingest, and other privileged routes. Never expose it to the client bundle |
 | `MCP_RESOURCE_URL` | Server | Optional. Defaults to this host's `/api/mcp` |
@@ -30,6 +30,19 @@ Copy `apps/cockpit/.env.example` to `.env.local` for a local run. On a host, set
 | `NEXT_PUBLIC_WIKI_GITHUB_BASE` | Client | Optional. Base URL for wiki links. Leave empty if you have no wiki |
 | `COCKPIT_HOME` | Server | Optional. Overrides the authenticated redirect from `/`. Allowed values: `deck`, `dash`, or `tasks`. Unset, the redirect goes to `/home` when the New UI and the fuller Home are on for the user, otherwise to `/approvals` |
 | `COCKPIT_APP_URL` | Server | Origin of this app, no path. Invite links redirect to `<origin>/login`. `NEXT_PUBLIC_SITE_URL` and `APP_URL` are accepted aliases. Never set it to the Supabase API host |
+
+### Local stack values
+
+On a local stack, `supabase start` and `supabase status` print the values you need.
+
+| Variable | Local value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` (the API URL on default ports) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the key labelled **Publishable** (the anon key) |
+| `SUPABASE_SERVICE_ROLE_KEY` | the key labelled **Secret** (the service-role key) |
+| `COCKPIT_APP_URL` | `http://127.0.0.1:3000` |
+
+If you changed ports in `supabase/config.toml`, use the API URL that `supabase start` printed. Leave `MCP_RESOURCE_URL` and `MCP_AUTH_SERVER` empty. The defaults are correct for a local run.
 
 `XAI_API_KEY`, `NEXT_PUBLIC_WIKI_GITHUB_BASE`, `COCKPIT_HOME`, and `GOOSE_RUNNER_SECRET` are read by the app and are not listed in `.env.example`.
 
@@ -42,6 +55,8 @@ The service-role key bypasses row security. The app uses it only on routes that 
 ## Build
 
 Intended local commands:
+
+`npm install` rewrites the tracked `package-lock.json`. Use `npm ci` if you want the tree left unchanged.
 
 ```bash
 cd apps/cockpit
@@ -58,7 +73,7 @@ On Vercel, set the root directory to `apps/cockpit` and set the variables above 
 
 Set `COCKPIT_APP_URL` to the Cockpit origin, for example `https://cockpit.example.com`. Invites redirect to `https://cockpit.example.com/login`.
 
-In Supabase Auth, add that `/login` URL to **Redirect URLs**. **Site URL** stays the API host that serves the OAuth consent page. It is not the Cockpit origin. The invite email href must be `{{ .ConfirmationURL }}`, which carries the allowlisted redirect. Do not use `{{ .SiteURL }}` as the href.
+In Supabase Auth, add that `/login` URL to **Redirect URLs**. **Site URL** stays the API host that serves the OAuth consent page. It is not the Cockpit origin. On a local stack, leave `site_url` in `supabase/config.toml` as shipped. The invite email href must be `{{ .ConfirmationURL }}`, which carries the allowlisted redirect. Do not use `{{ .SiteURL }}` as the href.
 
 ## Sign-in email must carry the code
 

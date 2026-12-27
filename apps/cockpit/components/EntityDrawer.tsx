@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { CampaignProductsPanel } from "@/components/CampaignProductsPanel";
@@ -53,14 +54,23 @@ import {
   type EntityTable,
 } from "@/lib/cbmainOps";
 import { deepLinkParamValue, parseDeepLinkParam, stripEntityPrefix } from "@/lib/deepLink";
-import { recordRecent, relabelRecentItem } from "@/components/navItemsStore";
+import {
+  recordRecent,
+  relabelPinnedItem,
+  relabelRecentItem,
+} from "@/components/navItemsStore";
+import { DrawerRecentLabelContext } from "@/components/drawerRecentLabel";
 import { DrawerPinButton } from "@/components/DrawerPinButton";
 import { GooseBar } from "@/components/goose/GooseBar";
 import { useGooseOptional } from "@/components/goose/GooseProvider";
 import { GooseRecordItem } from "@/components/goose/GooseRecordItem";
 import { useGooseFlag } from "@/components/goose/useGooseFlags";
 import type { GooseContextRef, GooseEntryMode, OpenEntityOpts } from "@/lib/goose/contracts";
-import { recordHref as navRecordHref, tableNoun } from "@/lib/navPrefs";
+import {
+  isPlaceholderNavLabel,
+  recordHref as navRecordHref,
+  tableNoun,
+} from "@/lib/navPrefs";
 import { LOOKUP_HELPER_FIELDS } from "@/lib/entityLookups";
 import { relationsFor, relationTables } from "@/lib/relationRegistry";
 import { isEntityMergeTable } from "@/lib/entityMergeMint";
@@ -624,25 +634,64 @@ function EntityDrawer({
         )
       : null;
 
+  // T#######: the open-time label is the record's noun only ("Task"), never
+  // an id. Approvals are skipped here: OpsRecordDrawer logs them under their
+  // inbox link (/approvals?approval=…) with their title, so one approval is
+  // one Recent entry, not two.
   useEffect(() => {
-    if (!target || !drawerHref) return;
-    recordRecent({
-      href: drawerHref,
-      label: `${tableNoun(target.table)} ${target.id.slice(0, 8)}`,
-    });
+    if (!target || !drawerHref || target.table === "approvals") return;
+    recordRecent({ href: drawerHref, label: tableNoun(target.table) });
     // drawerHref is derived from target; keyed on target alone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
-  // Swap the placeholder for the record's name once the heading renders.
+  // Best label known for this record (pin button reads it too).
+  const knownLabelRef = useRef("");
   useEffect(() => {
-    if (!drawerHref || loading) return;
-    const t = window.setTimeout(() => {
+    knownLabelRef.current = "";
+  }, [target]);
+
+  /** Save the record's real name on its Recent / Pinned entry. Placeholders
+   * and ids are refused (navPrefs.isPlaceholderNavLabel). */
+  const reportLabel = useCallback(
+    (label: string) => {
+      const l = label.replace(/\s+/g, " ").trim();
+      if (!drawerHref || isPlaceholderNavLabel(l, drawerHref)) return;
+      knownLabelRef.current = l;
+      relabelRecentItem(drawerHref, l);
+      relabelPinnedItem(drawerHref, l);
+    },
+    [drawerHref],
+  );
+
+  // Entity records: label from the loaded record itself (projects/desks too —
+  // their heading is drawn by the desk body, so the old scrape missed it).
+  useEffect(() => {
+    if (!target || loading || !data || data.record_id !== target.id) return;
+    if (data.name) reportLabel(data.name);
+  }, [target, loading, data, reportLabel]);
+
+  // Other non-entity drawers (work items, activities, …) have no loaded record
+  // here: read the heading, but keep trying until a real name shows up instead
+  // of one shot at 500 ms. Tasks report from TaskDrawer (context) and
+  // approvals from OpsRecordDrawer, so both are skipped.
+  useEffect(() => {
+    if (!target || !drawerHref) return;
+    if (!NON_ENTITY_TABLES.has(target.table)) return;
+    if (target.table === "tasks" || target.table === "approvals") return;
+    let tries = 0;
+    const t = window.setInterval(() => {
+      tries += 1;
       const text = drawerHeadingText();
-      if (text) relabelRecentItem(drawerHref, text);
+      if (text && !isPlaceholderNavLabel(text, drawerHref)) {
+        reportLabel(text);
+        window.clearInterval(t);
+      } else if (tries >= 60) {
+        window.clearInterval(t);
+      }
     }, 500);
-    return () => window.clearTimeout(t);
-  }, [drawerHref, loading, data]);
+    return () => window.clearInterval(t);
+  }, [target, drawerHref, reportLabel]);
 
   // T#######: refetch the record in place; every self-fetching panel in the
   // body refetches too via DrawerRefreshTickContext (useOnDrawerRefresh).
@@ -798,7 +847,7 @@ function EntityDrawer({
     ) : null;
 
   return (
-    <>
+    <DrawerRecentLabelContext.Provider value={reportLabel}>
       <button
         type="button"
         className="drawer-backdrop open"
@@ -827,10 +876,13 @@ function EntityDrawer({
               />
               <DrawerPinButton
                 href={drawerHref}
-                label={() =>
-                  drawerHeadingText() ||
-                  `${tableNoun(target.table)} ${target.id.slice(0, 8)}`
-                }
+                label={() => {
+                  if (knownLabelRef.current) return knownLabelRef.current;
+                  const h = drawerHeadingText();
+                  return h && drawerHref && !isPlaceholderNavLabel(h, drawerHref)
+                    ? h
+                    : tableNoun(target.table);
+                }}
               />
               <button
                 type="button"
@@ -1279,6 +1331,6 @@ function EntityDrawer({
           reload();
         }}
       />
-    </>
+    </DrawerRecentLabelContext.Provider>
   );
 }

@@ -176,6 +176,17 @@ export function IconRefresh(p: IconProps) {
   );
 }
 
+/** Clock with a back arrow — Approvals History tab (T#######). */
+export function IconHistory(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+      <path d="M3 3.5V8h4.5" />
+      <path d="M12 7.5V12l3 2" />
+    </Svg>
+  );
+}
+
 export function IconPlus(p: IconProps) {
   return (
     <Svg {...p}>

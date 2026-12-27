@@ -17,6 +17,7 @@ export function HomeBriefSectionShell({
   section,
   unavailableLabel,
   testId,
+  showWhenEmpty = false,
   children,
 }: {
   title: string;
@@ -25,9 +26,11 @@ export function HomeBriefSectionShell({
   section: HomeBriefSection;
   unavailableLabel: string;
   testId: string;
+  /** T#######: draw the section even with no items (e.g. counts but no rows). */
+  showWhenEmpty?: boolean;
   children: ReactNode;
 }) {
-  if (!section.unavailable && section.items.length === 0) return null;
+  if (!section.unavailable && section.items.length === 0 && !showWhenEmpty) return null;
 
   return (
     <section aria-label={title} data-testid={testId}>

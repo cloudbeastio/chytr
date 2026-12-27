@@ -14,9 +14,11 @@ import {
   decidedAtIsFallback,
   dedupeById,
   groupByDay,
+  HISTORY_RECENT_LIMIT,
   historyOutcome,
   historyOutcomeLabel,
   matchesSearch,
+  recentHistory,
   sortHistory,
   type HistoryOutcome,
 } from "@/lib/approvalHistory";
@@ -34,9 +36,16 @@ import { deskOf } from "@/components/approvals/deskMap";
  * note and its supporting evidence. No detail pane, Focus, selection or verdict
  * controls here — History never decides anything.
  *
+ * T####### (the operator, 2026-12-26): with an empty search the list shows only the 10
+ * most recent decisions that pass the desk / outcome / domain filters; typing
+ * a search looks through everything loaded and shows every match. A deep-linked
+ * decision (?approval=<id>) older than the 10 is listed as well. No count is
+ * shown on the tab any more.
+ *
  * Reads the three decided dash buckets (`GET /cockpit/api/approvals?status=`
- * approved | backlog | rejected), each capped at 500 rows server-side, so the
- * count is shown as "500+" style when a bucket hits its cap — never inferred.
+ * approved | backlog | rejected), each capped at 500 rows server-side. The load
+ * runs the first time History is opened, not on page mount; Refresh reloads it
+ * only once it has been opened.
  */
 
 const BUCKETS: HistoryOutcome[] = ["approved", "backlog", "rejected"];
@@ -53,11 +62,12 @@ type Props = {
   domain: "all" | Domain;
   outcome: HistoryOutcomeFilter;
   deskMap: Map<string, DeskInfo> | null;
-  onCount?: (count: number | null, capped: boolean) => void;
   /** Deep link (?approval=<id>) to a decided row: expand + scroll to it. */
   focusId?: string | null;
   /** The deep-linked id is not in the loaded history (hidden, older, or gone). */
   onFocusMiss?: (id: string) => void;
+  /** Open the (phone-collapsed) filter bar and focus its search box. */
+  onOpenSearch?: () => void;
 };
 
 function shortIdsOf(a: Approval): string[] {
@@ -69,7 +79,7 @@ function shortIdsOf(a: Approval): string[] {
 }
 
 export const ApprovalsHistory = forwardRef<ApprovalsHistoryHandle, Props>(function ApprovalsHistory(
-  { active, search, desk, domain, outcome, deskMap, onCount, focusId, onFocusMiss },
+  { active, search, desk, domain, outcome, deskMap, focusId, onFocusMiss, onOpenSearch },
   ref,
 ) {
   const drawer = useEntityDrawerOptional();
@@ -101,11 +111,22 @@ export const ApprovalsHistory = forwardRef<ApprovalsHistoryHandle, Props>(functi
     setRows(sortHistory(dedupeById(all)));
   }, []);
 
+  // Load on the first open of the History tab, never on page mount.
+  const startedRef = useRef(false);
   useEffect(() => {
+    if (!active || startedRef.current) return;
+    startedRef.current = true;
     void load();
+  }, [active, load]);
+
+  // Refresh reloads History only once it has been opened.
+  const refresh = useCallback(async () => {
+    if (startedRef.current) await load();
   }, [load]);
 
-  useImperativeHandle(ref, () => ({ refresh: load }), [load]);
+  useImperativeHandle(ref, () => ({ refresh }), [refresh]);
+
+  const searching = search.trim().length > 0;
 
   const visible = useMemo(() => {
     if (!rows) return null;
@@ -133,9 +154,11 @@ export const ApprovalsHistory = forwardRef<ApprovalsHistoryHandle, Props>(functi
     });
   }, [rows, domain, outcome, desk, deskMap, search]);
 
-  useEffect(() => {
-    onCount?.(visible ? visible.length : null, capped);
-  }, [visible, capped, onCount]);
+  // Empty search: the last 10 (plus a deep-linked older row). Search: every match.
+  const shown = useMemo(
+    () => (visible ? recentHistory(visible, { searching, focusId }) : null),
+    [visible, searching, focusId],
+  );
 
   // Deep link to a decided approval: expand it and bring it into view.
   const focusDoneRef = useRef<string | null>(null);
@@ -171,7 +194,8 @@ export const ApprovalsHistory = forwardRef<ApprovalsHistoryHandle, Props>(functi
     );
   }
 
-  const groups = groupByDay(visible ?? []);
+  const groups = groupByDay(shown ?? []);
+  const trimmed = !searching && (visible?.length ?? 0) > HISTORY_RECENT_LIMIT;
 
   return (
     <div className="aq-history" data-testid="approvals-history">
@@ -180,12 +204,25 @@ export const ApprovalsHistory = forwardRef<ApprovalsHistoryHandle, Props>(functi
           Couldn&apos;t load part of the history — {errors.join("; ")}
         </div>
       ) : null}
-      {capped ? (
+      {trimmed ? (
         <p className="muted aq-history-cap">
-          Showing the most recent 500 decisions per outcome. Older decisions are not listed.
+          Showing the last {HISTORY_RECENT_LIMIT} decisions.{" "}
+          {onOpenSearch ? (
+            <button type="button" className="btn-link" onClick={onOpenSearch}>
+              Search
+            </button>
+          ) : (
+            "Search"
+          )}{" "}
+          to find older ones.
         </p>
       ) : null}
-      {!visible || visible.length === 0 ? (
+      {searching && capped ? (
+        <p className="muted aq-history-cap">
+          Search covers the most recent {BUCKET_CAP} decisions per outcome.
+        </p>
+      ) : null}
+      {!shown || shown.length === 0 ? (
         <div className="empty">
           {rows.length === 0 ? "No decisions yet." : "No decisions match these filters."}
         </div>

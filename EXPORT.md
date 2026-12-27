@@ -154,7 +154,7 @@ self-host pages is a separate test.
 
 ## First release cut (`--pin`)
 
-Do this once, for the first public cut of a baseline generation (`v0.1.4`), and again only for a new
+Do this once, for the first public cut of a baseline generation (`v0.1.5`), and again only for a new
 major. It freezes the baseline so later weeks can only add one incremental file.
 
 ```bash

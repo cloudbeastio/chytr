@@ -1,7 +1,10 @@
 import type { HomeBriefSection } from "@/lib/homeBriefTypes";
+import { homeListPreview } from "@/lib/homeView";
 import { HomeBriefSectionShell } from "./HomeBriefSectionShell";
 import styles from "./GooseHome.module.css";
 
+// T#######: capped at 5 like every Home list. No full list of Goose requests
+// exists in Cockpit today, so this section has no "see all" link.
 export function HomeBriefGooseVerifiedSection({
   section,
 }: {
@@ -15,7 +18,7 @@ export function HomeBriefGooseVerifiedSection({
       testId="home-brief-goose-verified"
     >
       <ul className={styles.list}>
-        {section.items.map((item, i) => {
+        {homeListPreview(section.items).rows.map((item, i) => {
           const id =
             typeof item.id === "string"
               ? item.id

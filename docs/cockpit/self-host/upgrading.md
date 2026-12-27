@@ -34,10 +34,12 @@ Step 3 means a release tag:
 
 ```bash
 git fetch --tags
-git checkout v0.1.4
+git checkout v0.1.5
 ```
 
 Upgrading an existing database from one release to the next is not rehearsed. Every release so far ships one baseline file under the same filename, and `db push` skips a filename your database has already recorded. Until a release ships an incremental migration, test an upgrade on a copy of your database first, or install the new release on a fresh project.
+
+Moving from v0.1.4 to v0.1.5 is one such case: `supabase db push` applies nothing to a database installed from v0.1.4, so a schema change inside the v0.1.5 baseline does not reach that database. Steps 5 and 6 still deploy the new functions and app.
 
 ## Rules that match the repo
 

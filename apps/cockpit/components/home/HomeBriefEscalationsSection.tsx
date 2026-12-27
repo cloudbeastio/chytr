@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { HomeTaskLink } from "@/components/home/HomeTaskLink";
 import type { HomeBriefSection } from "@/lib/homeBriefTypes";
+import { escalationsLink, homeEscalationRows, homeListPreview } from "@/lib/homeView";
+import { taskPinHref } from "@/lib/navPrefs";
 import type {
   EscalationPostmortemData,
   HomeTaskLabel,
@@ -50,7 +53,8 @@ function taskRowLabel(
 ): { primary: string; secondary?: string } {
   const row = labels[taskId];
   if (!row) {
-    return { primary: taskId.slice(0, 8) };
+    // T#######: never an id on Home.
+    return { primary: "Task" };
   }
   return { primary: row.short_id, secondary: row.title };
 }
@@ -59,10 +63,13 @@ export function HomeBriefEscalationsSection({
   section,
   postmortem,
   taskLabels,
+  isAdmin = false,
 }: {
   section: HomeBriefSection;
   postmortem: EscalationPostmortemData | null;
   taskLabels: Record<string, HomeTaskLabel>;
+  /** Admins link to the full /escalations list (admin-only page). */
+  isAdmin?: boolean;
 }) {
   const briefCounts = countsOf(section);
   const counts = postmortem
@@ -76,7 +83,12 @@ export function HomeBriefEscalationsSection({
     : briefCounts;
 
   const hasCounts = COUNT_LABELS.some(([key]) => (counts[key as PostmortemCountKey] ?? 0) > 0);
-  const recurring = (postmortem?.recurring ?? []).slice(0, 5);
+  const recurring = homeListPreview(postmortem?.recurring ?? []).rows;
+  // T#######: newest first (open first), number + title, state + PT time; 5 rows.
+  const escalationRows = homeListPreview(
+    homeEscalationRows(section.items, section.source_ids, taskLabels),
+  ).rows;
+  const link = escalationsLink(isAdmin);
   const hasRecurring = recurring.length > 0;
   const hasEscalationRows = section.source_ids.length > 0;
   const hasActivity = hasCounts || hasRecurring || hasEscalationRows;
@@ -87,8 +99,8 @@ export function HomeBriefEscalationsSection({
   return (
     <HomeBriefSectionShell
       title="Escalations (7 days)"
-      href="/tasks?view=blocked"
-      linkLabel="Blocked work"
+      href={link.href}
+      linkLabel={link.label}
       section={section}
       unavailableLabel="Escalations"
       testId="home-brief-escalations"
@@ -108,23 +120,30 @@ export function HomeBriefEscalationsSection({
           <span>Waiting on system: {formatDurationMs(postmortem.waiting_on_system_ms)}</span>
         </div>
       ) : null}
-      {hasEscalationRows ? (
-        <ul className={styles.list}>
-          {section.source_ids.slice(0, 8).map((id) => {
-            const { primary, secondary } = taskRowLabel(id, taskLabels);
+      {hasEscalationRows && escalationRows.length > 0 ? (
+        <ul className={styles.sinceList} data-testid="home-brief-escalation-rows">
+          {escalationRows.map((row) => {
+            const meta = [row.state, row.when].filter(Boolean).join(" · ");
+            const body = (
+              <span className={styles.rowText}>
+                <span className={styles.sinceTaskLine}>{row.line}</span>
+                {meta ? <span className={styles.rowMeta}>{meta}</span> : null}
+              </span>
+            );
             return (
-              <li key={id}>
-                <Link
-                  href={`?open=tasks:${encodeURIComponent(id)}`}
-                  className={styles.row}
-                >
-                  <span className={styles.rowText}>
-                    <span className={styles.rowTitle}>{primary}</span>
-                    {secondary ? (
-                      <span className={styles.rowMeta}>{secondary}</span>
-                    ) : null}
-                  </span>
-                </Link>
+              <li key={row.key}>
+                {row.taskId ? (
+                  <HomeTaskLink
+                    taskId={row.taskId}
+                    href={taskPinHref(row.taskId)}
+                    className={styles.sinceRow}
+                    title={`Open ${row.line}`}
+                  >
+                    {body}
+                  </HomeTaskLink>
+                ) : (
+                  <div className={styles.sinceRow}>{body}</div>
+                )}
               </li>
             );
           })}

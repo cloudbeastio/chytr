@@ -16,6 +16,10 @@ import {
   PINS_USER_PREF_KEY,
   historyStorageKey,
   isPinned,
+  isPlaceholderNavLabel,
+  navLinkRecord,
+  relabelPins,
+  taskNavLabel,
   pushHistory,
   pushRecent,
   recentsStorageKey,
@@ -111,6 +115,113 @@ export function seedNavItems(input: {
         ? readHistory(input.userId)
         : [],
   });
+  // T#######: Home, History and the sidebar all seed the store, so every
+  // place that draws Pinned / Recent repairs id labels it would show.
+  if (typeof window !== "undefined") void repairNavLabels();
+}
+
+// ---- T#######: repair saved placeholder / id labels ------------------------
+
+/** Tables whose name the repair can read, and how to label a row. */
+const NAME_LOOKUPS: Record<
+  string,
+  { select: string; label: (r: Record<string, unknown>) => string }
+> = {
+  tasks: {
+    select: "id,short_id,title",
+    label: (r) => taskNavLabel(r.short_id as string, r.title as string),
+  },
+  projects: { select: "id,name", label: (r) => String(r.name ?? "") },
+  approvals: { select: "id,title", label: (r) => String(r.title ?? "") },
+  briefs: { select: "id,title", label: (r) => String(r.title ?? "") },
+  accounts: { select: "id,name", label: (r) => String(r.name ?? "") },
+  contacts: { select: "id,full_name", label: (r) => String(r.full_name ?? "") },
+  deals: { select: "id,name", label: (r) => String(r.name ?? "") },
+  campaigns: { select: "id,name", label: (r) => String(r.name ?? "") },
+};
+
+/** hrefs already looked up this page load (found or not): never asked twice. */
+const repairTried = new Set<string>();
+let repairRunning = false;
+
+/**
+ * Entries saved with a placeholder or an id as their label ("Task 6d9cc61a",
+ * a bare approval uuid) are relabelled from the record itself, read with the
+ * user's own session (RLS applies). Recents and History are rewritten in
+ * localStorage; pins in user_metadata. A record the user cannot read keeps
+ * its label in storage and is drawn as its noun (displayNavLabel), never as an
+ * id. Fire-and-forget: errors are swallowed, it is a convenience.
+ */
+export async function repairNavLabels(): Promise<void> {
+  if (repairRunning || !state.enabled || !state.userId) return;
+  const byTable = new Map<string, Map<string, string[]>>();
+  const all = [...state.pins, ...state.recents, ...state.history];
+  for (const link of all) {
+    if (repairTried.has(link.href) || !isPlaceholderNavLabel(link.label, link.href)) continue;
+    const rec = navLinkRecord(link.href);
+    repairTried.add(link.href);
+    if (!rec || !NAME_LOOKUPS[rec.table]) continue;
+    const ids = byTable.get(rec.table) ?? new Map<string, string[]>();
+    ids.set(rec.id, [...(ids.get(rec.id) ?? []), link.href]);
+    byTable.set(rec.table, ids);
+  }
+  if (byTable.size === 0) return;
+  repairRunning = true;
+  try {
+    const sb = createClient();
+    const found: Array<{ href: string; label: string }> = [];
+    for (const [table, ids] of byTable) {
+      const spec = NAME_LOOKUPS[table];
+      try {
+        const { data } = await sb.from(table).select(spec.select).in("id", [...ids.keys()]);
+        for (const row of (data ?? []) as unknown as Record<string, unknown>[]) {
+          const label = spec.label(row).replace(/\s+/g, " ").trim();
+          const hrefs = ids.get(String(row.id)) ?? [];
+          for (const href of hrefs) {
+            if (label && !isPlaceholderNavLabel(label, href)) found.push({ href, label });
+          }
+        }
+      } catch {
+        /* unreadable table: leave those labels to displayNavLabel */
+      }
+    }
+    if (found.length === 0) return;
+    let pins = state.pins;
+    for (const { href, label } of found) {
+      relabelRecentItem(href, label);
+      pins = relabelPins(pins, href, label);
+    }
+    if (pins !== state.pins) {
+      const before = state.pins;
+      set({ pins });
+      try {
+        const { error } = await sb.auth.updateUser({ data: { [PINS_USER_PREF_KEY]: pins } });
+        if (error) set({ pins: before });
+      } catch {
+        set({ pins: before });
+      }
+    }
+  } finally {
+    repairRunning = false;
+  }
+}
+
+/** Relabel a pin once its record's name is known (e.g. the drawer loaded it). */
+export function relabelPinnedItem(href: string, label: string) {
+  // Only a pin still carrying a placeholder is rewritten, so opening a pinned
+  // record does not write user_metadata every time.
+  const pin = state.pins.find((p) => p.href === href);
+  if (!pin || !isPlaceholderNavLabel(pin.label, pin.href)) return;
+  const next = relabelPins(state.pins, href, label);
+  if (next === state.pins) return;
+  set({ pins: next });
+  void (async () => {
+    try {
+      await createClient().auth.updateUser({ data: { [PINS_USER_PREF_KEY]: next } });
+    } catch {
+      /* best effort: the repair pass retries on the next load */
+    }
+  })();
 }
 
 export function useNavItems(): State {

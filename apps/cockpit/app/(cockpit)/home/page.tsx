@@ -11,6 +11,7 @@ import {
   readFourDestinationsFlag,
 } from "@/lib/homeData";
 import { HOME_VISIT_USER_PREF_KEY } from "@/lib/homeVisit";
+import { isWorkspaceAdmin } from "@/lib/auth/workspaceAdmin";
 import {
   dateEyebrow,
   decisionsLine,
@@ -68,10 +69,12 @@ export default async function HomePage() {
 
   if (taskFirst) {
     const homeVisitRaw = meta?.[HOME_VISIT_USER_PREF_KEY];
-    const [briefLoad, goal, postmortem] = await Promise.all([
+    const [briefLoad, goal, postmortem, isAdmin] = await Promise.all([
       loadHomeBrief(sb, user.id, homeVisitRaw, now),
       loadHomeGoals(sb, meta?.[HOME_GOALS_USER_PREF_KEY]),
       loadEscalationPostmortem(sb, user.id, now),
+      // Fails closed (not admin) — only picks the Escalations link target.
+      isWorkspaceAdmin(sb, user.id).catch(() => false),
     ]);
     if (briefLoad.ok) {
       const sinceVisitTitle =
@@ -94,6 +97,7 @@ export default async function HomePage() {
           postmortem={postmortem}
           escalationTaskLabels={escalationTaskLabels}
           sinceVisitTitle={sinceVisitTitle}
+          isAdmin={isAdmin}
         />
       );
     }

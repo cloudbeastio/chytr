@@ -41,8 +41,13 @@ import { RelatedPanel } from "@/components/RelatedPanel";
 import { isUuid } from "@/lib/agentDetail";
 import { shortIdLabel } from "@/lib/shortId";
 import { DrawerPinButton } from "@/components/DrawerPinButton";
-import { recordRecent, relabelRecentItem } from "@/components/navItemsStore";
-import { taskPinHref } from "@/lib/navPrefs";
+import {
+  recordRecent,
+  relabelPinnedItem,
+  relabelRecentItem,
+} from "@/components/navItemsStore";
+import { useDrawerRecentLabel } from "@/components/drawerRecentLabel";
+import { taskNavLabel, taskPinHref } from "@/lib/navPrefs";
 import type { TaskWorkItem } from "@/lib/workItems";
 import { useTaskFirst } from "@/components/TaskFirstProvider";
 import { TaskDrawerA } from "@/components/task/drawerA/TaskDrawerA";
@@ -323,16 +328,27 @@ export function TaskDrawer({
   // /tasks?open=<taskId> is the deep link TasksBoard reads on load. Embedded
   // (inside EntityDrawer) the outer drawer already records and pins it.
   const pinHref = taskId && !embedded ? taskPinHref(taskId) : null;
+  // T#######: "T####### Title" (number, space, title), from the loaded task.
   const pinLabel = data?.task
-    ? [shortIdLabel(data.task.short_id), data.task.title].filter(Boolean).join(" ")
+    ? taskNavLabel(shortIdLabel(data.task.short_id), data.task.title)
     : "";
   useEffect(() => {
     if (!pinHref) return;
     recordRecent({ href: pinHref, label: "Task" });
   }, [pinHref]);
   useEffect(() => {
-    if (pinHref && pinLabel) relabelRecentItem(pinHref, pinLabel);
+    if (pinHref && pinLabel) {
+      relabelRecentItem(pinHref, pinLabel);
+      relabelPinnedItem(pinHref, pinLabel);
+    }
   }, [pinHref, pinLabel]);
+  // Embedded in EntityDrawer: hand the same label to the host, which owns the
+  // Recent / Pinned entry. Fires whenever the task finishes loading, however
+  // slowly — no timer to miss.
+  const reportHostLabel = useDrawerRecentLabel();
+  useEffect(() => {
+    if (embedded && pinLabel && reportHostLabel) reportHostLabel(pinLabel);
+  }, [embedded, pinLabel, reportHostLabel]);
 
   if (!taskId) return null;
 

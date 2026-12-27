@@ -1,7 +1,7 @@
 import { HomeTaskLink } from "@/components/home/HomeTaskLink";
 import { taskPinHref } from "@/lib/navPrefs";
-import type { HomeBriefSection } from "@/lib/homeBriefTypes";
-import { homeSinceRows } from "@/lib/homeView";
+import { statusCountsLine, type HomeBriefSection } from "@/lib/homeBriefTypes";
+import { homeListPreview, homeSinceRows } from "@/lib/homeView";
 import { HomeBriefSectionShell } from "./HomeBriefSectionShell";
 import styles from "./GooseHome.module.css";
 
@@ -15,7 +15,11 @@ export function HomeBriefSinceVisitSection({
   nowIso: string;
   title?: string;
 }) {
-  const rows = homeSinceRows(section.items);
+  // T#######: cap after grouping by task, so 5 rows = 5 tasks.
+  const rows = homeListPreview(homeSinceRows(section.items)).rows;
+  // T#######: counts by current status, every matching task (not just the
+  // rows). Plain text: the board cannot filter by "since my last visit".
+  const counts = statusCountsLine(section.status_counts);
   return (
     <HomeBriefSectionShell
       title={title}
@@ -24,42 +28,57 @@ export function HomeBriefSinceVisitSection({
       section={section}
       unavailableLabel="Recent changes"
       testId="home-brief-since-visit"
+      showWhenEmpty={counts !== null}
     >
-      <ul className={styles.sinceList}>
-        {rows.map((row) => {
-          if (row.taskId && row.taskLine) {
-            const meta = [row.status, row.when].filter(Boolean).join(" · ");
+      {counts ? (
+        <div
+          className={`${styles.goalStats} ${styles.statsWrap}`}
+          data-testid="home-since-status-counts"
+        >
+          {counts.map((c) => (
+            <span key={c.key}>
+              {c.label}: {c.count}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {rows.length > 0 ? (
+        <ul className={styles.sinceList}>
+          {rows.map((row) => {
+            if (row.taskId && row.taskLine) {
+              const meta = [row.status, row.when].filter(Boolean).join(" · ");
+              return (
+                <li key={row.key}>
+                  <HomeTaskLink
+                    taskId={row.taskId}
+                    href={taskPinHref(row.taskId)}
+                    className={styles.sinceRow}
+                    title={`Open ${row.taskLine}`}
+                  >
+                    <span className={styles.rowText}>
+                      <span className={styles.sinceTaskLine} data-testid="home-since-task-line">
+                        {row.taskLine}
+                      </span>
+                      <span className={styles.rowMeta}>{meta}</span>
+                    </span>
+                  </HomeTaskLink>
+                </li>
+              );
+            }
+            // No task the viewer can open: status and time, no link.
             return (
               <li key={row.key}>
-                <HomeTaskLink
-                  taskId={row.taskId}
-                  href={taskPinHref(row.taskId)}
-                  className={styles.sinceRow}
-                  title={`Open ${row.taskLine}`}
-                >
+                <div className={styles.sinceRow}>
                   <span className={styles.rowText}>
-                    <span className={styles.sinceTaskLine} data-testid="home-since-task-line">
-                      {row.taskLine}
-                    </span>
-                    <span className={styles.rowMeta}>{meta}</span>
+                    <span className={styles.sinceTitle}>{row.status}</span>
+                    {row.when ? <span className={styles.rowMeta}>{row.when}</span> : null}
                   </span>
-                </HomeTaskLink>
+                </div>
               </li>
             );
-          }
-          // No task the viewer can open: status and time, no link.
-          return (
-            <li key={row.key}>
-              <div className={styles.sinceRow}>
-                <span className={styles.rowText}>
-                  <span className={styles.sinceTitle}>{row.status}</span>
-                  {row.when ? <span className={styles.rowMeta}>{row.when}</span> : null}
-                </span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+          })}
+        </ul>
+      ) : null}
     </HomeBriefSectionShell>
   );
 }

@@ -346,8 +346,30 @@ export function timeAgo(iso: string | null | undefined, now: Date): string {
 
 // ------------------------------------------------ T####### task-first Home
 
+/** T#######: every list on Home draws at most this many rows and links on to
+ * its full list. Display cap only: counts and the greeting stay true. */
+export const HOME_LIST_LIMIT = 5;
+
 /** Home shows at most this many ready decisions; the greeting counts all. */
-export const HOME_DECISIONS_LIMIT = 5;
+export const HOME_DECISIONS_LIMIT = HOME_LIST_LIMIT;
+
+/** Display cap for any Home list (same shape as decisionsPreview). */
+export function homeListPreview<T>(
+  items: T[],
+  limit: number = HOME_LIST_LIMIT,
+): { rows: T[]; total: number; more: boolean } {
+  return { rows: items.slice(0, limit), total: items.length, more: items.length > limit };
+}
+
+/** Home "Recent": drop anything already pinned, then take the first `limit`. */
+export function homeRecentRows<T extends { href: string }>(
+  pins: T[],
+  recents: T[],
+  limit: number = HOME_LIST_LIMIT,
+): T[] {
+  const pinned = new Set(pins.map((p) => p.href));
+  return recents.filter((r) => !pinned.has(r.href)).slice(0, limit);
+}
 
 /** Display cap only: `total` stays the true count for the greeting / link. */
 export function decisionsPreview<T>(
@@ -434,4 +456,69 @@ export function homeSinceRows(items: Record<string, unknown>[]): HomeSinceRow[] 
     });
   }
   return rows;
+}
+
+// ------------------------------------------------ T####### Home escalations
+
+export type HomeEscalationRow = {
+  key: string;
+  /** Escalation task to open; null when the viewer cannot open it. */
+  taskId: string | null;
+  /** Line one: "T####### Escalation (blocked): …", or "Escalation". */
+  line: string;
+  /** "Open" | "Resolved" (empty for an older payload with no state). */
+  state: string;
+  /** PT date/time: resolved time for a resolved row, received time otherwise. */
+  when: string;
+};
+
+/**
+ * Escalation rows for Home, in the order the RPC returns them (still open
+ * first, then newest received). Reads items[0].rows (T####### payload); an
+ * older payload without rows falls back to source_ids + task labels.
+ */
+export function homeEscalationRows(
+  items: Record<string, unknown>[],
+  sourceIds: string[],
+  labels: Record<string, { short_id: string; title: string }> = {},
+): HomeEscalationRow[] {
+  const rawRows = items[0]?.rows;
+  if (Array.isArray(rawRows)) {
+    const out: HomeEscalationRow[] = [];
+    rawRows.forEach((raw, i) => {
+      if (!raw || typeof raw !== "object") return;
+      const r = raw as Record<string, unknown>;
+      const id = str(r.escalation_id);
+      const shortId = str(r.short_id);
+      const title = str(r.title);
+      const visible = Boolean(shortId || title);
+      const resolved = str(r.state) === "resolved";
+      out.push({
+        key: id ?? `esc-${i}`,
+        taskId: visible && id ? id : null,
+        line: visible ? [shortId, title].filter(Boolean).join(" ") : "Escalation",
+        state: resolved ? "Resolved" : "Open",
+        when: formatPtDateTime(resolved ? str(r.resolved_at) : str(r.received_at)),
+      });
+    });
+    return out;
+  }
+  return sourceIds.map((id) => {
+    const l = labels[id];
+    return {
+      key: id,
+      taskId: l ? id : null,
+      line: l ? [l.short_id, l.title].filter(Boolean).join(" ") : "Escalation",
+      state: "",
+      when: "",
+    };
+  });
+}
+
+/** Escalations "see all" link: the full /escalations list is admin-only, so
+ * members keep the blocked-work view. */
+export function escalationsLink(isAdmin: boolean): { href: string; label: string } {
+  return isAdmin
+    ? { href: "/escalations", label: "All escalations" }
+    : { href: "/tasks?view=blocked", label: "Blocked work" };
 }

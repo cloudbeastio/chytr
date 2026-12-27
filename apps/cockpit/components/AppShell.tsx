@@ -29,6 +29,7 @@ import {
 import type { GooseContextRef } from "@/lib/goose/contracts";
 import {
   THEME_USER_PREF_KEY,
+  brandHref,
   pageHref,
   resolveTheme,
   type CockpitTheme,
@@ -201,6 +202,10 @@ function pageLabel(pathname: string): string {
   }
   if (label) return label;
   const seg = pathname.split("/").filter(Boolean).pop() ?? "";
+  // T#######: a record id in the path is never a page label.
+  if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(seg) || /^[0-9a-f]{8,}$/i.test(seg)) {
+    return "Page";
+  }
   const words = seg.replace(/[-_]+/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Page";
 }
@@ -691,7 +696,7 @@ export function AppShell({
       <aside className={`sidebar${navOpen ? " open" : ""}`} aria-label="App">
         <div className="sidebar-top">
           <Link
-            href={fourDestinations ? "/home" : "/tasks"}
+            href={brandHref(fourDestinations)}
             className="brand"
             onClick={() => setNavOpen(false)}
           >
@@ -854,7 +859,8 @@ export function AppShell({
             <span />
             <span />
           </button>
-          <Link href="/tasks" className="brand brand-mobile">
+          {/* T#######: same rule as the desktop brand — Home in the New UI. */}
+          <Link href={brandHref(fourDestinations)} className="brand brand-mobile">
             Cockpit
           </Link>
           {fourDestinations ? (

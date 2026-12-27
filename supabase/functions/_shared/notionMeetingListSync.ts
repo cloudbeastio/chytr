@@ -11,6 +11,16 @@
  * hash gate (existing activities refresh only on a Summary change), the twin
  * guard (inside notion_meeting_ingest_upsert; blank/generic titles never twins).
  *
+ * T####### — row id vs block id. The database query returns ROW page ids, but
+ * the 12/01 backfill (T#######) and older ingests saved some meetings under the
+ * meeting-notes BLOCK id (the row's view-url). Before a row is treated as
+ * missing, its top-level blocks are read and the meeting-notes block id is
+ * checked too. A hit is present (never saved, never refreshed); a live run
+ * stamps raw_payload.notion_row_page_id on that activity so the next run
+ * matches it in SQL with no Notion call. A row whose block id could not be
+ * read is not saved this run (deferred), so a lookup failure never mints a twin.
+ * Pages titled VOID are skipped.
+ *
  * Design: (internal design doc) §1.
  */
 
@@ -44,6 +54,8 @@ export type ListSyncOptions = {
   maxSavePerTick?: number;     // default 25 — first-enable burst cap (review §12 change 8)
   timeBudgetMs?: number;       // default 100_000
   fetchBody?: boolean;         // default true (live only)
+  resolveBlockIds?: boolean;   // T#######: default true — check the meeting-notes block id of unknown rows
+  maxBlockLookups?: number;    // T#######: default 300 per run
   blockVersion?: string;       // Notion-Version for block reads
   nowMs?: number;
   clockMs?: () => number;
@@ -62,6 +74,12 @@ export type ListSyncReport = {
   would_save: { notion_page_id: string; title: string | null; created_time: string | null; summary_chars: number }[];
   would_refresh: number;
   already_present: number;
+  known_via_block: number;           // T#######: present under the meeting-notes block id
+  voided: number;                    // T#######: titled VOID, skipped
+  block_lookups: number;             // T#######: rows whose top-level blocks were read
+  block_lookup_errors: number;
+  block_aliases_stamped: number;     // T#######: live only
+  deferred_by_block_lookup: number;  // T#######: block id unread → not saved this run
   tombstones: number;
   saved: number;
   tombstoned: number;                // saved as a duplicate-twin tombstone
@@ -96,8 +114,15 @@ async function knownPages(sb: SupabaseClient, ids: string[]): Promise<Map<string
 type PageBody = { blockTitle: string | null; blockStatus: string; body: string | null };
 
 /** Best effort: the meeting-notes block title and the note text (summary, notes, transcript). */
-export async function fetchMeetingBody(token: string, pageId: string, version: string): Promise<PageBody> {
-  const top = await fetchBlockChildren(token, pageId, { notionVersion: version, maxPages: 2 });
+export async function fetchMeetingBody(
+  token: string,
+  pageId: string,
+  version: string,
+  topBlocks?: Record<string, unknown>[],
+): Promise<PageBody> {
+  const top = topBlocks
+    ? { results: topBlocks }
+    : await fetchBlockChildren(token, pageId, { notionVersion: version, maxPages: 2 });
   const info = findMeetingNotesBlock(top.results);
   const parts: string[] = [];
   const add = (label: string, text: string) => {
@@ -132,6 +157,8 @@ export async function runMeetingListCompare(
   const timeBudgetMs = opts.timeBudgetMs ?? 100_000;
   const maxSave = Math.max(0, Number(opts.maxSavePerTick ?? 25));
   const fetchBody = opts.fetchBody !== false;
+  const resolveBlockIds = opts.resolveBlockIds !== false;
+  const maxBlockLookups = Math.max(0, Number(opts.maxBlockLookups ?? 300));
   const version = opts.blockVersion ?? DEFAULT_BLOCK_VERSION;
   const dbId = opts.dbId ?? Deno.env.get("NOTION_MEETING_NOTES_DB_ID") ?? MEETING_NOTES_DB_ID_DEFAULT;
 
@@ -139,7 +166,8 @@ export async function runMeetingListCompare(
     ok: true, mode: dryRun ? "dry_run" : "live", strategy: "list_compare",
     scanned: 0, ready: 0, unready: { no_summary: 0, settling: 0, no_last_edited: 0 },
     missing_ready: 0, newest_missing_created_time: null, would_save: [], would_refresh: 0,
-    already_present: 0, tombstones: 0, saved: 0, tombstoned: 0, refreshed: 0,
+    already_present: 0, known_via_block: 0, voided: 0, block_lookups: 0, block_lookup_errors: 0,
+    block_aliases_stamped: 0, deferred_by_block_lookup: 0, tombstones: 0, saved: 0, tombstoned: 0, refreshed: 0,
     deferred_by_cap: 0, deferred_by_budget: 0, block_title_found: 0, block_title_unsupported: 0,
     body_fetched: 0, body_fetch_errors: 0, truncated_list: false, partial: false, errors: [],
   };
@@ -178,7 +206,46 @@ export async function runMeetingListCompare(
     return report;
   }
 
-  const plan = planListCompare(classified, known, hashes);
+  const overBudget = () => clock() - startedAt >= timeBudgetMs;
+
+  // T#######: rows not known by their own id — read their top-level blocks once
+  // (reused for the body fetch) and check the meeting-notes block id too.
+  let plan = planListCompare(classified, known, hashes);
+  const topCache = new Map<string, Record<string, unknown>[]>();
+  const blockIds = new Map<string, string>();   // row plain → block plain
+  const blockLookedUp = new Set<string>();       // row plain ids whose blocks were read
+  let lookupStoppedByBudget = false;
+  if (resolveBlockIds && plan.toSave.length) {
+    for (const c of plan.toSave) {
+      if (blockLookedUp.size >= maxBlockLookups) break;
+      if (overBudget()) { lookupStoppedByBudget = true; break; }
+      const plain = plainNotionId(c.notionPageId);
+      try {
+        const top = await fetchBlockChildren(token, c.notionPageId, { notionVersion: version, maxPages: 2 });
+        topCache.set(plain, top.results);
+        blockLookedUp.add(plain);
+        const id = findMeetingNotesBlock(top.results).blockId;
+        if (id && plainNotionId(id) !== plain) blockIds.set(plain, plainNotionId(id));
+      } catch (e) {
+        report.block_lookup_errors += 1;
+        if (report.errors.length < 20) report.errors.push(`blocks ${c.notionPageId}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    report.block_lookups = blockLookedUp.size;
+    if (blockIds.size) {
+      try {
+        const byBlock = await knownPages(sb, [...new Set(blockIds.values())]);
+        for (const [k, v] of byBlock) if (!known.has(k) || !known.get(k)?.activity_id) known.set(k, v);
+      } catch (e) {
+        report.ok = false;
+        report.errors.push(e instanceof Error ? e.message : String(e));
+        return report;
+      }
+      plan = planListCompare(classified, known, hashes, blockIds);
+    }
+  }
+  report.known_via_block = plan.knownViaBlock;
+  report.voided = plan.voided;
   report.unready = plan.unready;
   report.missing_ready = plan.toSave.length;
   report.newest_missing_created_time = plan.toSave[0]?.createdTime ?? null;
@@ -192,7 +259,21 @@ export async function runMeetingListCompare(
   if (dryRun) return report;
 
   const lastEdited = pages.reduce((m, p) => Math.max(m, Date.parse(p.last_edited_time ?? "") || 0), 0);
-  const overBudget = () => clock() - startedAt >= timeBudgetMs;
+
+  // T#######: stamp the row id on the activity that holds the block id, so the
+  // next run matches it in SQL (notion_meeting_known_pages reads it).
+  const aliasPairs = [...blockIds.entries()]
+    .filter(([, block]) => known.get(block)?.activity_id)
+    .map(([row, block]) => ({ row_page_id: row, block_page_id: block }));
+  if (aliasPairs.length) {
+    try {
+      const { data, error } = await sb.rpc("notion_meeting_stamp_row_alias", { p_pairs: aliasPairs });
+      if (error) throw new Error(error.message);
+      report.block_aliases_stamped = Number((data as { stamped?: number } | null)?.stamped ?? 0);
+    } catch (e) {
+      if (report.errors.length < 20) report.errors.push(`stamp_row_alias: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 
   const upsert = async (c: MeetingCandidate, body: PageBody | null) => {
     const { data, error } = await sb.rpc("notion_meeting_ingest_upsert", {
@@ -221,13 +302,21 @@ export async function runMeetingListCompare(
 
   let attempted = 0;
   for (const c of plan.toSave) {
+    if (resolveBlockIds && !blockLookedUp.has(plainNotionId(c.notionPageId))) {
+      // Block id never read (lookup cap, budget or error): it may be saved under
+      // that id already. Do not risk a twin — the next run retries.
+      if (lookupStoppedByBudget && overBudget()) report.deferred_by_budget += 1;
+      else report.deferred_by_block_lookup += 1;
+      report.partial = true;
+      continue;
+    }
     if (attempted >= maxSave) { report.deferred_by_cap += 1; continue; }
     if (overBudget()) { report.deferred_by_budget += 1; report.partial = true; continue; }
     attempted += 1;
     let body: PageBody | null = null;
     if (fetchBody) {
       try {
-        body = await fetchMeetingBody(token, c.notionPageId, version);
+        body = await fetchMeetingBody(token, c.notionPageId, version, topCache.get(plainNotionId(c.notionPageId)));
         if (body.blockTitle) report.block_title_found += 1;
         if (body.blockStatus === "unsupported") report.block_title_unsupported += 1;
         if (body.body) report.body_fetched += 1;
@@ -261,6 +350,9 @@ export async function runMeetingListCompare(
       last_poll_summary: {
         mode: report.mode, strategy: report.strategy, scanned: report.scanned, ready: report.ready,
         missing_ready: Math.max(0, report.missing_ready - report.saved - report.tombstoned),
+        known_via_block: report.known_via_block, voided: report.voided,
+        block_aliases_stamped: report.block_aliases_stamped,
+        deferred_by_block_lookup: report.deferred_by_block_lookup,
         missing_ready_at_start: report.missing_ready,
         newest_missing_created_time: report.newest_missing_created_time,
         saved: report.saved, tombstoned: report.tombstoned, refreshed: report.refreshed,

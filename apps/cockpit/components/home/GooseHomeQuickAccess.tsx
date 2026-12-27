@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { seedNavItems, useNavItems } from "@/components/navItemsStore";
-import { isSamePageRecordHref, type NavLink } from "@/lib/navPrefs";
+import { homeRecentRows, HOME_LIST_LIMIT } from "@/lib/homeView";
+import { displayNavLabel, isSamePageRecordHref, type NavLink } from "@/lib/navPrefs";
 import styles from "./GooseHomeQuickAccess.module.css";
 
 /**
@@ -30,12 +31,25 @@ export function GooseHomeQuickAccess({
 
 function GooseHomeQuickAccessLists() {
   const { pins, recents } = useNavItems();
-  const pinnedHrefs = new Set(pins.map((p) => p.href));
-  const recentOnly = recents.filter((r) => !pinnedHrefs.has(r.href));
+  // T#######: 5 rows each, like every Home list. Recent drops pinned items
+  // first, then takes 5. Both link on to /history, which lists every pin and
+  // every visit.
+  const recentOnly = homeRecentRows(pins, recents);
 
   return (
     <div className={styles.wrap} data-testid="home-quick-access">
-      <QuickSection title="Pinned" empty="Pin a desk or record from its drawer." items={pins} />
+      <QuickSection
+        title="Pinned"
+        empty="Pin a desk or record from its drawer."
+        items={pins.slice(0, HOME_LIST_LIMIT)}
+        footer={
+          pins.length > 0 ? (
+            <Link href="/history" className={styles.historyLink} data-testid="home-pinned-all">
+              {pins.length > HOME_LIST_LIMIT ? `All ${pins.length} pinned` : "All pinned"}
+            </Link>
+          ) : undefined
+        }
+      />
       <QuickSection
         title="Recent"
         empty="Pages and records you open show up here."
@@ -71,12 +85,14 @@ function QuickSection({
         <p className={styles.empty}>{empty}</p>
       ) : (
         <ul className={styles.list}>
-          {items.map((item) => (
+          {items.map((item) => {
+            const label = displayNavLabel(item);
+            return (
             <li key={item.href}>
               <Link
                 href={item.href}
                 className={styles.row}
-                title={item.label}
+                title={label}
                 onClick={(e) => {
                   if (
                     typeof window !== "undefined" &&
@@ -89,12 +105,13 @@ function QuickSection({
                 }}
               >
                 <span className={styles.initial} aria-hidden>
-                  {item.label.trim().charAt(0).toUpperCase() || "•"}
+                  {label.trim().charAt(0).toUpperCase() || "•"}
                 </span>
-                <span className={styles.label}>{item.label}</span>
+                <span className={styles.label}>{label}</span>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </section>

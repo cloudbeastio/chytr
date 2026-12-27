@@ -111,6 +111,14 @@
   color: var(--muted);
 }
 
+/* T#######: a stats line with more entries than fit at 390px wraps. */
+.statsWrap {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  column-gap: 1rem;
+  row-gap: 0.25rem;
+}
+
 .goalFoot {
   display: flex;
   align-items: center;

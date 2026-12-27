@@ -1,5 +1,6 @@
 import { HomeRecordLink } from "@/components/home/HomeTaskLink";
 import type { HomeBriefSection } from "@/lib/homeBriefTypes";
+import { homeListPreview } from "@/lib/homeView";
 import { HomeBriefSectionShell } from "./HomeBriefSectionShell";
 import styles from "./GooseHome.module.css";
 
@@ -23,7 +24,7 @@ export function HomeBriefMeetingsSection({
       testId="home-brief-meetings"
     >
       <ul className={styles.list}>
-        {section.items.map((item, i) => {
+        {homeListPreview(section.items).rows.map((item, i) => {
           const id =
             typeof item.id === "string"
               ? item.id
