@@ -12,7 +12,9 @@ unlisted: false
 
 ## What it does
 
-Connecting agents gives each runtime a way to call Cockpit and a way for Cockpit to wake it, so work moves in both directions without sharing one secret.
+Connecting agents gives each runtime a way to call Cockpit, and a place to store the endpoint Cockpit would call to wake it, so work can move in both directions without sharing one secret.
+
+> **Self-hosted installs:** Cockpit does not wake the agent. The dispatch functions that call a runtime's endpoint are not in the release, so moving a task to `todo` starts nothing by itself. The agent checks for work and claims it over MCP with `task_claim`. The runtime row and its webhook secret are stored but nothing calls the endpoint until you supply your own dispatcher. See [Queues](/docs/cockpit/features/queues).
 
 An agent needs two different credentials if you want both directions:
 
@@ -50,17 +52,17 @@ On **Organization → Workforce → Agents**, create a runtime. Kinds:
 
 Give it a name and an endpoint URL. Paste the webhook secret once. A later edit that leaves the secret blank keeps the stored secret. Disable a runtime from the same screen when it should stop receiving work. `GET /cockpit/api/runtimes?all=1` includes disabled rows.
 
-**Instant task** on a runtime inserts a `todo` on that runtime's desk so the dispatcher wakes it.
+**Instant task** on a runtime inserts a `todo` on that runtime's desk. On a self-hosted install nothing wakes the runtime. The agent finds the task the next time it calls `task_claim`.
 
 ## How work arrives
 
-1. A task assigned to the runtime moves to `todo` (or a routine inserts one).
-2. Dispatch calls the runtime's endpoint.
-3. The agent clocks in with `work_clock_in`, then `task_claim` or `task_pickup`.
+1. A task assigned to the runtime moves to `todo`.
+2. The agent checks for work with `task_claim`, on its own schedule. A self-hosted install has no dispatcher, so nothing calls the runtime's endpoint. With your own dispatcher in place, that call is what starts this step.
+3. The agent clocks in with `work_clock_in`. An agent that your own dispatcher handed a work item calls `task_pickup` with it.
 4. `task_pickup` returns the task, the project comments, and acknowledges unread handoff comments.
 5. The agent heartbeats with `work_heartbeat`, logs with `work_log`, and finishes with `work_item_checkin`, which closes the work item. Cockpit decides the task's next status.
 
-`/work-items` shows the lease. **Queues** shows the tick, in-progress work, and queue depth. **Logs** shows tick history. **Routines** (`/settings/routines`) is where you enable a scheduled or instant job and bind it to a runtime. A disabled routine does not mint work.
+`/work-items` shows the lease. **Queues** shows the tick, in-progress work, and queue depth. **Logs** shows tick history. **Routines** (`/settings/routines`) is where you enable a scheduled or instant job and bind it to a runtime. A disabled routine does not mint work. On a self-hosted install an enabled routine does not fire on a clock either. See [Queues](/docs/cockpit/features/queues).
 
 ## Close gate
 
@@ -93,7 +95,7 @@ There is no MCP tool that registers a runtime. You create the runtime on this sc
 
 | Tool | Scope | Role |
 |---|---|---|
-| `work_clock_in` | `work:write` | Take the lease when dispatch fires |
+| `work_clock_in` | `work:write` | Take the lease before starting work |
 | `task_claim` | `tasks:write` | Claim `todo` tasks for the runtime |
 | `task_pickup` | `tasks:write`, `comments:read` | Claim plus handoff comments |
 | `work_heartbeat` | `work:write` | Extend the lease |
@@ -109,7 +111,7 @@ The bus tools are `agent_bus_subscribe`, `agent_bus_list_agents`, `agent_bus_bro
 | `GET`, `POST` | `/cockpit/api/runtimes` | List or create. `?all=1` includes disabled |
 | `PATCH` | `/cockpit/api/runtimes/:id` | Update. A blank secret keeps the stored one |
 | `POST` | `/cockpit/api/runtimes/:id/disable` | Disable |
-| `POST` | `/cockpit/api/runtimes/:id/instant-task` | Insert a `todo` so dispatch wakes the runtime |
+| `POST` | `/cockpit/api/runtimes/:id/instant-task` | Insert a `todo` for the runtime. Nothing wakes it on a self-hosted install; the agent claims it with `task_claim` |
 | `GET` | `/cockpit/api/runtimes/:id/sessions` | Sessions for the runtime |
 | `POST` | `/api/mcp` | MCP JSON-RPC. Bearer token |
 | `GET` | `/api/mcp` | OAuth metadata hint. Not a JSON-RPC call |
@@ -125,7 +127,7 @@ Row access is RLS by creator. Admins see all rows. Members see their own.
 
 ## Agent example
 
-Call `task_pickup` after dispatch, with the work item the runtime was given.
+Call `task_pickup` with the work item the runtime was given. On a self-hosted install, where nothing dispatches a work item, call `task_claim` for the runtime instead.
 
 ```json
 {

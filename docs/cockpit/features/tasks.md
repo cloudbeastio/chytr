@@ -14,7 +14,7 @@ unlisted: false
 
 Tasks are the unit of work on a board, so a person and an agent share one status line and one close rule.
 
-Open **Work** in the rail, or **Tasks** on the old sidebar (`/tasks`). Statuses are `backlog`, `todo`, `doing`, `qa` (shown as QA), `review`, `stuck`, `done`, and `cancelled`. A submitted task with a QA runtime set goes to QA first, then to `review`, then to the operator's close card. A task belongs to a desk (a project) and can be assigned to a person or a runtime. Moving it to `todo` is what wakes a runtime. The board only calls the session API: it lists and patches, and the stage changes go through the same transitions the MCP tools use.
+Open **Work** in the rail, or **Tasks** on the old sidebar (`/tasks`). Statuses are `backlog`, `todo`, `doing`, `qa` (shown as QA), `review`, `stuck`, `done`, and `cancelled`. A submitted task with a QA runtime set goes to QA first, then to `review`, then to the operator's close card. A task belongs to a desk (a project) and can be assigned to a person or a runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, moving a task to `todo` does not wake the agent, because the dispatch functions are not in the release. The agent checks for work and claims it over MCP with `task_claim`. See [Queues](/docs/cockpit/features/queues). The board only calls the session API: it lists and patches, and the stage changes go through the same transitions the MCP tools use.
 
 `human_approval_to_close` is the close gate. On means a person must accept a close card. Off, the default, means the assignee can finish it. Set the flag when you create the task. Words in the description do not change it.
 
@@ -42,7 +42,7 @@ What you can see on the board follows [What a member can see](/docs/cockpit/feat
 | `task_claim` | `tasks:write` | Claim `todo` tasks for a runtime |
 | `task_claim_work_item` | `tasks:write` | Claim the one task a work item points at |
 | `task_pickup` | `tasks:write`, `comments:read` | Claim plus comments. Acks unread handoffs |
-| `work_item_checkin` | `work:write` | How an agent finishes a work item. Sends an outcome and evidence; Cockpit sets the task status, creates the next work item and wakes the next runtime. See [Work items](/docs/cockpit/features/work-items) |
+| `work_item_checkin` | `work:write` | How an agent finishes a work item. Sends an outcome and evidence; Cockpit sets the task status, and creates the next work item. On a self-hosted install the next runtime is not woken; it claims the work over MCP. See [Work items](/docs/cockpit/features/work-items) |
 | `task_start` | `tasks:write` | `todo` to `doing`. People and Cockpit; agents use `work_item_checkin` |
 | `task_complete` | `tasks:write` | Finish a `todo` or `doing` task that is not close-gated. People and Cockpit; agents use `work_item_checkin` |
 | `task_request_close` | `tasks:write` | Close. A human gate opens a card. People and Cockpit; agents use `work_item_checkin` |

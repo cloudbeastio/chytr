@@ -10,6 +10,10 @@
  *   - Messages  — ops.work_item_messages for this task.
  *   - Goose chats — the viewer's own Goose threads on this task, plus one
  *     entry for Main-thread questions asked on it (T#######).
+ *   - Source    — what the task was created from (T#######), resolved
+ *     server-side by `task_source_get`. Always the very last (oldest) entry.
+ *     Generic: icon / label / bucket come from TASK_SOURCE_REGISTRY keyed by
+ *     `source_type`; nothing here knows about meetings.
  * Comments stay a Work kind (`comment`); they are not Goose chats and not
  * work-item messages.
  */
@@ -43,7 +47,8 @@ export type TimelineIcon =
   | "comment"
   | "approval"
   | "shield"
-  | "activity";
+  | "activity"
+  | "meeting";
 
 export type TimelineEntry = {
   id: string;
@@ -65,7 +70,94 @@ export type TimelineEntry = {
   fileName?: string;
   prUrl?: string;
   approvalId?: string;
+  /** The record this row is about (dedupe key between sources). */
+  recordRef?: { table: string; id: string };
+  /** A generic "open this record" deep link (the task's source entry). */
+  openRecord?: { table: string; id: string; label: string };
+  /** True for the "Created from …" entry. */
+  isSource?: boolean;
 };
+
+// ---- task source (T#######) ----
+
+/**
+ * What a task was created from — the one shape `task_source_get` returns for
+ * every source type. `occurred_at` may be null; it is never invented.
+ */
+export type TaskSource = {
+  source_type: string;
+  record_type: string;
+  record_id: string;
+  display_name: string;
+  occurred_at: string | null;
+  open: { table: string; id: string };
+};
+
+export type TaskSourceStyle = {
+  icon: TimelineIcon;
+  /** Row actor, e.g. "Meeting". */
+  label: string;
+  /** Link text, e.g. "Open meeting". */
+  openLabel: string;
+  category: TimelineCategory;
+};
+
+/**
+ * The ONE place a source type gets its icon and words. Adding a source later
+ * = one resolver case in `_task_source_resolve` + one entry here. A
+ * source_type with no entry renders nothing (the feed looks as it does today).
+ */
+export const TASK_SOURCE_REGISTRY: Readonly<Record<string, TaskSourceStyle>> = {
+  meeting: { icon: "meeting", label: "Meeting", openLabel: "Open meeting", category: "calendar" },
+};
+
+/** Validate the RPC payload; anything off-shape is "no known source". */
+export function parseTaskSource(v: unknown): TaskSource | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const open = o.open as Record<string, unknown> | null | undefined;
+  if (
+    typeof o.source_type !== "string" ||
+    typeof o.record_type !== "string" ||
+    typeof o.record_id !== "string" ||
+    !o.record_id ||
+    !open ||
+    typeof open.table !== "string" ||
+    typeof open.id !== "string"
+  ) {
+    return null;
+  }
+  const at = typeof o.occurred_at === "string" && !Number.isNaN(Date.parse(o.occurred_at)) ? o.occurred_at : null;
+  return {
+    source_type: o.source_type,
+    record_type: o.record_type,
+    record_id: o.record_id,
+    display_name: typeof o.display_name === "string" && o.display_name.trim() ? o.display_name : o.source_type,
+    occurred_at: at,
+    open: { table: open.table, id: open.id },
+  };
+}
+
+/** The "Created from …" entry, or null when the source type is not registered. */
+export function sourceEntry(
+  source: TaskSource | null | undefined,
+  registry: Readonly<Record<string, TaskSourceStyle>> = TASK_SOURCE_REGISTRY,
+): TimelineEntry | null {
+  if (!source) return null;
+  const style = registry[source.source_type];
+  if (!style) return null;
+  return {
+    id: `src:${source.record_type}:${source.record_id}`,
+    at: source.occurred_at ?? "",
+    category: style.category,
+    icon: style.icon,
+    title: `Created from ${source.display_name}`,
+    actor: style.label,
+    recordRef: { table: source.record_type, id: source.record_id },
+    openRecord: { table: source.open.table, id: source.open.id, label: style.openLabel },
+    isSource: true,
+  };
+}
 
 // ---- input shapes (structural subsets of the API payloads) ----
 
@@ -293,6 +385,10 @@ export type BuildTimelineInput = {
   files: TlFile[];
   workItems: TlWorkItem[];
   evidence?: TlEvidence[];
+  /** T#######: what the task was created from (null/absent = unknown). */
+  source?: TaskSource | null;
+  /** Override for tests; defaults to TASK_SOURCE_REGISTRY. */
+  sourceRegistry?: Readonly<Record<string, TaskSourceStyle>>;
 };
 
 export function workItemLabel(w: TlWorkItem): string {
@@ -347,6 +443,7 @@ export function buildTimeline(input: BuildTimelineInput): TimelineEntry[] {
       actor: cat === "email" ? "Email" : cat === "calendar" ? "Calendar" : a.type,
       activityId: a.id,
       activityType: a.type,
+      recordRef: { table: "activities", id: a.id },
     });
   }
 
@@ -417,7 +514,16 @@ export function buildTimeline(input: BuildTimelineInput): TimelineEntry[] {
     });
   }
 
-  return sortNewestFirst(out);
+  // T#######: the source is the task's first event, so it sits at the very
+  // bottom whatever its date (missing, or later than the task's creation).
+  // The same record reached another way (e.g. a `mentions` activity) is shown
+  // once, as the source.
+  const src = sourceEntry(input.source, input.sourceRegistry);
+  if (!src) return sortNewestFirst(out);
+  const key = (r: { table: string; id: string }) => `${r.table}:${r.id}`;
+  const srcKey = key(src.recordRef!);
+  const rest = out.filter((e) => !e.recordRef || key(e.recordRef) !== srcKey);
+  return [...sortNewestFirst(rest), src];
 }
 
 export function sortNewestFirst<T extends { at: string; id: string }>(rows: T[]): T[] {
@@ -506,15 +612,33 @@ export function ptStamp(iso: string | null | undefined): string {
   return `${day} · ${ptTime(iso)}`;
 }
 
-export type TimelineDay = { key: string; label: string; entries: TimelineEntry[] };
+export type TimelineDay = {
+  /** Unique per group (a day can appear twice when the source sits at the bottom). */
+  key: string;
+  /** The Pacific day ("2026-12-23") or "unknown". */
+  day: string;
+  label: string;
+  entries: TimelineEntry[];
+};
 
+/**
+ * Consecutive rows on the same Pacific day form one group. Rows are not
+ * re-sorted, so a pinned row (the source) can open a second group for a day
+ * already shown above, or an "Undated" group; keys stay unique.
+ */
 export function groupByPtDay(rows: TimelineEntry[]): TimelineDay[] {
   const days: TimelineDay[] = [];
+  const seen = new Map<string, number>();
   for (const r of rows) {
-    const key = ptDayKey(r.at);
+    const day = ptDayKey(r.at);
     const last = days[days.length - 1];
-    if (last && last.key === key) last.entries.push(r);
-    else days.push({ key, label: ptDayLabel(r.at), entries: [r] });
+    if (last && last.day === day) {
+      last.entries.push(r);
+      continue;
+    }
+    const n = seen.get(day) ?? 0;
+    seen.set(day, n + 1);
+    days.push({ key: n === 0 ? day : `${day}#${n}`, day, label: ptDayLabel(r.at), entries: [r] });
   }
   return days;
 }

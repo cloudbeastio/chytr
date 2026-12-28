@@ -13708,7 +13708,7 @@ CREATE FUNCTION public.apply_extraction_action(p_approval_id uuid, p_action json
     SET search_path TO 'public'
     AS $_$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_contact_cols CONSTANT text[] := ARRAY[
     'title', 'phone_primary', 'linkedin_url', 'lifecycle_stage', 'seniority'
   ];
@@ -13755,7 +13755,7 @@ BEGIN
   v_item := coalesce(p_action->'extraction', v_appr.proposed_payload->'extraction', '{}'::jsonb);
   v_payload := coalesce(v_item->'payload', '{}'::jsonb);
   v_type := coalesce(nullif(p_action->>'action_type', ''), nullif(v_item->>'action_type', ''), '');
-  v_owner := coalesce(v_appr.owner_user_id, c_joe);
+  v_owner := coalesce(v_appr.owner_user_id, c_install_owner);
   v_team := v_appr.team_id;
 
   BEGIN
@@ -29264,7 +29264,7 @@ DECLARE
     'id','created_at','updated_at','owner_user_id','team_id','workspace_id',
     'field_provenance','extraction_run_id','source'
   ];
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
 
   v_rank          int;
   v_id            uuid := gen_random_uuid();
@@ -29369,7 +29369,7 @@ BEGIN
       'src', p_src, 'source', v_legacy_source, 'actor', p_actor, 'at', now()));
   END LOOP;
 
-  v_owner := coalesce(auth.uid(), c_joe);
+  v_owner := coalesce(auth.uid(), c_install_owner);
 
   -- ---- the INSERT ---------------------------------------------------------
   v_sql := format(
@@ -30390,7 +30390,7 @@ CREATE FUNCTION public.escalate_agent_bus_stale_receipts(p_now timestamp with ti
     SET search_path TO 'public', 'ops', 'pg_temp'
     AS $$
 DECLARE
-  c_joe uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner uuid := '00000000-0000-0000-0000-000000000001';
   v_path text := 'agent_bus:stale_receipts:aggregate';
   v_count int := 0;
   v_agents int := 0;
@@ -30432,7 +30432,7 @@ BEGIN
     INSERT INTO public.cockpit_notifications
       (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
     SELECT
-      c_joe,
+      c_install_owner,
       'escalation',
       'Agent bus: receipts unacked > 24h',
       v_count::text || ' unacked receipt(s) older than 24h on ' || v_agents::text
@@ -30472,7 +30472,7 @@ CREATE FUNCTION public.escalate_approval_execution_health() RETURNS jsonb
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_health record;
 BEGIN
   SELECT * INTO v_health FROM public.approval_execution_health_v;
@@ -30482,7 +30482,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: ' || v_health.approved_with_failed_action
           || ' approved action(s) failed to execute in the last 24h',
@@ -30529,7 +30529,7 @@ CREATE FUNCTION public.escalate_briefs_health() RETURNS jsonb
     SET search_path TO 'public', 'pg_temp'
     AS $$
 DECLARE
-  c_joe  CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner  CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_href CONSTANT text := 'https://cockpit.example.com/timeline';
   v      record;
 BEGIN
@@ -30540,7 +30540,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: brief T-14 rematch miss (' || v.matched_but_no_brief || ')',
         'briefs_health_v reports matched_but_no_brief=' || v.matched_but_no_brief
@@ -30579,7 +30579,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: duplicate live briefs per event_id (' || v.duplicate_live_event_id_count || ')',
         'briefs_health_v reports duplicate_live_event_id_count='
@@ -30609,7 +30609,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: new orphan wiki_meeting_brief activities (' || v.orphan_wiki_meeting_brief_count || ')',
         'briefs_health_v reports orphan_wiki_meeting_brief_count='
@@ -30661,7 +30661,7 @@ CREATE FUNCTION public.escalate_contact_canonical_health() RETURNS jsonb
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe   CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner   CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v       record;
   v_tier1 integer;
 BEGIN
@@ -30676,7 +30676,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: contact canonical invariant breach (' || v_tier1 || ')',
         'contact_canonical_health_v reports depth_violations=' || v.depth_violations
@@ -30730,7 +30730,7 @@ CREATE FUNCTION public.escalate_cursor_cloud_health(p_now timestamp with time zo
     SET search_path TO 'public', 'ops', 'pg_temp'
     AS $$
 DECLARE
-  c_joe uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner uuid := '00000000-0000-0000-0000-000000000001';
   v_in_window boolean := public.is_agent_business_hours(p_now);
   v_reap jsonb := '{}'::jsonb;
   v_stuck int := 0;
@@ -30800,7 +30800,7 @@ BEGIN
         INSERT INTO public.cockpit_notifications
           (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
         SELECT
-          c_joe, 'escalation', 'Cursor Cloud: stuck creating',
+          c_install_owner, 'escalation', 'Cursor Cloud: stuck creating',
           'Session ' || r.id::text || ' still creating >30m. It is marked failed at 1h.',
           v_path, 'unread',
           'https://cockpit.example.com/agents',
@@ -30836,7 +30836,7 @@ BEGIN
         INSERT INTO public.cockpit_notifications
           (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
         SELECT
-          c_joe, 'escalation', 'Cursor Cloud: orphan stamp',
+          c_install_owner, 'escalation', 'Cursor Cloud: orphan stamp',
           'Work item ' || coalesce(r.short_id, r.id::text) ||
             ' is stamped cursor_cloud with no session row >15m.',
           v_path, 'unread',
@@ -30869,7 +30869,7 @@ BEGIN
         INSERT INTO public.cockpit_notifications
           (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
         SELECT
-          c_joe, 'escalation', 'Cursor Cloud: null work_item_id',
+          c_install_owner, 'escalation', 'Cursor Cloud: null work_item_id',
           'Session ' || r.id::text || ' has no work_item_id >15m after create.',
           v_path, 'unread',
           'https://cockpit.example.com/agents',
@@ -30893,7 +30893,7 @@ BEGIN
         INSERT INTO public.cockpit_notifications
           (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
         SELECT
-          c_joe, 'escalation', 'Cursor Cloud: failed burst',
+          c_install_owner, 'escalation', 'Cursor Cloud: failed burst',
           '≥3 failed creates in 1h for at least one owner (max burst=' ||
             v_burst::text || ').',
           v_path, 'unread',
@@ -30938,7 +30938,7 @@ CREATE FUNCTION public.escalate_deliverables_health() RETURNS jsonb
     SET search_path TO 'public', 'storage', 'pg_temp'
     AS $$
 DECLARE
-  c_joe   CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner   CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_href  CONSTANT text := 'https://cockpit.example.com/health';
   v_reap  jsonb;
   v       record;
@@ -30967,7 +30967,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: deliverables storage integrity (' || v_loss || ')',
         'deliverables_health_v reports s2_dangling_storage_paths='
@@ -31008,7 +31008,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: unlinked deliverables, unresolved 48h ('
           || v.s1_orphan_ready_files_48h || ')',
@@ -31076,7 +31076,7 @@ CREATE FUNCTION public.escalate_edge_function_deploy_health() RETURNS jsonb
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe    CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner    CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_run    record;
   v_stuck  text;
 BEGIN
@@ -31105,7 +31105,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: ' || v_run.source_changed_version_stuck
           || ' edge function(s) merged to main but never deployed',
@@ -31162,7 +31162,7 @@ CREATE FUNCTION public.escalate_job_liveness(p_now timestamp with time zone DEFA
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_rec        jsonb;
   v_health     record;
   v_in_window  boolean := public.is_agent_business_hours(p_now);
@@ -31193,7 +31193,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: ' || v_health.open_alerts || ' job-liveness alert(s) open',
         'The WS-0 monitor has ' || v_health.open_alerts || ' open alert(s) — '
@@ -31267,7 +31267,7 @@ CREATE FUNCTION public.escalate_party_role_drift(p_now timestamp with time zone 
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_drift      int;
   v_redundant  int;
   v_in_window  boolean := public.is_agent_business_hours(p_now);
@@ -31287,7 +31287,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: merge-registry drift — ' || v_drift || ' row(s)',
         'The party-roles standing check found ' || v_drift || ' merge-registry drift row(s). '
@@ -31339,7 +31339,7 @@ CREATE FUNCTION public.escalate_scheduled_task_event(p_source_path text, p_title
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_path text := coalesce(nullif(btrim(p_source_path), ''), 'task_scheduled:unknown');
   v_n int := 0;
 BEGIN
@@ -31347,7 +31347,7 @@ BEGIN
     INSERT INTO public.cockpit_notifications
       (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
     SELECT
-      c_joe,
+      c_install_owner,
       'escalation',
       coalesce(nullif(btrim(p_title), ''), 'Scheduled task escalation'),
       coalesce(p_body, ''),
@@ -31381,7 +31381,7 @@ CREATE FUNCTION public.escalate_task_pr_coherence() RETURNS jsonb
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_done_pr_open_hours     CONSTANT numeric := 2;
   c_merged_task_open_hours CONSTANT numeric := 2;
   c_review_pr_stale_hours  CONSTANT numeric := 24;
@@ -31416,7 +31416,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Tier 1: ' || v_breaching || ' task/PR pair(s) out of sync',
         'task_pr_coherence_v shows ' || v_breaching || ' pair(s) past threshold — '
@@ -37356,7 +37356,7 @@ DECLARE
   -- entity_notes.entity_table live CHECK (20260510142511) — campaigns/
   -- territories notes are NOT accepted by the DB today; reject up front.
   c_note_tables CONSTANT text[] := ARRAY['contacts','accounts','deals','projects'];
-  c_joe         CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner         CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
 
   v_key            text;
   v_run_id         uuid;
@@ -37489,7 +37489,7 @@ BEGIN
   END IF;
 
   END IF;   -- /4.0 activity shape validation (skipped when the lane carries no activity)
-  v_owner := coalesce(auth.uid(), c_joe);
+  v_owner := coalesce(auth.uid(), c_install_owner);
 
   -- ==== 4.1 run registry — reject a reused run_id ===========================
   BEGIN
@@ -38361,7 +38361,6 @@ DECLARE
   r record;
   v_counts jsonb;
   v_rec2 record;
-  v_rows jsonb;
   v_impersonated boolean := false;
 BEGIN
   v_saved := current_setting('request.jwt.claims', true);
@@ -38519,8 +38518,7 @@ BEGIN
   END;
   v_sections := v_sections || jsonb_build_object('goose_verified', v_sec);
 
-  -- since_last_visit (T#######: task number/title, one row per task;
-  -- T#######: plus status_counts for the summary line)
+  -- since_last_visit (T#######: task number/title, one row per task)
   BEGIN
     v_items := '[]'::jsonb;
     v_ids := '[]'::jsonb;
@@ -38644,31 +38642,8 @@ BEGIN
         'verb', CASE WHEN r.kind = 'completed' THEN 'finished' END)));
       v_ids := v_ids || to_jsonb(coalesce(r.task_id::text, r.work_item_id::text, r.escalation_id::text, r.id));
     END LOOP;
-    -- T#######: tasks whose status changed in the window, once each under
-    -- the status they have now (every matching task, not just the rows).
-    SELECT jsonb_build_object(
-             'todo',   count(*) FILTER (WHERE t.status = 'todo'),
-             'doing',  count(*) FILTER (WHERE t.status = 'doing'),
-             'qa',     count(*) FILTER (WHERE t.status = 'qa'),
-             'stuck',  count(*) FILTER (WHERE t.status = 'stuck'),
-             'review', count(*) FILTER (WHERE t.status = 'review'),
-             'done',   count(*) FILTER (WHERE t.status = 'done'))
-      INTO v_counts
-      FROM (
-        SELECT DISTINCT fh.record_id
-          FROM public.field_history fh
-         WHERE fh.record_table = 'tasks'
-           AND fh.field_name = 'status'
-           AND fh.changed_at >= v_since
-      ) ch
-      JOIN public.tasks t ON t.id = ch.record_id
-     WHERE t.status IN ('todo', 'doing', 'qa', 'stuck', 'review', 'done')
-       AND t.task_type IS DISTINCT FROM 'escalation'
-       AND public._task_exec_visible(t, v_viewer, p_allowed_domains)
-       AND public._task_exec_domain_ok(t.domain, p_allowed_domains);
     v_sec := jsonb_build_object(
-      'items', v_items, 'source_ids', v_ids, 'computed_at', now(), 'unavailable', false,
-      'status_counts', v_counts);
+      'items', v_items, 'source_ids', v_ids, 'computed_at', now(), 'unavailable', false);
   EXCEPTION WHEN OTHERS THEN
     v_sec := jsonb_build_object(
       'items', '[]'::jsonb, 'source_ids', '[]'::jsonb, 'computed_at', now(), 'unavailable', true);
@@ -38676,42 +38651,21 @@ BEGIN
   v_sections := v_sections || jsonb_build_object('since_last_visit', v_sec);
 
   -- escalations (counts from resumption view, 7d window)
-  -- T#######: ordered (still open first, then newest received) and each
-  -- escalation also comes back as a row Home can draw: number, title, state
-  -- and times. Number and title only when the viewer can open the
-  -- escalation task itself; source_ids keeps the same order.
   BEGIN
     v_items := '[]'::jsonb;
     v_ids := '[]'::jsonb;
-    v_rows := '[]'::jsonb;
     v_counts := jsonb_build_object(
       'received', 0, 'resolved', 0, 'reopened', 0, 'still_blocked', 0, 'resumed', 0);
     FOR v_rec2 IN
-      SELECT er.*,
-             p.status AS parent_status,
-             e.short_id AS esc_short_id,
-             e.title AS esc_title,
-             (public._task_exec_visible(e, v_viewer, p_allowed_domains)
-              AND public._task_exec_domain_ok(e.domain, p_allowed_domains)) AS esc_visible
+      SELECT er.*, p.status AS parent_status
         FROM ops.escalation_resumptions er
         JOIN public.tasks p ON p.id = er.parent_task_id
-        JOIN public.tasks e ON e.id = er.escalation_id
        WHERE er.received_at >= now() - interval '7 days'
          AND public._home_brief_escalation_visible(er.escalation_id, v_viewer, p_allowed_domains)
-       ORDER BY (er.resolved_at IS NULL) DESC, er.received_at DESC, er.escalation_id
     LOOP
       v_counts := jsonb_set(v_counts, '{received}',
         to_jsonb((v_counts->>'received')::int + 1));
       v_ids := v_ids || to_jsonb(v_rec2.escalation_id);
-      IF jsonb_array_length(v_rows) < 50 THEN
-        v_rows := v_rows || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
-          'escalation_id', v_rec2.escalation_id,
-          'short_id', CASE WHEN v_rec2.esc_visible THEN v_rec2.esc_short_id END,
-          'title', CASE WHEN v_rec2.esc_visible THEN v_rec2.esc_title END,
-          'state', CASE WHEN v_rec2.resolved_at IS NULL THEN 'open' ELSE 'resolved' END,
-          'received_at', v_rec2.received_at,
-          'resolved_at', v_rec2.resolved_at)));
-      END IF;
       IF v_rec2.resolved_at IS NOT NULL THEN
         v_counts := jsonb_set(v_counts, '{resolved}',
           to_jsonb((v_counts->>'resolved')::int + 1));
@@ -38729,7 +38683,7 @@ BEGIN
           to_jsonb((v_counts->>'resumed')::int + 1));
       END IF;
     END LOOP;
-    v_items := jsonb_build_array(jsonb_build_object('counts', v_counts, 'rows', v_rows));
+    v_items := jsonb_build_array(jsonb_build_object('counts', v_counts));
     v_sec := jsonb_build_object(
       'items', v_items, 'source_ids', v_ids, 'computed_at', now(), 'unavailable', false);
   EXCEPTION WHEN OTHERS THEN
@@ -38888,7 +38842,7 @@ CREATE FUNCTION public.inbound_route_alarm_check() RETURNS jsonb
     SET search_path TO 'public', 'ops'
     AS $_$
 DECLARE
-  c_joe  CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner  CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_path CONSTANT text := 'inbound-route:alarm';
   c_kind CONSTANT text := 'inbound_route_alarm';
   c_tz   CONSTANT text := 'America/Los_Angeles';
@@ -38904,7 +38858,7 @@ DECLARE
 BEGIN
   v_enabled_at := public._meeting_try_ts(public._inbound_route_setting('inbound_route.enabled_at', NULL));
   SELECT public.try_uuid(value) INTO v_owner FROM public.app_settings WHERE key = 'owner_user_id';
-  v_owner := coalesce(v_owner, c_joe);
+  v_owner := coalesce(v_owner, c_install_owner);
 
   IF v_enabled_at IS NOT NULL THEN
     IF to_regclass('cron.job') IS NOT NULL THEN
@@ -41122,7 +41076,7 @@ CREATE FUNCTION public.meeting_extract_mint(p_activity_id uuid, p_suppress_follo
     SET search_path TO 'public', 'ops', 'pg_temp'
     AS $_$
 DECLARE
-  c_joe      CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner      CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_meetings CONSTANT uuid := '00000000-0000-4000-a000-3d79509fceaf';
   c_step     CONSTANT uuid := '00000000-0000-4000-a000-a193b1922078';
   c_tz       CONSTANT text := 'America/Los_Angeles';
@@ -41223,7 +41177,7 @@ BEGIN
     task_type, parent_task_id, workflow_template_step_id, due_date, metadata)
   VALUES (
     v_title->>'title', v_desc, 'agent_runtime', c_meetings::text, 'todo', 3, 'shared',
-    v_desk, false, coalesce(a.owner_user_id, c_joe), 'meeting_extract_mint', 'meeting_extract_mint',
+    v_desk, false, coalesce(a.owner_user_id, c_install_owner), 'meeting_extract_mint', 'meeting_extract_mint',
     'standard', NULL, v_step, v_due,
     jsonb_build_object(
       'kind', 'meeting_extract',
@@ -41511,7 +41465,7 @@ CREATE FUNCTION public.meeting_ingest_alarm_check() RETURNS jsonb
     SET search_path TO 'public', 'ops'
     AS $_$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_path CONSTANT text := 'meeting-ingest:alarm';
   c_tz CONSTANT text := 'America/Los_Angeles';
   v_reasons jsonb := '[]'::jsonb;
@@ -41529,7 +41483,7 @@ DECLARE
   v_body text;
 BEGIN
   SELECT public.try_uuid(value) INTO v_owner FROM public.app_settings WHERE key = 'owner_user_id';
-  v_owner := coalesce(v_owner, c_joe);
+  v_owner := coalesce(v_owner, c_install_owner);
 
   -- (a) sync off
   IF to_regclass('cron.job') IS NOT NULL THEN
@@ -45049,7 +45003,7 @@ CREATE FUNCTION public.notion_meeting_ingest_upsert(p_notion_page_id text, p_sum
     SET search_path TO 'public', 'ops'
     AS $_$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_extra_keys CONSTANT text[] := ARRAY['notion_title','notion_block_title','notion_created_time',
                                         'notion_date','notion_url','notion_body_source',
                                         'notion_body_chars','block_title_status'];   -- [T#######]
@@ -45073,7 +45027,7 @@ BEGIN
   IF v_plain ~ '^[0-9a-f]{32}$' THEN
     v_dashed := substr(v_plain,1,8)||'-'||substr(v_plain,9,4)||'-'||substr(v_plain,13,4)||'-'||substr(v_plain,17,4)||'-'||substr(v_plain,21,12);
   ELSE v_dashed := v_sid; END IF;
-  v_owner := coalesce(auth.uid(), c_joe);
+  v_owner := coalesce(auth.uid(), c_install_owner);
 
   -- [T#######] whitelisted page facts → raw_payload; full text → content.
   IF jsonb_typeof(p_extra) = 'object' THEN
@@ -45268,7 +45222,7 @@ $_$;
 -- Name: notion_meeting_known_pages(text[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) RETURNS TABLE(notion_page_id text, activity_id uuid, tombstone boolean, extracted boolean, content_hash text, matched_via text)
+CREATE FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) RETURNS TABLE(notion_page_id text, activity_id uuid, tombstone boolean, extracted boolean, content_hash text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -45281,76 +45235,18 @@ CREATE FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) RETURNS TAB
          a.id,
          coalesce(a.metadata ? 'duplicate_of_activity_id', false),
          a.id IS NOT NULL AND a.extraction_run_id IS NOT NULL,
-         s.content_hash,
-         a.matched_via
+         s.content_hash
     FROM ids i
     LEFT JOIN LATERAL (
-      SELECT m.id, m.metadata, m.extraction_run_id, m.matched_via
-        FROM (
-          SELECT x.id, x.metadata, x.extraction_run_id, x.created_at,
-                 CASE WHEN lower(replace(coalesce(x.source_id, ''), '-', '')) = i.plain
-                      THEN 'source_id' ELSE 'raw_notion_page_id' END AS matched_via,
-                 0 AS pref
-            FROM public.activities x
-           WHERE lower(replace(coalesce(x.source_id, ''), '-', '')) = i.plain
-              OR lower(replace(coalesce(x.raw_payload->>'notion_page_id', ''), '-', '')) = i.plain
-          UNION ALL
-          -- [T#######] the activity holds the meeting under its block id and
-          -- carries this row id as an alias.
-          SELECT x.id, x.metadata, x.extraction_run_id, x.created_at,
-                 'row_alias' AS matched_via,
-                 1 AS pref
-            FROM public.activities x
-           WHERE lower(replace(coalesce(x.raw_payload->>'notion_row_page_id', ''), '-', '')) = i.plain
-        ) m
-       ORDER BY m.pref, m.created_at
+      SELECT x.id, x.metadata, x.extraction_run_id
+        FROM public.activities x
+       WHERE lower(replace(coalesce(x.source_id, ''), '-', '')) = i.plain
+          OR lower(replace(coalesce(x.raw_payload->>'notion_page_id', ''), '-', '')) = i.plain
+       ORDER BY x.created_at
        LIMIT 1
     ) a ON true
     LEFT JOIN public.notion_meeting_content_state s ON s.notion_page_id = i.plain;
 $$;
-
-
---
--- Name: notion_meeting_stamp_row_alias(jsonb); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.notion_meeting_stamp_row_alias(p_pairs jsonb) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_stamped integer := 0;
-  v_skipped integer := 0;
-  v_pair jsonb;
-  v_row text;
-  v_block text;
-  v_row_dashed text;
-  v_n integer;
-BEGIN
-  IF p_pairs IS NULL OR jsonb_typeof(p_pairs) <> 'array' THEN
-    RETURN jsonb_build_object('ok', false, 'error', 'p_pairs must be a json array');
-  END IF;
-  FOR v_pair IN SELECT * FROM jsonb_array_elements(p_pairs) LOOP
-    v_row   := lower(replace(btrim(coalesce(v_pair->>'row_page_id', '')), '-', ''));
-    v_block := lower(replace(btrim(coalesce(v_pair->>'block_page_id', '')), '-', ''));
-    IF v_row !~ '^[0-9a-f]{32}$' OR v_block !~ '^[0-9a-f]{32}$' OR v_row = v_block THEN
-      v_skipped := v_skipped + 1;
-      CONTINUE;
-    END IF;
-    v_row_dashed := substr(v_row, 1, 8) || '-' || substr(v_row, 9, 4) || '-' || substr(v_row, 13, 4)
-                    || '-' || substr(v_row, 17, 4) || '-' || substr(v_row, 21, 12);
-    UPDATE public.activities x
-       SET raw_payload = coalesce(x.raw_payload, '{}'::jsonb)
-                         || jsonb_build_object('notion_row_page_id', v_row_dashed)
-     WHERE (lower(replace(coalesce(x.source_id, ''), '-', '')) = v_block
-            OR lower(replace(coalesce(x.raw_payload->>'notion_page_id', ''), '-', '')) = v_block)
-       AND coalesce(x.raw_payload->>'notion_row_page_id', '') = '';
-    GET DIAGNOSTICS v_n = ROW_COUNT;
-    v_stamped := v_stamped + v_n;
-  END LOOP;
-  RETURN jsonb_build_object('ok', true, 'stamped', v_stamped, 'skipped', v_skipped);
-END;
-$_$;
 
 
 --
@@ -48576,7 +48472,7 @@ CREATE FUNCTION public.project_convert_to_task(p_project_id uuid, p_target_proje
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
 
   v_src        public.projects%ROWTYPE;
   v_tgt        public.projects%ROWTYPE;
@@ -48637,7 +48533,7 @@ BEGIN
       p_project_id, v_open;
   END IF;
 
-  v_owner := coalesce(v_src.owner_user_id, v_tgt.owner_user_id, auth.uid(), c_joe);
+  v_owner := coalesce(v_src.owner_user_id, v_tgt.owner_user_id, auth.uid(), c_install_owner);
 
   v_domain := coalesce(p_domain, 'shared');
   IF NOT public.domain_is_valid(v_domain) THEN  -- catalog-driven (domains table)
@@ -49327,7 +49223,7 @@ CREATE FUNCTION public.projects_creation_gate_trg() RETURNS trigger
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_bypass  text := current_setting('app.project_gate_bypass', true);
   v_actor   text := current_setting('app.project_gate_actor', true);
   v_hash    text;
@@ -49354,7 +49250,7 @@ BEGIN
   END IF;
   -- <<< END ADDED
 
-  IF auth.uid() IS NOT NULL AND auth.uid() = c_joe THEN
+  IF auth.uid() IS NOT NULL AND auth.uid() = c_install_owner THEN
     RETURN NEW;
   END IF;
 
@@ -49609,7 +49505,7 @@ CREATE FUNCTION public.qa_env_liveness_escalate(p_now timestamp with time zone D
     SET search_path TO 'public', 'pg_temp'
     AS $$
 DECLARE
-  c_joe    CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner    CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_row    public.qa_env_liveness;
   v_grace  interval := interval '60 minutes';
   v_stale  interval := interval '180 minutes';
@@ -49728,7 +49624,7 @@ BEGIN
     BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
-      VALUES (c_joe, 'escalation', v_title,
+      VALUES (c_install_owner, 'escalation', v_title,
               v_body, 'qa_env_liveness:tier1', 'unread',
               'https://cockpit.example.com/health', 'warn',
               jsonb_build_object('tier', 1, 'env', v_row.env, 'reason', v_reason,
@@ -49756,7 +49652,7 @@ BEGIN
         IF v_sender IS NOT NULL THEN
           PERFORM public.agent_bus_send(
             v_sender, ARRAY[v_cos], 'Tier 1 escalation (qa-env liveness monitor).' || E'\n\n' || v_body,
-            NULL, v_title, c_joe);
+            NULL, v_title, c_install_owner);
         END IF;
       END IF;
     EXCEPTION WHEN OTHERS THEN
@@ -51109,7 +51005,7 @@ CREATE FUNCTION public.resolve_meeting_desk(p_input jsonb) RETURNS jsonb
     SET search_path TO 'public', 'ops'
     AS $_$
 DECLARE
-  c_joe constant uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner constant uuid := '00000000-0000-0000-0000-000000000001';
   c_cap constant int := 50000;
   v_owner uuid;
   v_act public.activities%ROWTYPE;
@@ -51161,7 +51057,7 @@ BEGIN
   SELECT public.try_uuid(value) INTO v_owner
     FROM public.app_settings WHERE key = 'owner_user_id';
   IF v_owner IS NULL THEN
-    v_owner := c_joe;
+    v_owner := c_install_owner;
   END IF;
 
   v_activity_id := public.try_uuid(p_input->>'activity_id');
@@ -51456,7 +51352,7 @@ CREATE FUNCTION public.review_graph_checkin_cross_lane_write() RETURNS jsonb
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_total integer;
 BEGIN
   SELECT count(*) INTO v_total FROM public.graph_checkin_cross_lane_write_v;
@@ -51466,7 +51362,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'review',
         v_total || ' cross-lane write(s) recorded — an entity lane wrote outside its own table',
         'graph_checkin_cross_lane_write_v shows ' || v_total || ' applied field write(s) whose '
@@ -57187,7 +57083,7 @@ CREATE FUNCTION public.task_pr_close_blocked_notify(p_task_id uuid, p_reason tex
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   c_transient CONSTANT text[] := ARRAY['mergeability_pending', 'no_head_sha', 'checks_pending'];
   v_task      public.tasks;
   v_pr_ref    text;
@@ -57236,7 +57132,7 @@ BEGIN
     INSERT INTO public.cockpit_notifications
       (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
     SELECT
-      c_joe,
+      c_install_owner,
       'escalation',
       v_title,
       v_body,
@@ -62407,7 +62303,7 @@ CREATE FUNCTION public.trg_heartbeat_runs_auth_alert() RETURNS trigger
     SET search_path TO 'public', 'ops'
     AS $_$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_rid  uuid;
   v_name text;
   v_src  text;
@@ -62428,7 +62324,7 @@ BEGIN
     INSERT INTO public.cockpit_notifications
       (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
     SELECT
-      coalesce(NEW.owner_user_id, c_joe),
+      coalesce(NEW.owner_user_id, c_install_owner),
       'runtime_auth_failed',
       left('Runtime token rejected: ' || coalesce(v_name, v_rid::text), 200),
       format('A dispatch to %s came back HTTP %s, so its routine token is revoked or expired and no work reaches it. '
@@ -68406,7 +68302,7 @@ CREATE FUNCTION public.workflow_review_missing_ack_escalate() RETURNS jsonb
     SET search_path TO 'public'
     AS $$
 DECLARE
-  c_joe CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   r record;
   v_n int := 0;
   v_ins int;
@@ -68432,7 +68328,7 @@ BEGIN
       INSERT INTO public.cockpit_notifications
         (owner_user_id, kind, title, body, source_path, status, href, severity, metadata)
       SELECT
-        c_joe,
+        c_install_owner,
         'escalation',
         'Workflow stuck in review without close_ack: '
           || coalesce(r.short_id, r.id::text),
@@ -71542,7 +71438,7 @@ CREATE FUNCTION public.workflow_trigger_upsert(p_workspace_id uuid, p_slug text,
     SET search_path TO 'public'
     AS $_$
 DECLARE
-  c_joe    CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
+  c_install_owner    CONSTANT uuid := '00000000-0000-0000-0000-000000000001';
   v_caller jsonb := public.workflow_trigger_caller(p_workspace_id, p_actor_user_id);
   v_actor  uuid;
   v_tpl    public.workflow_templates;
@@ -71605,7 +71501,7 @@ BEGIN
       INSERT INTO public.workflow_templates
         (slug, name, project_id, enabled, status, owner_user_id, workspace_id, metadata,
          trigger, input_schema, engine, flow_slug, trigger_mode)
-      VALUES (p_slug, btrim(p_name), v_project, false, 'draft', coalesce(v_actor, c_joe), p_workspace_id,
+      VALUES (p_slug, btrim(p_name), v_project, false, 'draft', coalesce(v_actor, c_install_owner), p_workspace_id,
               jsonb_build_object('origin', 'workflow_trigger_upsert'),
               p_trigger, p_input_schema, 'classic', NULL, 'shadow_match')
       RETURNING * INTO v_tpl;
@@ -74125,9 +74021,7 @@ CREATE VIEW ops.escalation_resumptions AS
           WHERE ((fh.record_table = 'tasks'::text) AND (fh.record_id = e.parent_task_id) AND (fh.field_name = 'status'::text) AND (fh.old_value = to_jsonb('stuck'::text)) AND (fh.new_value IS DISTINCT FROM to_jsonb('stuck'::text)) AND (fh.changed_at > e.created_at))) clr ON (true))
      LEFT JOIN LATERAL ( SELECT min(w.claimed_at) AS resumed_at
            FROM ops.work_items w
-          WHERE ((w.source_kind = 'task'::text) AND (w.source_ref = e.parent_task_id) AND (w.kind = ANY (ARRAY['task'::text, 'task-fix'::text])) AND (clr.blocker_cleared_at IS NOT NULL) AND (w.claimed_at IS NOT NULL) AND (w.claimed_at > clr.blocker_cleared_at) AND ((public._home_brief_task_status_at(e.parent_task_id, w.claimed_at) = 'doing'::text) OR (EXISTS ( SELECT 1
-                   FROM public.field_history fd
-                  WHERE ((fd.record_table = 'tasks'::text) AND (fd.record_id = e.parent_task_id) AND (fd.field_name = 'status'::text) AND (fd.new_value = to_jsonb('doing'::text)) AND (fd.changed_at >= w.claimed_at) AND (fd.changed_at <= (w.claimed_at + '00:05:00'::interval)))))))) res ON (true))
+          WHERE ((w.source_kind = 'task'::text) AND (w.source_ref = e.parent_task_id) AND (w.kind = ANY (ARRAY['task'::text, 'task-fix'::text])) AND (clr.blocker_cleared_at IS NOT NULL) AND (w.claimed_at IS NOT NULL) AND (w.claimed_at > clr.blocker_cleared_at) AND (public._home_brief_task_status_at(e.parent_task_id, w.claimed_at) = 'doing'::text))) res ON (true))
   WHERE (e.task_type = 'escalation'::text);
 
 
@@ -83715,13 +83609,6 @@ CREATE INDEX activities_quality_class_idx ON public.activities USING btree (qual
 --
 
 CREATE INDEX activities_raw_notion_page_plain_idx ON public.activities USING btree (lower(replace(COALESCE((raw_payload ->> 'notion_page_id'::text), ''::text), '-'::text, ''::text)));
-
-
---
--- Name: activities_raw_notion_row_page_plain_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX activities_raw_notion_row_page_plain_idx ON public.activities USING btree (lower(replace(COALESCE((raw_payload ->> 'notion_row_page_id'::text), ''::text), '-'::text, ''::text)));
 
 
 --
@@ -102454,14 +102341,6 @@ GRANT ALL ON FUNCTION public.notion_meeting_ingest_upsert(p_notion_page_id text,
 
 REVOKE ALL ON FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.notion_meeting_known_pages(p_page_ids text[]) TO service_role;
-
-
---
--- Name: FUNCTION notion_meeting_stamp_row_alias(p_pairs jsonb); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.notion_meeting_stamp_row_alias(p_pairs jsonb) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.notion_meeting_stamp_row_alias(p_pairs jsonb) TO service_role;
 
 
 --

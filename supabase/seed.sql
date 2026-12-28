@@ -1,9 +1,10 @@
 -- Self-host seed. Not a migration, and not applied by the hosted migration path.
 -- Idempotent. supabase start and supabase db reset run this file.
--- Domains and the project-creation actor land on that first run.
--- The default project needs the auth user bootstrap_owner just created, so run
--- this file again after that call. Until then it notices and skips the project.
---   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
+-- Domains and the actors land on that first run.
+-- The default project needs the first admin, so the setup command runs this
+-- file again after it creates that person. Until then it notices and skips the
+-- project.
+--   node scripts/setup.mjs --email you@example.com
 
 INSERT INTO public.domains (code, label, initial, color, archived, is_system, sort_order)
 VALUES
@@ -36,6 +37,13 @@ VALUES
   ('mcp:product_upsert', 'service', 'exact', NULL, 'MCP product_upsert cards')
 ON CONFLICT (actor) DO NOTHING;
 
+-- The actor a meeting check-in (meeting_graph_checkin) writes its follow-up
+-- cards as. Without this row the meeting is saved but every follow-up card is
+-- skipped with "is not a registered actor", and no task is proposed.
+INSERT INTO ops.agent_actors (actor, kind, match_mode, job_name, notes)
+VALUES ('actor:meeting-ingest-note', 'agent', 'exact', NULL, 'Meeting check-in follow-up cards')
+ON CONFLICT (actor) DO NOTHING;
+
 -- New installs start on the New UI (Home, Inbox, Work, Organization) with the
 -- fuller Home. Each user can switch back from the account menu. Only owners and
 -- admins can read app_settings, so a member starts on the old sidebar until they
@@ -60,7 +68,7 @@ BEGIN
   );
 
   IF v_owner IS NULL THEN
-    RAISE NOTICE 'self-host seed: owner is not an auth user yet. Re-run supabase/seed.sql after bootstrap_owner.';
+    RAISE NOTICE 'self-host seed: there is no first admin yet. Run: node scripts/setup.mjs --email <address>';
     RETURN;
   END IF;
 

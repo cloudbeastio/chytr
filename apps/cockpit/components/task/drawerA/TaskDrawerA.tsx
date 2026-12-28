@@ -106,8 +106,17 @@ export function TaskDrawerA(props: Props) {
         threads: sources.threads.rows,
         files: sources.files.rows,
         workItems,
+        source: sources.source.value,
       }),
-    [reads.historyItems, sources.activities.rows, sources.messages.rows, sources.threads.rows, sources.files.rows, workItems],
+    [
+      reads.historyItems,
+      sources.activities.rows,
+      sources.messages.rows,
+      sources.threads.rows,
+      sources.files.rows,
+      workItems,
+      sources.source.value,
+    ],
   );
 
   const upNext = useMemo(
@@ -175,6 +184,12 @@ export function TaskDrawerA(props: Props) {
     else router.push(`/timeline?open=activities:${id}`);
   }
 
+  // T#######: the source entry opens its record (a meeting opens the activity).
+  function openRecord(table: string, id: string) {
+    if (entityDrawer) entityDrawer.openEntity(table, id);
+    else router.push(`/timeline?open=${encodeURIComponent(table)}:${encodeURIComponent(id)}`);
+  }
+
   function openDecision() {
     const approvalId = summary?.pending_decisions?.[0]?.approval_id;
     router.push(approvalId ? `/approvals?open=approvals:${approvalId}` : "/approvals");
@@ -191,6 +206,7 @@ export function TaskDrawerA(props: Props) {
     sources.threads.error && `Goose chats: ${sources.threads.error}`,
     sources.messages.error && `Messages: ${sources.messages.error}`,
     sources.files.error && `Files: ${sources.files.error}`,
+    sources.source.error && `Source: ${sources.source.error}`,
     reads.historyError && `Work history: ${reads.historyError}`,
   ].filter((x): x is string => Boolean(x));
 
@@ -285,6 +301,7 @@ export function TaskDrawerA(props: Props) {
           onOpenActivity={openActivity}
           onOpenSession={openSession}
           onOpenFile={(id) => void openFile(id)}
+          onOpenRecord={openRecord}
         />
       ) : null}
 

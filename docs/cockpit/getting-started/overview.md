@@ -19,7 +19,7 @@ Cloudbeast.io LLC publishes Cockpit for technical operators and builders. There 
 - Review a queue of agent proposals, one card at a time or as a list.
 - Track tasks across a board, assign them to people or agent runtimes, and close them with an explicit human gate when you want one.
 - Keep accounts, contacts, deals, campaigns, and projects in one place, with an activity history behind them.
-- Connect agents over MCP with personal access tokens, and wake them from desks and routines.
+- Connect agents over MCP with personal access tokens. Agents check desks for `todo` tasks and claim them.
 - Search records by name from the top bar, and ask Goose, the assistant bar on every page, about your records and notes.
 
 ## The app

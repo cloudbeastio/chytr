@@ -29,5 +29,5 @@
     "ops.agent_runtimes",
     "ops.work_items"
   ],
-  "unsetOwner": "00000000-0000-0000-0000-000000000001"
+  "installOwner": "00000000-0000-0000-0000-000000000001"
 }

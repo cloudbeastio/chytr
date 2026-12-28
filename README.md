@@ -3,7 +3,7 @@
 A self-hostable task, approvals and agent-coordination workspace: a Next.js app (`apps/cockpit`)
 over your own Supabase project (`supabase/`).
 
-> Local install is verified through the first task on a clean stack: `supabase start`, `bootstrap_owner`, re-run `supabase/seed.sql`, sign in, and `task_create` from the session and over MCP.
+> Local install is verified through the first task on a clean stack: `supabase start`, `node scripts/setup.mjs` (asks for the first admin's email), sign in, and `task_create` from the session and over MCP.
 
 ## What is in this tree
 
@@ -38,17 +38,23 @@ Read these in order:
 4. [First user](docs/cockpit/self-host/first-user.md)
 5. [Upgrading](docs/cockpit/self-host/upgrading.md)
 
-## First owner
+To upgrade a local or throwaway stack, run `node scripts/upgrade.mjs` after you check out the new release. It refuses anything that looks like production; a production install follows the manual steps on the Upgrading page.
 
-After the database is up (`supabase start` on a local stack, `supabase db push` on a hosted project), create your auth user (Supabase dashboard or the Auth admin API). Then run as the service role:
+## First admin
 
-```sql
-select public.bootstrap_owner('you@example.com');
+After the database is up (`supabase start` on a local stack, `supabase db push` on a hosted project), run the setup command. It asks for an email address:
+
+```bash
+node scripts/setup.mjs
 ```
 
-This claims the install. It sets the owner setting, the admin profile flag, the admin permission set and the owner membership for that user. It runs once. A second call raises `owner already set`.
+For an unattended install, pass the address: `node scripts/setup.mjs --email you@example.com`.
 
-Run `supabase/seed.sql` again so the default project exists.
+The command creates that person as the first admin and the owner of the install, and creates the default project. Records that agents create belong to this person. It is safe to run again with the same address; a different address is refused.
+
+Sign-in is by a 6-digit code sent by email. Supabase's default sign-in email carries only a link, so add the code to the Magic Link email template before the first sign-in: see [App and environment](docs/cockpit/self-host/app.md).
+
+Do not add the first user by hand in the Supabase dashboard. The first admin needs the fixed owner id that only the setup command sets, and `bootstrap_owner` refuses a user without it. Add everyone else from the app's users screen after you sign in.
 
 To let an agent work, issue an API token and connect an MCP client. Both steps are on the [First user](docs/cockpit/self-host/first-user.md) page.
 

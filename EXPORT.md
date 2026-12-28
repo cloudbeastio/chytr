@@ -82,14 +82,29 @@ the bytes do not move with the client version.
 ### Frozen baseline plus one incremental per release
 
 `release.baselineThrough` is the last source migration folded into the baseline and
-`release.baselineSha256` pins its bytes. Both are `null` until the first cut (see below). From
-then on:
+`release.baselineSha256` pins its bytes. The baseline is frozen at the schema the first tagged
+release shipped, so `supabase db push` on any install has already recorded it. From then on:
 
 - the baseline is rebuilt from migrations up to that version and **must hash to the pinned value**;
   a rule change that would alter it fails the export (cut a new major and re-pin with
   `--rebaseline`, never edit it in place);
-- migrations after that version become **one** incremental file,
-  `supabase/migrations/<last-version>_release_<line>.sql`, which installs apply on top.
+- migrations after that version ship as **one incremental file per release**,
+  `supabase/migrations/<last-version>_release_<line>.sql`. A fresh install applies the baseline and
+  then every incremental; an upgrade applies only the incrementals it has not recorded;
+- `release.incrementals` lists the releases already cut after the baseline, oldest first, each as
+  `{ "line", "through", "sha256" }`. Each keeps its own file, covering the migrations after the
+  previous cut up to `through`, and its bytes are pinned: a rule change that would alter a released
+  file fails the export. Migrations after the last listed cut become the file for the current line.
+
+An incremental is built from the migration text, not from a dump: statements are filtered and
+scrubbed like the baseline's input, and every comment outside a function body is removed, so no
+author note or file name ships. Function bodies are kept as written.
+
+**When the release line moves on** (the same change that sets `release.line` to the next version):
+run `node scripts/oss-export.mjs --pin` on the commit the outgoing release was exported from, and add
+the `cut:` line it prints to `release.incrementals`. Skipping this is caught twice: `oss-publish`
+refuses a release that changes or drops a migration file the parent release has, and the public
+CI job "Upgrade from the previous release" fails.
 
 ## The scrub gate
 
@@ -120,13 +135,16 @@ the committed snapshot is expected to lag the source.
   `PGHOST=localhost PGPASSWORD=postgres OSS_SMOKE_REAL=1 node scripts/oss/smoke/install-smoke.mjs`
   (`pg_dump` must be version 17; set `OSS_PG_DUMP`).
 
-Both modes apply the baseline and every incremental strictly in one transaction, then check:
+Both modes apply the baseline and every incremental strictly in one transaction, then check (the upgrade path has its own check, below):
 
 - the baseline never `ALTER`s a platform-owned table;
-- no cron jobs; owner is the unset placeholder before bootstrap;
+- no cron jobs; before setup the owner setting is the install owner id and no user holds it;
 - `bootstrap_owner(email)` is **denied to `anon` and `authenticated`** (42501), `PUBLIC` has no
-  EXECUTE, `service_role` has it; run as `service_role` it claims the install, a second call raises
-  `owner already set`, and there is exactly one owner membership;
+  EXECUTE, `service_role` has it; it refuses a user made by hand and names the setup command; run as
+  `service_role` for the first admin (the user holding the install owner id, which `scripts/setup.mjs`
+  creates) it claims the install, any later call raises `owner already set`, and there is exactly one
+  owner membership;
+- no function still carries the operator-named owner constant (the export renames it);
 - `anon` can EXECUTE only the allowlisted functions (`sql.dump.hardening.anonExecuteAllowlist` in the
   manifest) and `PUBLIC` can EXECUTE none, across `public`, `ops`, `decisions`, `util`;
 - `rag_hybrid_search_rrf` (semantic search over `rag_chunks`) is not executable by `anon`, and runs as
@@ -152,10 +170,35 @@ Limits: it exercises DDL, grants and the bootstrap path. In stub mode pgmq, pg_n
 stubs. Neither mode deploys Edge Functions or builds the app. A clean-Supabase install following the
 self-host pages is a separate test.
 
+### The upgrade smoke
+
+`scripts/ci/upgrade-smoke.mjs` ships in the export and runs in the public CI on every push and pull
+request (job "Upgrade from the previous release"). It checks out the previous release tag, installs
+it on a `supabase/postgres` service, applies only the migration files that release did not have
+(what `supabase db push` does on an existing install), installs the current commit fresh on a second
+service, and compares the two: tables, columns, function signatures and grants, policies, triggers,
+indexes and constraints must match. Function bodies that differ are listed and do not fail the job.
+It does not deploy Edge Functions or run the app.
+
+### The upgrade command
+
+`scripts/upgrade.mjs` ships in the export (it is in `publicCi.requiredFiles`, so a release without it
+is refused). It is the one command that upgrades a local or throwaway stack: it checks the target,
+applies the new migration files, restarts the local stack so the Edge Functions and `config.toml`
+match the checkout, and checks the result. It refuses a linked project that was not marked throwaway
+for the run, any database URL that is not loopback, a stack that is not the folder's own, and a
+built-in list of project refs kept as hashes. It has no force flag, re-checks the target before each
+step that writes, and logs every step to `upgrade-logs/` with keys, passwords and connection strings
+removed. Agents may run it; a production install is upgraded by a person with the manual steps in
+`docs/cockpit/self-host/upgrading.md`. Its unit tests (`tests/upgrade.test.mjs`) run in the "Unit
+tests" job. `supabase functions deploy` against a hosted project is not yet tested.
+
 ## First release cut (`--pin`)
 
-Do this once, for the first public cut of a baseline generation (`v0.1.5`), and again only for a new
-major. It freezes the baseline so later weeks can only add one incremental file.
+This is done once per baseline generation, and again only for a new major. It freezes the baseline
+so later releases can only add incremental files. The current generation is pinned (see
+`release.baselineThrough` and `release.baselineSha256` in the manifest); the steps below are for the
+next major.
 
 ```bash
 # 1. On the commit you are cutting, with the same Postgres major CI uses:
@@ -170,7 +213,7 @@ npm run oss:export -- --out /tmp/chytr   # must now succeed with the pinned hash
 
 What it records: `baselineThrough` (migrations up to and including this version are in the frozen
 baseline) and `baselineSha256` (the baseline's exact bytes). Afterwards the export fails if the
-baseline bytes change, and every later migration is folded into one incremental,
+baseline bytes change, and every later migration ships in the incremental of its release,
 `supabase/migrations/<last-version>_release_<line>.sql`. For a new major, change the line, run
 the export with `--rebaseline`, pin again.
 
@@ -229,9 +272,9 @@ hosted service.
 | Job | What it checks |
 |---|---|
 | App | `npm ci`, `tsc --noEmit` and `next build` for `apps/cockpit`, with placeholder public env values |
-| Unit tests | `node --test "tests/**/*.test.mjs"` |
+| Unit tests | `node --test "tests/**/*.test.mjs"`: the CI scripts and the upgrade command (`scripts/upgrade.mjs`: what it refuses, the re-check before each write, no secrets in the log) |
 | Scrub check | `scripts/ci/scrub-check.mjs`: no keys, tokens, JWTs, private keys, real e-mail addresses or real Supabase project refs anywhere; migrations and seed carry only placeholder UUIDs |
-| Database | `scripts/ci/install-smoke.mjs` on a `supabase/postgres` service container: every migration applies in one strict transaction as `postgres`; no cron jobs or seed rows; `anon` executes only the allowlist and `PUBLIC` nothing; RLS on every table; `bootstrap_owner` refused to `anon`/`authenticated`, claims the install once as `service_role` |
+| Database | `scripts/ci/install-smoke.mjs` on a `supabase/postgres` service container: every migration applies in one strict transaction as `postgres`; no cron jobs or seed rows; `anon` executes only the allowlist and `PUBLIC` nothing; RLS on every table; `bootstrap_owner` refused to `anon`/`authenticated` and to a hand-made user, claims the install once as `service_role` for the first admin |
 
 `scripts/ci/smoke-config.json` (schemas, the `anon` allowlist, RLS exceptions, tables that must start
 empty) is generated by the export from the same hardening data the source repository's smoke uses, so

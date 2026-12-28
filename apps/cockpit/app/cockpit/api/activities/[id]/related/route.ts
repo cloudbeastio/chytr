@@ -1,20 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { jsonErr, jsonOk, requireUser } from "@/lib/api/http";
+import {
+  loadActivityTasks,
+  type ActivityRelatedTask,
+} from "@/lib/activityRelatedTasks";
 
 type Sb = SupabaseClient;
-
-type MentionRow = {
-  entity_id: string;
-  status: string;
-  created_at: string;
-};
-
-type TaskRow = {
-  id: string;
-  short_id: string | null;
-  title: string | null;
-  status: string | null;
-};
 
 type ContactRow = {
   id: string;
@@ -27,13 +18,7 @@ type NamedRow = {
   name: string | null;
 };
 
-export type ActivityRelatedTask = {
-  id: string;
-  short_id: string | null;
-  title: string;
-  status: string | null;
-  mention_status: string;
-};
+export type { ActivityRelatedTask };
 
 export type ActivityRelatedNamed = {
   id: string;
@@ -51,10 +36,10 @@ export type ActivityRelatedPayload = {
  * GET /cockpit/api/activities/[id]/related
  *
  * All related items for one activity, by type:
- * - tasks: via the generic `mentions` table (entity_type='task') — same
- *   mechanism TaskActivities.tsx reads in the reverse direction (see
- *   apps/cockpit/app/cockpit/api/tasks/[id]/activities/route.ts). A task has
- *   no typed activity_*_links row.
+ * - tasks: `task_links` (link_type='activity', link_id = this activity — the
+ *   edge meeting follow-up tasks carry since T#######) merged with the
+ *   generic `mentions` table (entity_type='task'), one row per task. See
+ *   lib/activityRelatedTasks.ts (T#######).
  * - contacts / accounts / projects: via the typed `activity_contact_links` /
  *   `activity_account_links` / `activity_project_links` FK tables (same
  *   tables cbmainOps.ts's ACTIVITY_LINKS map reads in the entity->activity
@@ -74,7 +59,7 @@ export async function GET(
 
   try {
     const [tasks, contacts, accounts, projects] = await Promise.all([
-      loadTasks(auth.sb, id),
+      loadActivityTasks(auth.sb, id),
       loadNamed(auth.sb, id, "activity_contact_links", "contact_id", "contacts", "full_name"),
       loadNamed(auth.sb, id, "activity_account_links", "account_id", "accounts", "name"),
       loadNamed(auth.sb, id, "activity_project_links", "project_id", "projects", "name"),
@@ -85,55 +70,6 @@ export async function GET(
   } catch (e) {
     return jsonErr(e instanceof Error ? e.message : String(e), 500);
   }
-}
-
-async function loadTasks(
-  sb: Sb,
-  activityId: string,
-): Promise<ActivityRelatedTask[]> {
-  const { data: mentionRows, error: mentionErr } = await sb
-    .from("mentions")
-    .select("entity_id, status, created_at")
-    .eq("entity_type", "task")
-    .eq("activity_id", activityId)
-    .neq("status", "rejected")
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (mentionErr) throw new Error(mentionErr.message);
-
-  const mentions = (mentionRows ?? []) as MentionRow[];
-  if (mentions.length === 0) return [];
-
-  const statusByTask = new Map<string, string>();
-  for (const m of mentions) {
-    // Keep the newest mention's status per task (a task can be re-observed).
-    if (!statusByTask.has(m.entity_id)) {
-      statusByTask.set(m.entity_id, m.status);
-    }
-  }
-  const taskIds = [...statusByTask.keys()];
-
-  const { data: taskRows, error: taskErr } = await sb
-    .from("tasks")
-    .select("id, short_id, title, status")
-    .in("id", taskIds);
-  if (taskErr) throw new Error(taskErr.message);
-
-  const byId = new Map(((taskRows ?? []) as TaskRow[]).map((t) => [t.id, t]));
-
-  return taskIds
-    .map((tid) => {
-      const t = byId.get(tid);
-      if (!t) return null;
-      return {
-        id: t.id,
-        short_id: t.short_id,
-        title: t.title || "(untitled task)",
-        status: t.status,
-        mention_status: statusByTask.get(tid) || "observed",
-      };
-    })
-    .filter((t): t is ActivityRelatedTask => t !== null);
 }
 
 async function loadNamed(

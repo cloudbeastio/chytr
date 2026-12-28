@@ -111,7 +111,9 @@ The call writes the activity, links, and notes, and returns a report with `run_i
 
 `meeting_brief_checkin` (scope `graph:write`) attaches a pre-call brief to a calendar activity. It does not change entities. Required: `calendar_activity_id` and `brief`.
 
-`activity_create` (scope `activities:write`) upserts a single activity when you are not sending a whole meeting.
+`activity_create` (scope `activities:write`) upserts a single activity when you are not sending a whole meeting. The activity belongs to the person the key acts for. To attach it to a person or an account, call `mention_add` with `entity_type` `contact` or `account` and that record's id: it saves the mention and writes the activity's contact or account link, so the meeting shows under that record. The response says so with `link_written: true`. Prefer `meeting_graph_checkin` for a whole meeting: one call writes the meeting, its links, its notes and its follow-up cards together.
+
+When `actor` is omitted, `meeting_graph_checkin` writes follow-up cards as the meeting actor, which the self-host seed registers.
 
 ### Identity rules on create cards
 

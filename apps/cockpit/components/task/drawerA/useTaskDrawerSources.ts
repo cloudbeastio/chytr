@@ -5,7 +5,7 @@ import { apiGet } from "@/lib/api/client";
 import type { TaskMessage } from "@/lib/cbmain";
 import type { MainChatTurn } from "@/lib/goose/mainChat";
 import { clearTaskChat } from "@/lib/task/pendingChat";
-import type { TlActivity, TlThread } from "@/lib/task/drawerTimeline";
+import { parseTaskSource, type TaskSource, type TlActivity, type TlThread } from "@/lib/task/drawerTimeline";
 
 export type DrawerFileRow = {
   link_id: string;
@@ -43,6 +43,11 @@ export function useTaskDrawerSources(
   const [threads, setThreads] = useState<SourceState<TlThread>>(EMPTY);
   const [files, setFiles] = useState<SourceState<DrawerFileRow>>(EMPTY);
   // T#######: the viewer's Main-thread turns tagged to this task, oldest first.
+  // T#######: what the task was created from (null = unknown / not wired).
+  const [source, setSource] = useState<{ value: TaskSource | null; error: string | null }>({
+    value: null,
+    error: null,
+  });
   const [mainChat, setMainChat] = useState<{ id: string; messages: MainChatTurn[] } | null>(null);
 
   const loadMessages = useCallback(async () => {
@@ -94,12 +99,22 @@ export function useTaskDrawerSources(
     }
   }, [taskId]);
 
+  const loadSource = useCallback(async () => {
+    try {
+      const res = await apiGet<{ source: unknown }>(`/cockpit/api/tasks/${encodeURIComponent(taskId)}/source`);
+      setSource({ value: parseTaskSource(res.source), error: null });
+    } catch (e) {
+      setSource((p) => ({ value: p.value, error: msg(e) }));
+    }
+  }, [taskId]);
+
   useEffect(() => {
     void loadActivities();
+    void loadSource();
     void loadMessages();
     void loadThreads();
     void loadFiles();
-  }, [taskId, refreshKey, loadActivities, loadMessages, loadThreads, loadFiles]);
+  }, [taskId, refreshKey, loadActivities, loadSource, loadMessages, loadThreads, loadFiles]);
 
   // T#######: the desk drawer's one-shot "open on this Chats entry" intent
   // has been read by the drawer's first render; drop it.
@@ -122,6 +137,7 @@ export function useTaskDrawerSources(
 
   return {
     activities,
+    source,
     messages,
     threads,
     files,

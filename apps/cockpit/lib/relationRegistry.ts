@@ -772,6 +772,9 @@ export const TASK_LINK_ALIASES: Record<string, string[]> = {
   contacts: ["contact"],
   deals: ["deal"],
   campaigns: ["campaign"],
+  // T#######: a meeting follow-up task links its meeting (activity); the
+  // meeting shows its follow-up tasks from the same edge.
+  activities: ["activity"],
   marketing_content_items: ["marketing_content", "marketing_content_items"],
   // NOTE — `pr` / `github_pr` are deliberately absent. `task_links.link_id`
   // holds a PR **URL** (2 rows) or free text (1,646 rows: "Y", "Check old work

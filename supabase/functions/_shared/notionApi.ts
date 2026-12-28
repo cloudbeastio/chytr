@@ -1,7 +1,11 @@
 /** Minimal Notion REST client for marketing bridge (no SDK). */
 
 const NOTION_VERSION = "2022-06-28";
-const NOTION_API = "https://api.notion.com/v1";
+// NOTION_API_BASE_URL points the client at a stand-in Notion server for a test on a
+// local stack (the upgrade test runs one meeting sync against a fixture). Unset in
+// every deployed project, so the default is the real API.
+const NOTION_API = ((typeof Deno !== "undefined" ? Deno.env.get("NOTION_API_BASE_URL") : "") ?? "")
+  .trim().replace(/\/+$/, "") || "https://api.notion.com/v1";
 const REQUEST_TIMEOUT_MS = 45_000;
 
 export type NotionProp = Record<string, unknown>;
