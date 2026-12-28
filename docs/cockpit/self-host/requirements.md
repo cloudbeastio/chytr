@@ -10,7 +10,7 @@ unlisted: true
 
 # Requirements
 
-> **Pre-release.** The local install is verified through the first task on a clean stack: `supabase start`, `bootstrap_owner`, re-run `supabase/seed.sql`, sign in, and `task_create` from the session and over MCP. The hosted Supabase path (`supabase link`, `db push`, `functions deploy`) is not rehearsed; report anything that does not match these steps.
+> **Pre-release.** The local install is verified through the first task on a clean stack: `supabase start`, `node scripts/setup.mjs` (asks for the first admin's email), sign in, and `task_create` from the session and over MCP. The hosted Supabase path (`supabase link`, `db push`, `functions deploy`) is not rehearsed; report anything that does not match these steps.
 
 You bring the database and the app host. Cockpit does not ship as a managed service.
 
@@ -23,10 +23,10 @@ The database ships as one migration, `supabase/migrations/00000000000000_baselin
 | Node.js | 22 or newer, for the repo tooling and for `apps/cockpit` |
 | Package manager | npm |
 | App host | Any Node 22 host. On Vercel, set the project root to `apps/cockpit` |
-| Database | Your own Supabase project, Postgres 17 (`major_version` in `supabase/config.toml`). A local `supabase start` runs 17.12 |
-| CLI | Supabase CLI, for `link`, `db push`, and `functions deploy` |
+| Database | Your own Supabase project, Postgres 17 (`major_version` in `supabase/config.toml`). A local `supabase start` runs the Postgres 17 image that your CLI version pins (17.6 with CLI 2.75.0) |
+| CLI | Supabase CLI, for `link`, `db push`, and `functions deploy`. This release was installed with CLI 2.75.0 |
 | Local stack | Docker, only if you run `supabase start` on a machine. A first run downloads several GB of images |
-| Shell tools | `psql` and `curl`. `psql` runs `supabase/seed.sql` again after the first owner is claimed; `curl` is used for the Auth admin and `bootstrap_owner` calls |
+| Shell tools | `psql`. The setup command (`node scripts/setup.mjs`) uses it to run `supabase/seed.sql` again after it creates the first admin. `curl` is only needed for the optional connection checks |
 
 ## Get the code
 
@@ -35,7 +35,7 @@ Clone the repository and pin a release tag. Releases are tags named `vX.Y.Z`. Do
 ```bash
 git clone https://github.com/cloudbeastio/chytr.git
 cd chytr
-git checkout v0.1.5
+git checkout v0.1.6
 ```
 
 The tree holds three directories you use:
@@ -43,6 +43,8 @@ The tree holds three directories you use:
 - `apps/cockpit`: the app
 - `supabase/`: the baseline migration, `seed.sql`, `config.toml`, and the Edge Functions
 - `docs/cockpit`: these pages
+
+It also holds `scripts/setup.mjs`, the setup command. After the database is up you run it once; it asks for an email address and makes that person the first admin and owner. See [First user](/docs/cockpit/self-host/first-user).
 
 ## Extensions the migrations enable
 

@@ -10,7 +10,7 @@ unlisted: true
 
 # Database and Edge Functions
 
-> **Pre-release.** The local install is verified through the first task on a clean stack: `supabase start`, `bootstrap_owner`, re-run `supabase/seed.sql`, sign in, and `task_create` from the session and over MCP. The hosted Supabase path (`supabase link`, `db push`, `functions deploy`) is not rehearsed; report anything that does not match these steps.
+> **Pre-release.** The local install is verified through the first task on a clean stack: `supabase start`, `node scripts/setup.mjs` (asks for the first admin's email), sign in, and `task_create` from the session and over MCP. The hosted Supabase path (`supabase link`, `db push`, `functions deploy`) is not rehearsed; report anything that does not match these steps.
 
 Apply the database before you deploy the app. The app calls RPCs that the migrations define.
 
@@ -30,28 +30,27 @@ supabase link --project-ref <your-project-ref>
 supabase db push
 ```
 
-The CLI applies `supabase/migrations` in filename order and records them in `supabase_migrations.schema_migrations`. Today that is one file, `00000000000000_baseline.sql`. A second `db push` reports `Local database is up to date` (or the remote equivalent). Do not edit a migration after it has been applied. Do not run dashboard DDL as a substitute.
+The CLI applies `supabase/migrations` in filename order and records them in `supabase_migrations.schema_migrations`. That is the frozen baseline, `00000000000000_baseline.sql`, and then one `<version>_release_<line>.sql` file per release since v0.1.4 (see [Upgrading](/docs/cockpit/self-host/upgrading)). A second `db push` reports `Local database is up to date` (or the remote equivalent). Do not edit a migration after it has been applied. Do not run dashboard DDL as a substitute.
 
 The baseline needs the extensions listed in [Requirements](/docs/cockpit/self-host/requirements). A local `supabase start` provides all of them.
 
 ## Local stack
 
-From the repo root, `supabase start` applies `00000000000000_baseline.sql`, then serves Auth, REST, and Edge Functions. It prints the API URL and the local keys. Put those in `apps/cockpit/.env.local`. A local run does not use `supabase link`, `supabase db push`, or `supabase functions deploy`. `functions deploy` needs a linked hosted project. The hosted link path above is still unrehearsed.
+From the repo root, `supabase start` applies every file in `supabase/migrations` (the baseline, then the release files), then serves Auth, REST, and Edge Functions. It prints the API URL and the local keys. Put those in `apps/cockpit/.env.local`. A local run does not use `supabase link`, `supabase db push`, or `supabase functions deploy`. `functions deploy` needs a linked hosted project. The hosted link path above is still unrehearsed.
 
 `supabase start` on a current CLI prints the keys as **Publishable** and **Secret**. Publishable is the value for `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Secret is the value for `SUPABASE_SERVICE_ROLE_KEY` and for the service-role calls in [First user](/docs/cockpit/self-host/first-user).
 
-If another local Supabase project is already running on the machine, `supabase start` stops with `Bind for 0.0.0.0:54322 failed: port is already allocated`. Either stop that project (`supabase stop --project-id <its id>`) or give this one its own ports in your local copy of `supabase/config.toml` (`port` under `[api]`, `[db]`, `[studio]` and `[inbucket]`, plus `shadow_port` under `[db]`). The shipped file has no `[inbucket]` section, so add one with `enabled = true` and a `port`. Then use those ports wherever these pages say `54321` or `54322`.
+If another local Supabase project is already running on the machine, `supabase start` stops with `Bind for 0.0.0.0:54322 failed: port is already allocated`. Either stop that project (`supabase stop --project-id <its id>`) or give this one its own ports in your local copy of `supabase/config.toml` (`port` under `[api]`, `[db]`, `[studio]`, `[inbucket]` and `[analytics]`, plus `shadow_port` under `[db]`). The shipped file has no `[inbucket]` and no `[analytics]` section, so add each with `enabled = true` and a `port`. The defaults they replace are 54321 (API), 54322 (database), 54323 (Studio), 54324 (mail catcher) and 54327 (analytics); a start that gets past the database port can still stop on 54327.
 
-### Known issue: placeholder owner id
+Then use your ports wherever these pages use a default. Every `curl` example that names `http://127.0.0.1:54321` means the API URL that `supabase start` printed, the `psql` examples use the database port, and the sign-in email is at the mail catcher (Mailpit) URL from the same output. The app's own URL, `http://127.0.0.1:3000`, does not change.
 
-The baseline contains no real user id, but about 40 functions and 12 column defaults still refer to a fixed placeholder owner id instead of `app_settings.owner_user_id`. The self-host seed creates the one default project `task_create` uses, after `bootstrap_owner`. A later **New project** from the UI is a different path:
+### The owner id
 
-- **New project** in Cockpit does not create the project. It creates a pending `project_create` approval, and approving it creates another pending approval instead of the project. The project gate exempts only the placeholder id, not your owner.
-- The baseline migration still ships `ops.agent_actors` empty. The self-host seed registers `projects_creation_gate` so that diverted approval can be written.
+The baseline contains no real user id. About 30 functions and 12 column defaults assign one fixed owner id to records that agents and background jobs create. The setup command creates the first admin with that id, so those records belong to a real person. See [First user](/docs/cockpit/self-host/first-user). Until the setup command has run, no user holds the id and writes that assign it fail on the owner foreign key.
 
-The seed's default project is what the first `task_create` uses. Extra projects from the UI stay on this gate until the placeholder owner id is fixed in the baseline.
+**New project** from the UI goes through the project gate: it creates a pending `project_create` approval, and the project is written when that approval is approved. The gate lets the owner id through, which is now the first admin. Before v0.1.6 the first user had a different id and approving the card produced another pending card instead of the project. The approve step was not walked through the UI again on v0.1.6; report it if the project does not appear. The self-host seed registers the `projects_creation_gate` actor that the gate writes its card as, and creates the `Default` project that the first `task_create` uses.
 
-`db push` does not run `supabase/seed.sql`. `supabase start` and `supabase db reset` do. The seed inserts the three domains and the `projects_creation_gate` actor. It skips the default project until `bootstrap_owner` has created the auth user, then a second run of the same file fills `public.projects` and `app_settings.default_project_id`. Neither path creates a user. See [First user](/docs/cockpit/self-host/first-user).
+`db push` does not run `supabase/seed.sql`. `supabase start` and `supabase db reset` do. The seed inserts the three domains, the `projects_creation_gate` actor and the actors that approval cards are written as. It skips the default project until the first admin exists. The setup command (`node scripts/setup.mjs`) creates that person and then runs the same file again, which fills `public.projects` and `app_settings.default_project_id`. Neither `db push` nor the seed creates a user. See [First user](/docs/cockpit/self-host/first-user).
 
 ## Edge Functions
 

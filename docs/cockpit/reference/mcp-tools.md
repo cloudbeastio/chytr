@@ -18,6 +18,8 @@ Human-only approval types cannot be approved here. See [Permissions and API keys
 
 Parameter lists are the fields callers actually send. Optional fields are included when they change behavior. Servers ignore unknown keys.
 
+> **Self-hosted installs:** some rows below say a tool wakes a runtime or an agent. That needs the dispatch functions, which are not in the release. On a self-hosted install nothing is woken: the agent checks for work and claims it with `task_claim`. See [Queues](/docs/cockpit/features/queues).
+
 ## Search
 
 | Tool | Scope | Purpose | Key parameters |
@@ -35,7 +37,7 @@ Parameter lists are the fields callers actually send. Optional fields are includ
 | `timeline_for_entity` | `activities:read, mentions:read` | Activity timeline for one CRM record. | `entity_type`, `entity_id`, `limit`, `occurred_after`, `occurred_before` |
 | `activity_timeline` | `activities:read` | Owner-wide activity feed with keyset pagination. | `occurred_after`, `occurred_before`, `type`, `work_type`, `source`, `exclude_noise`, `limit`, `cursor` |
 | `activity_create` | `activities:write` | Create or upsert an activity. | `type`, `summary`, `content`, `source`, `source_id`, `occurred_at`, `raw_payload` |
-| `mention_add` | `mentions:write, activities:write` | Link an activity to an entity. | `activity_id`, `entity_type`, `entity_id` |
+| `mention_add` | `mentions:write, activities:write` | Link an activity to an entity. For an account or contact record it also writes the activity's account or contact link (`link_written`). | `activity_id`, `entity_type`, `entity_id` |
 
 ## Contacts and accounts
 

@@ -7,6 +7,9 @@ name: CI
 #   scrub    - no credentials, real e-mail addresses or real project refs in the tree
 #   database - every migration in supabase/migrations applies to an empty supabase/postgres, and the
 #              install is empty, locked down (RLS, EXECUTE grants) and claimable by one owner
+#   upgrade  - the previous release is installed, then only the migration files it did not have are
+#              applied (what `supabase db push` does on an existing install); the result must have the
+#              same schema as a fresh install of this commit
 
 on:
   push:
@@ -101,3 +104,64 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
       - run: node scripts/ci/install-smoke.mjs --dir .
+
+  upgrade:
+    name: Upgrade from the previous release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: supabase/postgres:17.11.0.018
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -h localhost"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+      fresh:
+        image: supabase/postgres:17.11.0.018
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -h localhost"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGFRESHPORT: "5433"
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Find the previous release
+        id: prev
+        run: |
+          git fetch --tags --quiet origin || true
+          PREV=$(git describe --tags --abbrev=0 "HEAD^" 2>/dev/null || true)
+          echo "tag=$PREV" >> "$GITHUB_OUTPUT"
+          if [ -z "$PREV" ]; then echo "No earlier release tag below this commit; nothing to upgrade from." >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Install the Postgres 17 client
+        if: steps.prev.outputs.tag != ''
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: Upgrade from the previous release and compare with a fresh install
+        if: steps.prev.outputs.tag != ''
+        env:
+          PREV_TAG: ${{ steps.prev.outputs.tag }}
+        run: |
+          git worktree add --quiet "$RUNNER_TEMP/previous" "$PREV_TAG"
+          node scripts/ci/upgrade-smoke.mjs --from "$RUNNER_TEMP/previous" --dir .

@@ -17,6 +17,7 @@ import { containsPattern } from "./likeEscape.ts";
 import { authorizationServerBase, mcpUnauthorizedJsonRpc, resourceMetadataBody } from "./resourceMeta.ts";
 import { TASK_COMMENT_TOOLS } from "./taskCommentTools.ts";
 import { CHECKIN_TOOLS } from "./checkinTools.ts"; // T#######
+import { writeMentionActivityLink, type LinkDb } from "./mentionActivityLink.ts"; // T#######
 import { AGENT_BUS_TOOLS } from "./agentBusTools.ts";
 import { MESSAGE_TOOLS } from "./messageTools.ts";
 import { attachPendingMessages, piggybackArgs, shouldPiggyback } from "../_shared/messagePiggyback.ts";
@@ -631,6 +632,9 @@ const BRIEF_LANE = "brief-generate";
  * caller passed one — the RPC rejects unknown top-level keys, and an entity lane
  * must not carry it at all (§6.4).
  */
+/** The meeting lane's card actor (registered in ops.agent_actors). */
+const MEETING_CHECKIN_ACTOR = "actor:meeting-ingest-note";
+
 function buildCheckinPayload(
   toolName: string,
   args: Record<string, unknown>,
@@ -1207,7 +1211,7 @@ const TOOLS: Record<string, ToolDef> = {
         metadata: { type: "object" },
       },
     },
-    async run({ sb, args, authUserId: _authUserId, requestStartedMs: _requestStartedMs, serviceSb: _serviceSb, bearerForEdge: _b }) {
+    async run({ sb, args, authUserId, patOwnerUserId, requestStartedMs: _requestStartedMs, serviceSb: _serviceSb, bearerForEdge: _b }) {
       const type = String(args.type ?? "note");
       const source = args.source != null && String(args.source).trim()
         ? String(args.source).trim()
@@ -1251,7 +1255,15 @@ const TOOLS: Record<string, ToolDef> = {
         }
       }
 
-      const { data, error } = await sb.from("activities").insert(row).select("id").single();
+      // T#######: a key call has no auth.uid(), so the owner trigger left the row
+      // ownerless. A new activity belongs to the person the key (or session) acts for.
+      // Insert only: an update above never moves an existing row's owner.
+      const ownerUserId = patOwnerUserId ?? authUserId ?? null;
+      const { data, error } = await sb
+        .from("activities")
+        .insert(ownerUserId ? { ...row, owner_user_id: ownerUserId } : row)
+        .select("id")
+        .single();
       if (error) throw error;
       return data;
     },
@@ -1260,6 +1272,9 @@ const TOOLS: Record<string, ToolDef> = {
     scopes: ["mentions:write", "activities:write"],
     description:
       "Link an activity to an entity (mention). The WRITE targets exactly the entity you pass. " +
+      "When entity_type is account or contact and the id is a CRM record, the activity's " +
+      "account/contact link is written too (link_written in the response), so the activity " +
+      "shows under that record. " +
       "For a contact identity that is a sub of another contact, the response also carries " +
       "canonical_contact_id — the master — so the caller can cite the person in its run log.",
     inputSchema: {
@@ -1271,14 +1286,30 @@ const TOOLS: Record<string, ToolDef> = {
       },
       required: ["activity_id", "entity_type", "entity_id"],
     },
-    async run({ sb, args, authUserId: _authUserId, requestStartedMs: _requestStartedMs, serviceSb: _serviceSb, bearerForEdge: _b }) {
+    async run({ sb, args, authUserId, patOwnerUserId, requestStartedMs: _requestStartedMs, serviceSb: _serviceSb, bearerForEdge: _b }) {
       const entityId = String(args.entity_id);
+      const activityId = String(args.activity_id);
+      const entityType = String(args.entity_type);
+      const callerUserId = patOwnerUserId ?? authUserId ?? null;
       const { data, error } = await sb.from("mentions").insert({
-        activity_id: String(args.activity_id),
-        entity_type: String(args.entity_type),
+        activity_id: activityId,
+        entity_type: entityType,
         entity_id: entityId,
+        ...(callerUserId ? { owner_user_id: callerUserId } : {}),
       }).select("id").single();
       if (error) throw error;
+
+      // T#######: the piecemeal path (activity_create + mention_add) saved the
+      // mention but not the activity_<kind>_links row the app reads, so the
+      // activity showed "No CRM links". Write the account/contact link here.
+      // Best effort: the mention above already succeeded and is never undone.
+      const link = await writeMentionActivityLink(sb as unknown as LinkDb, {
+        activityId,
+        entityType,
+        entityId,
+        mentionId: String((data as { id: string }).id),
+        callerUserId,
+      });
 
       // Phase 3 of the contact canonical rollup, §3.4 / C16. The WRITER IS
       // UNCHANGED — the row above still carries the sub's id, because
@@ -1326,7 +1357,7 @@ const TOOLS: Record<string, ToolDef> = {
         console.error("[mention_add] canonical annotation", e instanceof Error ? e.message : String(e));
       }
 
-      return { ...(data as Record<string, unknown>), canonical_contact_id: canonicalContactId };
+      return { ...(data as Record<string, unknown>), canonical_contact_id: canonicalContactId, ...link };
     },
   },
   contact_intake: {
@@ -4226,7 +4257,7 @@ const TOOLS: Record<string, ToolDef> = {
           type: "string",
           description: "Client-minted uuid for this check-in run (the revertable unit — graph_checkin_revert's p_run_id). Single-use; the RPC rejects a reused run_id. Minted server-side via crypto.randomUUID() when omitted.",
         },
-        actor: { type: "string", description: "Who/what is performing this check-in; defaults to the token identity." },
+        actor: { type: "string", description: "Who/what is performing this check-in; defaults to the meeting lane actor (actor:meeting-ingest-note), which follow-up cards are written as." },
         work_item_id: {
           type: "string",
           description: "Optional ops.work_items id to link this check-in's activity to (guarded update — never clobbers a work item already bound to a different source_ref).",
@@ -4341,7 +4372,13 @@ const TOOLS: Record<string, ToolDef> = {
       if (args.activity == null || typeof args.activity !== "object" || Array.isArray(args.activity)) {
         throw new Error("meeting_graph_checkin: activity (object) is required");
       }
-      const payload = buildCheckinPayload("meeting_graph_checkin", args, patOwnerUserId, authUserId);
+      // T#######: with no `actor` the payload fell back to the caller's user id, which is
+      // never a registered card actor, so every follow-up card was skipped
+      // ("is not a registered actor"). The meeting lane has one actor; default to it.
+      const meetingArgs = args.actor != null && String(args.actor).trim().length
+        ? args
+        : { ...args, actor: MEETING_CHECKIN_ACTOR };
+      const payload = buildCheckinPayload("meeting_graph_checkin", meetingArgs, patOwnerUserId, authUserId);
       // T#######: the extraction-task path (title + desk + links + run log, one transaction).
       if (args.task != null || args.run_log != null || args.nothing_recorded != null) {
         if (args.task == null || typeof args.task !== "object" || Array.isArray(args.task)) {

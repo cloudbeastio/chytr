@@ -2,7 +2,7 @@
 // Fresh-install smoke for this repository's database migrations, on the supabase/postgres image.
 // Applies every file in supabase/migrations in filename order, each in ONE strict transaction as the
 // `postgres` role (what `supabase db push` does), then checks the install is empty, locked down and
-// claimable by exactly one owner. Needs no secrets and no hosted service: CI starts the image as a
+// claimable only by the first admin the setup command creates. Needs no secrets and no hosted service: CI starts the image as a
 // service container. Exit 1 on any failed check.
 //
 // Env: PGHOST, PGPORT (5432), PGPASSWORD (postgres). PGADMINUSER (supabase_admin) runs the checks;
@@ -46,7 +46,11 @@ try {
   if (q("select to_regnamespace('cron') is not null").out === "t") check("no scheduled cron jobs ship", q("select count(*) from cron.job").out === "0", q("select string_agg(jobname, ',') from cron.job").out);
   const empty = cfg.emptyTables.map((t) => [t, q(`select count(*) from ${t}`).out]);
   check("no seed rows in data tables", empty.every(([, n]) => n === "0"), JSON.stringify(empty));
-  check("owner is unset before bootstrap", q("select value from public.app_settings where key='owner_user_id'").out === cfg.unsetOwner);
+  // The first admin holds the install owner id (scripts/setup.mjs creates the user with it). The
+  // baseline assigns that id as owner in column defaults and functions, so it must become a real person.
+  const OWNER = cfg.installOwner;
+  check("owner setting is the install owner id before setup", q("select value from public.app_settings where key='owner_user_id'").out === OWNER);
+  check("no user holds the install owner id before setup", q(`select count(*) from auth.users where id='${OWNER}'`).out === "0");
 
   const anon = q(`select coalesce(string_agg(distinct p.proname, ',' order by p.proname), '') from pg_proc p where p.pronamespace::regnamespace::text in (${schemaList}) and ${notExt} and has_function_privilege('anon', p.oid, 'EXECUTE')`).out;
   check(`anon can EXECUTE only the allowlist (${cfg.anonExecuteAllowlist.length} functions)`, anon === [...cfg.anonExecuteAllowlist].sort().join(","), anon);
@@ -55,18 +59,25 @@ try {
   const noRls = q(`select coalesce(string_agg(n.nspname||'.'||c.relname, ','), '') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname in (${schemaList}) and not c.relrowsecurity`).out.split(",").filter(Boolean).filter((t) => !cfg.rlsExceptions.includes(t));
   check("row level security is on for every table in the product schemas", noRls.length === 0, noRls.join(","));
 
-  const uid = "00000000-0000-4000-8000-0000000000c1"; // placeholder shape: the scrub check holds the tree to it
-  check("create a test auth user", q(`insert into auth.users(id, email, aud, role) values ('${uid}', 'ci-owner@example.com', 'authenticated', 'authenticated')`).ok);
+  // A user made by hand has a random id and cannot claim the install.
+  const hand = "00000000-0000-4000-8000-0000000000c1"; // placeholder shape: the scrub check holds the tree to it
+  check("create a hand-made auth user", q(`insert into auth.users(id, email, aud, role) values ('${hand}', 'ci-hand@example.com', 'authenticated', 'authenticated')`).ok);
+  const h1 = qAs("service_role", "select public.bootstrap_owner('ci-hand@example.com')");
+  check("bootstrap_owner refuses a hand-made user and names the setup command", !h1.ok && /scripts\/setup\.mjs/.test(h1.err), h1.err || h1.out);
+  // What scripts/setup.mjs does through the Auth admin API.
+  check("create the first admin with the install owner id", q(`insert into auth.users(id, email, aud, role) values ('${OWNER}', 'ci-owner@example.com', 'authenticated', 'authenticated')`).ok);
   for (const role of ["anon", "authenticated"]) {
     const d = qAs(role, "select public.bootstrap_owner('ci-owner@example.com')");
     check(`bootstrap_owner is refused to ${role}`, !d.ok && /permission denied/.test(d.err), d.err || d.out);
   }
   const b1 = qAs("service_role", "select public.bootstrap_owner('ci-owner@example.com')");
   check("bootstrap_owner claims the install as service_role", b1.ok, b1.err);
-  check("owner_user_id is the new user", q("select value from public.app_settings where key='owner_user_id'").out === uid);
-  check("exactly one owner membership", q("select count(*) from public.workspace_members where role='owner'").out === "1");
+  check("owner_user_id is the first admin", q("select value from public.app_settings where key='owner_user_id'").out === OWNER);
+  check("exactly one owner membership, the first admin's", q("select count(*) || ':' || min(user_id::text) from public.workspace_members where role='owner'").out === `1:${OWNER}`);
   const b2 = qAs("service_role", "select public.bootstrap_owner('ci-owner@example.com')");
   check("a second bootstrap_owner is refused", !b2.ok && /owner already set/.test(b2.err), b2.err);
+  const b3 = qAs("service_role", "select public.bootstrap_owner('ci-hand@example.com')");
+  check("another user cannot claim afterwards", !b3.ok && /owner already set/.test(b3.err), b3.err);
 } catch (e) {
   check("smoke harness", false, e.message);
 }

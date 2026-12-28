@@ -25,6 +25,8 @@ type Props = {
   onOpenActivity: (activityId: string) => void;
   onOpenSession: (url: string) => void;
   onOpenFile: (fileId: string) => void;
+  /** T#######: open a record by table + id (the task's source entry). */
+  onOpenRecord?: (table: string, id: string) => void;
 };
 
 const UP_NEXT_ICON: Record<UpNextRow["gate"], IconName> = {
@@ -48,6 +50,7 @@ export function ActivityTab({
   onOpenActivity,
   onOpenSession,
   onOpenFile,
+  onOpenRecord,
 }: Props) {
   const [filter, setFilter] = useState<TimelineFilter>("all");
   const [open, setOpen] = useState<Set<string>>(() => new Set());
@@ -137,7 +140,7 @@ export function ActivityTab({
         {days.map((day, di) => (
           <div key={day.key}>
             <div className="tda-day">
-              <span>{day.label} · PT</span>
+              <span>{day.day === "unknown" ? day.label : `${day.label} · PT`}</span>
               <span className="tda-rule" />
               {di === 0 ? filterSelect : null}
             </div>
@@ -145,7 +148,13 @@ export function ActivityTab({
               const expanded = open.has(e.id);
               const last = j === day.entries.length - 1;
               return (
-                <div className={`tda-event${last ? " is-last" : ""}`} key={e.id} data-category={e.category}>
+                <div
+                  className={`tda-event${last ? " is-last" : ""}`}
+                  key={e.id}
+                  data-category={e.category}
+                  data-source={e.isSource ? "true" : undefined}
+                  data-testid={e.isSource ? "tda-source" : undefined}
+                >
                   <span className={`tda-node${e.id === firstId ? " is-active" : ""}`}>
                     <Icon name={e.icon as IconName} />
                   </span>
@@ -213,6 +222,18 @@ export function ActivityTab({
                           <a className="tda-link" href={e.prUrl} target="_blank" rel="noreferrer">
                             View PR <Icon name="arrow" size={13} />
                           </a>
+                        </>
+                      ) : null}
+                      {e.openRecord && onOpenRecord ? (
+                        <>
+                          {" · "}
+                          <button
+                            type="button"
+                            className="tda-link"
+                            onClick={() => onOpenRecord(e.openRecord!.table, e.openRecord!.id)}
+                          >
+                            {e.openRecord.label} <Icon name="arrow" size={13} />
+                          </button>
                         </>
                       ) : null}
                       {e.approvalId ? (

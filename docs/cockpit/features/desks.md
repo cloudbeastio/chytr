@@ -80,7 +80,7 @@ Call `task_create` with the desk you want the work on. Set `human_approval_to_cl
 }
 ```
 
-Expected result: a backlog task on that project. It does not wake a runtime until it moves to `todo`. Because the flag is true, closing it later opens a card instead of finishing on its own.
+Expected result: a backlog task on that project. A runtime cannot claim it until it moves to `todo`. Because the flag is true, closing it later opens a card instead of finishing on its own.
 
 ```json
 {

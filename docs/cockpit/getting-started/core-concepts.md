@@ -24,7 +24,7 @@ An approval is one pending decision. It has a status (`pending`, `approved`, `re
 
 ## Tasks
 
-A task is a unit of work on a board: `backlog`, `todo`, `doing`, `review`, `stuck`, `done`, `cancelled`. Tasks belong to a project (a desk) and can be assigned to a person or an agent runtime. Moving a task to `todo` is what wakes a runtime.
+A task is a unit of work on a board: `backlog`, `todo`, `doing`, `review`, `stuck`, `done`, `cancelled`. Tasks belong to a project (a desk) and can be assigned to a person or an agent runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, moving a task to `todo` does not wake the agent, because the dispatch functions are not in the release. The agent checks for work and claims it over MCP with `task_claim`. See [Queues](/docs/cockpit/features/queues).
 
 `human_approval_to_close` is the close gate. On means a person must accept a close card. Off, the default, means the assignee can close the task. Set the flag when you create the task. Wording in the description does not change the gate.
 

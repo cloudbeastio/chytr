@@ -32,6 +32,9 @@ const PATHS = {
   approval: "M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11",
   shield: "M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5Z",
   activity: "M3 12h4l3-8 4 16 3-8h4",
+  // T#######: a meeting — two people at a table.
+  meeting:
+    "M8 9a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Zm8 0a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5ZM3 16a5 5 0 0 1 9-3 5 5 0 0 1 9 3M2 19h20",
   promote: "M12 19V5m-6 6 6-6 6 6",
   decision: "M12 3v18M5 8h14M7 8l-3 7h6ZM17 8l-3 7h6Z",
 } as const;

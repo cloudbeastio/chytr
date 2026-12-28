@@ -12,7 +12,9 @@ unlisted: false
 
 ## What it does
 
-Routines wake an agent on a schedule, so recurring work has a clock and a runtime without turning into a workflow template.
+Routines bind recurring work to a schedule and a runtime without turning it into a workflow template.
+
+> **Self-hosted installs:** routines do not fire on a schedule and do not wake an agent. The scheduler and dispatch functions are not in the release. The routine rows and this screen exist, but nothing ticks them until you supply your own scheduler. See [Queues](/docs/cockpit/features/queues).
 
 Open **Routines** (`/settings/routines`). A routine is a cron or instant job bound to a desk and a runtime. Enable it before it can mint work. A disabled routine does not. `/settings/jobs` redirects here.
 
@@ -48,7 +50,7 @@ Row access is RLS by creator. Admins see all rows. Members see their own.
 
 ## Agent example
 
-Do not look for a routine tool. Call `task_claim` for the runtime the routine dispatches.
+Do not look for a routine tool. Call `task_claim` for the runtime the routine is bound to.
 
 ```json
 {

@@ -1,10 +1,17 @@
 {
-  "release": "v0.1.5",
+  "release": "v0.1.6",
   "baseline": "schema-only dump of the final schema, plus reference-data inserts",
-  "baselineSha256": "8ecfbd92d61a506ead9491827eacd9b323d64871b73e62f0e79902aac03d8e0e",
-  "baselineMigrations": 637,
-  "incrementalFile": null,
-  "migrations": 637,
+  "baselineSha256": "c2addba3b26f7c671a01031a3e2855e964357758d49f357814f3bc088d636d31",
+  "baselineMigrations": 634,
+  "incrementalFile": "<version>_release_v0_1_6.sql",
+  "incrementals": [
+    {
+      "line": "v0.1.6",
+      "sha256": "b8cd51237dc492a881e483bf280ce87776af86117598424963719e2ef7f1809f",
+      "migrations": 5
+    }
+  ],
+  "migrations": 639,
   "dropped": {
     "drop-data:public.security_principals": 1,
     "drop-data:public.profiles": 1,
@@ -85,8 +92,8 @@
     "drop-data:public.inbound_email_rules": 1
   },
   "cron": 91,
-  "statements": 9718,
-  "kept": 9395,
+  "statements": 9700,
+  "kept": 9377,
   "mixedDoBlocks": 9,
-  "files": 1008
+  "files": 1016
 }

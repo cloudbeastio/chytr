@@ -79,7 +79,7 @@ test("smoke config matches the migrations and names only generic objects", () =>
   for (const f of files) assert.match(f, /^\d{14}_[a-z0-9_]+\.sql$/);
   assert.ok(cfg.functionSchemas.includes("public"));
   assert.ok(cfg.anonExecuteAllowlist.length > 0);
-  assert.match(cfg.unsetOwner, /^00000000-0000-/);
+  assert.match(cfg.installOwner, /^00000000-0000-/);
   for (const t of cfg.emptyTables) assert.match(t, /^[a-z_]+\.[a-z_]+$/);
 });
 

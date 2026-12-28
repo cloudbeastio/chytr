@@ -27,7 +27,7 @@ The screen only reads one session route. Clock-in, heartbeat, log, block, and cl
 | `work_heartbeat` | `work:write` | Extend the lease |
 | `work_log` | `work:write` | Append a log line and bump the heartbeat |
 | `work_block` | `work:write` | Mark blocked. `gap_type` is `policy`, `data`, or `tool` |
-| `work_item_checkin` | `work:write` | Finish a task, QA, review or escalation work item with an outcome and evidence. Cockpit sets the task status and wakes the next runtime. Outcomes: skill `work-item-checkin` |
+| `work_item_checkin` | `work:write` | Finish a task, QA, review or escalation work item with an outcome and evidence. Cockpit sets the task status. On a self-hosted install the next runtime is not woken; it claims the work over MCP. Outcomes: skill `work-item-checkin` |
 | `work_clock_out` | `work:write` | Release a work item that has no task. Status `done`, `failed`, or `skipped` |
 | `work_status` | `work:read` | Read by exactly one selector |
 

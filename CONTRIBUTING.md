@@ -24,8 +24,8 @@ own (a free project or a local stack):
 2. [Database and Edge Functions](docs/cockpit/self-host/database.md): link your own project,
    apply `supabase/migrations/`, deploy `supabase/functions/`.
 3. [App and environment](docs/cockpit/self-host/app.md): configure `apps/cockpit` and run it.
-4. [First user](docs/cockpit/self-host/first-user.md): create your auth user and claim the
-   install with `select public.bootstrap_owner('you@example.com');`.
+4. [First user](docs/cockpit/self-host/first-user.md): run `node scripts/setup.mjs`. It asks for
+   an email address and makes that person the first admin and owner.
 
 Then, for day-to-day work on the app:
 
