@@ -420,3 +420,104 @@ export async function loadNewsletterSetup(
   const org = await loadNewsletterOrg(sb, (data.workspace_id as string | null | undefined) ?? null);
   return { cfg: { apiKey, from, replyTo: replyTo || null }, campaignId, segmentId, testRecipient: testRecipient || null, org, welcome: welcomeCopyFromCampaign(data.metadata) };
 }
+
+// ---- Issue body rendering (T#######, 2026-12-28) ---------------------------------------
+// metadata.newsletter.body_format: 'markdown' (default, unchanged) | 'html'.
+// HTML fragment → wrapped in broadcastHtml (org footer + unsubscribe link).
+// Full HTML document → sent as-is, but only if it carries the Resend unsubscribe token.
+// metadata.newsletter.text_body (optional) → the plain-text part.
+
+export const RESEND_UNSUBSCRIBE_TOKEN = "{{{RESEND_UNSUBSCRIBE_URL}}}";
+
+export class NewsletterBodyError extends Error {
+  fatal = true;
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+export function isFullHtmlDocument(body: string): boolean {
+  return /<!doctype\s+html|<html[\s>]/i.test(body);
+}
+
+const ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#39": "'",
+  mdash: "—", ndash: "–", hellip: "…", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", middot: "·", copy: "©",
+};
+
+function decodeEntities(s: string): string {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z0-9]+);/gi, (m, e: string) => {
+    const k = e.toLowerCase();
+    if (k.startsWith("#x")) return String.fromCodePoint(parseInt(k.slice(2), 16));
+    if (k.startsWith("#") && k !== "#39") return String.fromCodePoint(parseInt(k.slice(1), 10));
+    return ENTITIES[k] ?? m;
+  });
+}
+
+/** Plain text from an HTML issue body: drops head/style/script/comments, keeps links, list markers and line breaks. */
+export function htmlToText(html: string): string {
+  let s = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(head|style|script|title)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<img\b[^>]*\balt\s*=\s*"([^"]*)"[^>]*>/gi, (_m, alt: string) => (alt.trim() ? `[${alt.trim()}]` : ""))
+    .replace(/<a\b[^>]*\bhref\s*=\s*"([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, inner: string) => {
+      const label = inner.replace(/<[^>]+>/g, "").trim();
+      if (!href || href.startsWith("#") || href === RESEND_UNSUBSCRIBE_TOKEN) return label;
+      return label && decodeEntities(label) !== decodeEntities(href) ? `${label} (${href})` : href;
+    })
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<li\b[^>]*>/gi, "\n- ")
+    .replace(/<\/(td|th)>/gi, "\t")
+    .replace(/<\/(p|div|h[1-6]|tr|table|ul|ol|blockquote|section|header|footer)>/gi, "\n")
+    .replace(/<(p|div|h[1-6]|tr|table|ul|ol|blockquote|section|header|footer)\b[^>]*>/gi, "\n")
+    .replace(/<hr\b[^>]*>/gi, "\n---\n")
+    .replace(/<[^>]+>/g, "");
+  s = decodeEntities(s)
+    .split("\n")
+    .map((l) => l.replace(/[ \t\u00a0]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return s;
+}
+
+export type RenderedIssue = { html: string; text: string; format: "markdown" | "html" };
+
+/**
+ * Build the broadcast html + text parts for one newsletter issue.
+ * Throws NewsletterBodyError (fatal) for an unknown body_format or a full HTML document
+ * without the unsubscribe token — never sends a commercial email without one.
+ */
+export function renderNewsletterBody(
+  body: string,
+  newsletterMeta: Record<string, unknown> | null | undefined,
+  org: NewsletterOrg,
+): RenderedIssue {
+  const meta = newsletterMeta ?? {};
+  const rawFormat = meta.body_format;
+  const format = rawFormat === undefined || rawFormat === null || rawFormat === "" ? "markdown" : rawFormat;
+  if (format !== "markdown" && format !== "html") {
+    throw new NewsletterBodyError(`unsupported_body_format: ${String(format)} (use 'markdown' or 'html')`);
+  }
+  const textBody = typeof meta.text_body === "string" && meta.text_body.trim() ? meta.text_body.trim() : null;
+  const textFrom = (t: string) => (t.includes(RESEND_UNSUBSCRIBE_TOKEN) ? t : broadcastText(t, org));
+
+  if (format === "markdown") {
+    return {
+      format,
+      html: broadcastHtml(markdownToHtml(body), org),
+      text: textBody ? textFrom(textBody) : broadcastText(body, org),
+    };
+  }
+
+  if (isFullHtmlDocument(body)) {
+    if (!body.includes(RESEND_UNSUBSCRIBE_TOKEN)) {
+      throw new NewsletterBodyError(
+        `html_document_missing_unsubscribe: a full HTML document must contain ${RESEND_UNSUBSCRIBE_TOKEN}; nothing was sent.`,
+      );
+    }
+    return { format, html: body, text: textFrom(textBody ?? htmlToText(body)) };
+  }
+
+  return { format, html: broadcastHtml(body, org), text: textFrom(textBody ?? htmlToText(body)) };
+}

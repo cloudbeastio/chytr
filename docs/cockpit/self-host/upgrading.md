@@ -20,7 +20,7 @@ Run `node scripts/upgrade.mjs` from the repository root after you check out the 
 
 ```bash
 git fetch --tags
-git checkout v0.1.6
+git checkout v0.1.7
 node scripts/upgrade.mjs --dry-run
 node scripts/upgrade.mjs
 ```
@@ -92,7 +92,7 @@ Step 3 means a release tag:
 
 ```bash
 git fetch --tags
-git checkout v0.1.6
+git checkout v0.1.7
 ```
 
 ## How schema changes reach your database

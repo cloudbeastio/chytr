@@ -6,8 +6,9 @@
 //
 // Per item: resolve campaign (item.campaign_id, else the Cockpit default) → its Resend
 // segment → send a test copy to resend.test_recipient → create the Resend Broadcast
-// (title = subject, content_body = markdown body; footer address + unsubscribe link added
-// here) → send it → mark published (external_post_id = broadcast id).
+// (title = subject, content_body = markdown body, or HTML when metadata.newsletter.body_format
+// = 'html' (T#######); footer address + unsubscribe link added here unless the body is a full
+// HTML document that carries its own) → send it → mark published (external_post_id = broadcast id).
 // Idempotent: the broadcast id is stored in metadata.newsletter.broadcast_id before send,
 // so a retry re-sends the same broadcast instead of creating a second one.
 //
@@ -17,10 +18,9 @@ import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 import { requireCronOrService } from "../_shared/cronAuth.ts";
 import { getIntegrationSecret } from "../_shared/integrationSecret.ts";
 import {
-  broadcastHtml,
-  broadcastText,
   loadNewsletterSetup,
-  markdownToHtml,
+  renderNewsletterBody,
+  RESEND_UNSUBSCRIBE_TOKEN,
   ResendError,
   resendFetch,
   sendEmail,
@@ -100,16 +100,18 @@ async function publish(sb: SupabaseClient, item: Item): Promise<string> {
   const setup = await loadNewsletterSetup(sb, getIntegrationSecret, item.campaign_id);
   if (!setup.segmentId) throw Object.assign(new Error("campaign_has_no_resend_segment_id"), { fatal: true });
 
-  const html = broadcastHtml(markdownToHtml(item.content_body), setup.org);
-  const text = broadcastText(item.content_body, setup.org);
+  // T#######: metadata.newsletter.body_format 'markdown' (default, unchanged) | 'html';
+  // optional metadata.newsletter.text_body for the plain-text part. A full HTML document
+  // without the unsubscribe token throws a fatal NewsletterBodyError before anything is sent.
   const state = nl(item.metadata);
+  const { html, text } = renderNewsletterBody(item.content_body, state, setup.org);
 
   if (setup.testRecipient && !state.test_sent_at) {
     await sendEmail(setup.cfg, {
       to: [setup.testRecipient],
       subject: `[TEST] ${item.title}`,
-      html: html.replace("{{{RESEND_UNSUBSCRIBE_URL}}}", "#"),
-      text: text.replace("{{{RESEND_UNSUBSCRIBE_URL}}}", "(unsubscribe link)"),
+      html: html.replaceAll(RESEND_UNSUBSCRIBE_TOKEN, "#"),
+      text: text.replaceAll(RESEND_UNSUBSCRIBE_TOKEN, "(unsubscribe link)"),
     });
     await saveMeta(sb, item, { test_sent_at: new Date().toISOString() });
   }
