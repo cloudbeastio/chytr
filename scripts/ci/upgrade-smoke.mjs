@@ -83,9 +83,13 @@ try {
   check("after the upgrade PUBLIC can EXECUTE no function in the product schemas", pub === "0", `count=${pub}`);
   const noRls = q(upPort, `select coalesce(string_agg(n.nspname||'.'||c.relname, ','), '') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname in (${schemaList}) and not c.relrowsecurity`).out.split(",").filter(Boolean).filter((t) => !cfg.rlsExceptions.includes(t));
   check("after the upgrade row level security is on for every table in the product schemas", noRls.length === 0, noRls.join(","));
+  // The escalate_* helpers run as their owner and are called by scheduled jobs only: a signed-in user must not reach them.
+  const esc = (port) => q(port, `select coalesce(string_agg(p.proname, ',' order by p.proname), '') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'escalate\\_%' escape '\\' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'EXECUTE')`).out;
+  check("after the upgrade a signed-in user can EXECUTE no escalate_* SECURITY DEFINER function", esc(upPort) === "", esc(upPort));
 
   if (freshPort) {
     for (const f of newFiles) apply(freshPort, newDir, f, "fresh install");
+    check("on a fresh install a signed-in user can EXECUTE no escalate_* SECURITY DEFINER function", esc(freshPort) === "", esc(freshPort));
     const up = new Set(lines(upPort, SHAPE)), fresh = new Set(lines(freshPort, SHAPE));
     const onlyUp = [...up].filter((l) => !fresh.has(l)), onlyFresh = [...fresh].filter((l) => !up.has(l));
     const show = (a) => a.slice(0, 8).map((l) => l.slice(0, 160)).join("\n  ");

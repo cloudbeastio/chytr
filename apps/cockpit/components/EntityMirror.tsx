@@ -15,6 +15,7 @@ import { RelFilterBanner, useRelFilter } from "@/components/RelFilter";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { NameButton } from "@/components/ui/NameButton";
 import { RowActions, type RowActionItem } from "@/components/ui/RowActions";
+import { AddToCampaignModal } from "@/components/CampaignMemberAdd";
 import { apiGet, apiSend } from "@/lib/api/client";
 import { normalizeEntityTable, type EntityTable } from "@/lib/cbmainOps";
 import type { Domain } from "@/lib/domain";
@@ -494,6 +495,10 @@ export function EntityMirror({
   const [error, setError] = useState<string | null>(null);
   const [create, setCreate] = useState<CreateTarget | null>(null);
   const [createEntityTable, setCreateEntityTable] = useState<EntityTable | null>(null);
+  // T####### — Contacts row "Add to campaign".
+  const [addToCampaign, setAddToCampaign] = useState<
+    { id: string; name: string } | null
+  >(null);
   const [workByKey, setWorkByKey] = useState<Record<string, RelatedWork>>({});
   // Off by default: the surface shows live work. Turning it on is how a
   // soft-deleted project is reached at all — its Undo lives in the drawer, and
@@ -851,19 +856,30 @@ export function EntityMirror({
                   workByKey[
                     relatedWorkKey(singularLinkType(relatedType), item.id)
                   ];
-                const more: RowActionItem[] = activeSec.hideQuickCreate
-                  ? []
-                  : [
-                      {
-                        label: "New task",
-                        onClick: () => openCreate("task", item, relatedType),
-                      },
-                      {
-                        label: "New comment",
-                        onClick: () =>
-                          openCreate("comment", item, relatedType),
-                      },
-                    ];
+                const more: RowActionItem[] = [
+                  ...(kind === "contacts" && relatedType === "contact"
+                    ? [
+                        {
+                          label: "Add to campaign",
+                          onClick: () =>
+                            setAddToCampaign({ id: item.id, name: label }),
+                        },
+                      ]
+                    : []),
+                  ...(activeSec.hideQuickCreate
+                    ? []
+                    : [
+                        {
+                          label: "New task",
+                          onClick: () => openCreate("task", item, relatedType),
+                        },
+                        {
+                          label: "New comment",
+                          onClick: () =>
+                            openCreate("comment", item, relatedType),
+                        },
+                      ]),
+                ];
                 const open = () => {
                   if (canOpen) openRow(relatedType, item.id);
                 };
@@ -946,6 +962,15 @@ export function EntityMirror({
           void load();
         }}
       />
+
+      {addToCampaign ? (
+        <AddToCampaignModal
+          contactId={addToCampaign.id}
+          contactName={addToCampaign.name}
+          open
+          onClose={() => setAddToCampaign(null)}
+        />
+      ) : null}
 
       {createEntityTable ? (
         <EntityCreateModal

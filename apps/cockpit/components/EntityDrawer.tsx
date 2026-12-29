@@ -11,6 +11,10 @@ import {
   useState,
 } from "react";
 import { CampaignProductsPanel } from "@/components/CampaignProductsPanel";
+import {
+  CampaignAddContactsSection,
+  ContactAddToCampaignButton,
+} from "@/components/CampaignMemberAdd";
 import { CasesPanel } from "@/components/CasesPanel";
 import { ContactIdentitiesPanel } from "@/components/ContactIdentitiesPanel";
 import { DealLineItemsPanel } from "@/components/DealLineItemsPanel";
@@ -1108,6 +1112,26 @@ function EntityDrawer({
                     <ContactIdentitiesPanel
                       canonical={data.canonical}
                       currentId={data.record_id}
+                    />
+                  ) : null}
+
+                  {/* T####### — manual add of existing contacts to campaigns,
+                      both directions. Refreshes the drawer once on close so
+                      the member / campaign related lists show the new rows. */}
+                  {recordTable === "contacts" ? (
+                    <ContactAddToCampaignButton
+                      key={`cm-add-${data.record_id}`}
+                      contactId={data.record_id}
+                      contactName={data.name}
+                      onAdded={() => reload()}
+                    />
+                  ) : null}
+                  {recordTable === "campaigns" ? (
+                    <CampaignAddContactsSection
+                      key={`cm-add-${data.record_id}`}
+                      campaignId={data.record_id}
+                      campaignName={data.name}
+                      onAdded={() => reload()}
                     />
                   ) : null}
 
