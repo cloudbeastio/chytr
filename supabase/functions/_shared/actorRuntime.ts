@@ -128,7 +128,7 @@ export function withActorRuntimeArg(inputSchema: Record<string, unknown>): Recor
 
 export const ACTOR_MISSING_WARNING =
   "actor_runtime_id not declared: this write is attributed only to the token owner. " +
-  "Pass actor_runtime_id = your ops.agent_runtimes id on every write (T#######).";
+  "Pass actor_runtime_id = your ops.agent_runtimes id on every write.";
 
 /**
  * Item 4 (optional warn): a write on a PAT with no declared runtime gets a soft warning on a

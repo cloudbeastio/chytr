@@ -69,6 +69,13 @@
           "order": 5,
           "status": "published",
           "unlisted": true
+        },
+        {
+          "slug": "changelog",
+          "title": "Changelog",
+          "order": 6,
+          "status": "published",
+          "unlisted": true
         }
       ]
     },

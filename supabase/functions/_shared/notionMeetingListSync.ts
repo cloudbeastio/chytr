@@ -29,10 +29,9 @@ import { fetchBlockChildren, queryDatabase, type NotionPage } from "./notionApi.
 import {
   classifyMeetingReadiness,
   type MeetingCandidate,
-  MEETING_NOTES_DB_ID_DEFAULT,
   SUMMARY_PROP,
 } from "./notionMeetingReadiness.ts";
-import { getIntegrationSecret } from "./integrationSecret.ts";
+import { checkMeetingDatabase, meetingDatabaseId, meetingSyncToken, MeetingSyncConfigError } from "./notionMeetingDatabase.ts";
 import { meetingContentHash } from "./notionMeetingContentHash.ts";
 import {
   blockText,
@@ -84,6 +83,7 @@ export type ListSyncReport = {
   saved: number;
   tombstoned: number;                // saved as a duplicate-twin tombstone
   refreshed: number;
+  save_errors: number;               // T#######: notes this run tried to save or refresh and could not
   deferred_by_cap: number;
   deferred_by_budget: number;
   block_title_found: number;
@@ -94,12 +94,6 @@ export type ListSyncReport = {
   partial: boolean;
   errors: string[];
 };
-
-async function meetingToken(sb: SupabaseClient): Promise<string> {
-  const t = await getIntegrationSecret(sb, "notion", "token");
-  if (!t) throw new Error("NOTION_INTEGRATION_TOKEN not set");
-  return t;
-}
 
 async function knownPages(sb: SupabaseClient, ids: string[]): Promise<Map<string, KnownPage>> {
   const out = new Map<string, KnownPage>();
@@ -160,14 +154,13 @@ export async function runMeetingListCompare(
   const resolveBlockIds = opts.resolveBlockIds !== false;
   const maxBlockLookups = Math.max(0, Number(opts.maxBlockLookups ?? 300));
   const version = opts.blockVersion ?? DEFAULT_BLOCK_VERSION;
-  const dbId = opts.dbId ?? Deno.env.get("NOTION_MEETING_NOTES_DB_ID") ?? MEETING_NOTES_DB_ID_DEFAULT;
 
   const report: ListSyncReport = {
     ok: true, mode: dryRun ? "dry_run" : "live", strategy: "list_compare",
     scanned: 0, ready: 0, unready: { no_summary: 0, settling: 0, no_last_edited: 0 },
     missing_ready: 0, newest_missing_created_time: null, would_save: [], would_refresh: 0,
     already_present: 0, known_via_block: 0, voided: 0, block_lookups: 0, block_lookup_errors: 0,
-    block_aliases_stamped: 0, deferred_by_block_lookup: 0, tombstones: 0, saved: 0, tombstoned: 0, refreshed: 0,
+    block_aliases_stamped: 0, deferred_by_block_lookup: 0, tombstones: 0, saved: 0, tombstoned: 0, refreshed: 0, save_errors: 0,
     deferred_by_cap: 0, deferred_by_budget: 0, block_title_found: 0, block_title_unsupported: 0,
     body_fetched: 0, body_fetch_errors: 0, truncated_list: false, partial: false, errors: [],
   };
@@ -175,7 +168,9 @@ export async function runMeetingListCompare(
   let token: string;
   let pages: NotionPage[];
   try {
-    token = await meetingToken(sb);
+    token = await meetingSyncToken(sb);
+    const dbId = await meetingDatabaseId(sb, opts.dbId);
+    await checkMeetingDatabase(token, dbId);
     const res = await queryDatabase(token, dbId, {
       filter: { property: SUMMARY_PROP, rich_text: { is_not_empty: true } },
       sorts: [{ timestamp: "created_time", direction: "descending" }],
@@ -184,6 +179,7 @@ export async function runMeetingListCompare(
     pages = res.pages;
     if (res.hasMore) { report.truncated_list = true; report.partial = true; }
   } catch (e) {
+    if (e instanceof MeetingSyncConfigError) throw e;
     report.ok = false;
     report.errors.push(`notion_query: ${e instanceof Error ? e.message : String(e)}`);
     return report;
@@ -255,6 +251,9 @@ export async function runMeetingListCompare(
   report.would_save = plan.toSave.slice(0, 200).map((c) => ({
     notion_page_id: c.notionPageId, title: c.title, created_time: c.createdTime, summary_chars: c.summaryLen,
   }));
+
+  // T#######: a note whose blocks could not be read is not saved, so the run did not do its job.
+  if (report.block_lookup_errors > 0) report.ok = false;
 
   if (dryRun) return report;
 
@@ -330,6 +329,7 @@ export async function runMeetingListCompare(
       if (r.saved || r.inserted) report.saved += 1;
       if (r.tombstoned) report.tombstoned += 1;
     } catch (e) {
+      report.save_errors += 1;
       if (report.errors.length < 20) report.errors.push(`save ${c.notionPageId}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
@@ -339,9 +339,13 @@ export async function runMeetingListCompare(
       const r = await upsert(c, null);
       if (r.gate === "content_changed") report.refreshed += 1;
     } catch (e) {
+      report.save_errors += 1;
       if (report.errors.length < 20) report.errors.push(`refresh ${c.notionPageId}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+
+  // T#######: a note that was not saved is a failed run, whatever else went through. The next run retries it.
+  if (report.save_errors > 0) report.ok = false;
 
   try {
     await sb.from("notion_meeting_sync_state").update({

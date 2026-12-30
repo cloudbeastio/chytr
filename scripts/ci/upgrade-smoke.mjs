@@ -87,9 +87,26 @@ try {
   const esc = (port) => q(port, `select coalesce(string_agg(p.proname, ',' order by p.proname), '') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'escalate\\_%' escape '\\' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'EXECUTE')`).out;
   check("after the upgrade a signed-in user can EXECUTE no escalate_* SECURITY DEFINER function", esc(upPort) === "", esc(upPort));
 
+  // The key-slot list is rows, not schema: an install whose list is empty cannot save an integration key.
+  const slots = (port) => q(port, "select coalesce(string_agg(concat_ws('|', integration_key, slot, label, group_key, env_name, env_aliases::text, is_secret, multiline, required, generatable, sort_order), E'\\n' order by integration_key, slot), '') from public.integration_slots").out;
+  check("after the upgrade the key-slot list has rows", slots(upPort) !== "");
+
+  // Follow-up tasks from meetings start at the install date. The first releases shipped a fixed one.
+  const cutoff = q(upPort, "select value from public.app_settings where key='meeting_extract.cutoff'").out;
+  check("after the upgrade the meeting cutoff is no longer the shipped date", cutoff !== "" && cutoff !== "2026-01-01T00:00:00Z", cutoff);
+
+  // Setting up background jobs after an upgrade gives the same jobs as on a new install.
+  if (q(upPort, "select to_regnamespace('cron') is not null").out === "t") {
+    const s = q(upPort, "set role service_role; select public.background_jobs_setup('http://api.supabase.internal:8000')");
+    const jobs = q(upPort, "select coalesce(string_agg(jobname || ':' || active, ',' order by jobname), '') from cron.job").out;
+    const want = [...cfg.backgroundJobs.on.map((j) => `${j}:true`), ...cfg.backgroundJobs.off.map((j) => `${j}:false`)];
+    const byName = (a) => a.split(",").sort().join(",");
+    check("after the upgrade the background jobs are exactly the expected list", s.ok && byName(jobs) === byName(want.join(",")), s.err || jobs);
+  }
   if (freshPort) {
     for (const f of newFiles) apply(freshPort, newDir, f, "fresh install");
     check("on a fresh install a signed-in user can EXECUTE no escalate_* SECURITY DEFINER function", esc(freshPort) === "", esc(freshPort));
+    check("the upgraded key-slot list equals a fresh install's", slots(upPort) === slots(freshPort));
     const up = new Set(lines(upPort, SHAPE)), fresh = new Set(lines(freshPort, SHAPE));
     const onlyUp = [...up].filter((l) => !fresh.has(l)), onlyFresh = [...fresh].filter((l) => !up.has(l));
     const show = (a) => a.slice(0, 8).map((l) => l.slice(0, 160)).join("\n  ");

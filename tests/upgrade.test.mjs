@@ -74,6 +74,11 @@ function makeDeps(over = {}) {
           stdout: `supabase_db_${state.projectId}\t${state.dockerPorts}\n`,
         };
       }
+      if (cmd === "psql" && args.some((a) => a.includes("background_jobs_setup"))) {
+        return state.jobsFail
+          ? { status: 1, stdout: "", stderr: `ERROR: no job list at ${state.dbUrl}` }
+          : { status: 0, stderr: "", stdout: "true|25|17|8\n" };
+      }
       if (cmd === "psql") {
         return {
           status: 0,
@@ -313,6 +318,8 @@ test("runUpgrade local happy path returns 0 with correct command order", async (
   const startIdx = calls.findIndex((c) => c.cmd === "supabase" && c.args[0] === "start");
   assert.ok(pushIdx < stopIdx, "db push before stop");
   assert.ok(stopIdx < startIdx, "stop before start");
+  const jobsIdx = calls.findIndex((c) => c.cmd === "psql" && c.args.some((a) => a.includes("background_jobs_setup('http://api.supabase.internal:8000')")));
+  assert.ok(jobsIdx > startIdx, "background jobs are set up after the restart");
 
   const allLogs = logs.join("\n");
   assert.ok(allLogs.includes("v0.1.6"), "log should mention v0.1.6");
@@ -333,6 +340,15 @@ test("runUpgrade nothing pending returns 0 and does not run db push", async () =
   const code = await runUpgrade({ throwawayRef: null, dryRun: false, logDir: null }, deps);
   assert.equal(code, 0);
   assert.ok(!ran(calls, "supabase", "db", "push"), "db push should not run");
+});
+
+test("runUpgrade fails when the background jobs cannot be set up", async () => {
+  const { deps, logs, prints } = makeDeps({ jobsFail: true });
+  const code = await runUpgrade({ throwawayRef: null, dryRun: false, logDir: null }, deps);
+  assert.equal(code, 1);
+  const all = logs.concat(prints).join("\n");
+  assert.match(all, /failed: background jobs: ERROR: no job list/);
+  assert.ok(!all.includes(DB_PASS), "the failure output must not carry the database password");
 });
 
 test("runUpgrade target changes between steps returns 3 and does not restart", async () => {
@@ -414,9 +430,10 @@ test("the log holds no secrets after happy path and after refusal", async () => 
 });
 
 test("runUpgrade hosted throwaway path returns 0 with correct commands", async () => {
-  const { deps, calls } = makeDeps({ linkedRef: REF_A });
+  const { deps, calls, prints } = makeDeps({ linkedRef: REF_A });
   const code = await runUpgrade({ throwawayRef: REF_A, dryRun: false, logDir: null }, deps);
   assert.equal(code, 0);
+  assert.match(prints.join("\n"), /setup\.mjs --jobs-only/, "a hosted run names the step it does not do");
   assert.ok(ran(calls, "supabase", "db", "push", "--yes"), "should run db push --yes");
   assert.ok(!ran(calls, "supabase", "db", "push", "--local"), "should not use --local flag");
   assert.ok(ran(calls, "supabase", "functions", "deploy", "--project-ref", REF_A), "should run functions deploy");

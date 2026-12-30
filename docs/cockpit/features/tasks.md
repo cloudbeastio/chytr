@@ -1,7 +1,7 @@
 ---
 title: Tasks
 description: The board for work, from backlog to done, including the close gate.
-keywords: tasks, backlog, todo, close gate, task_create, work_item_checkin
+keywords: tasks, backlog, todo, close gate, dependencies, dependent tasks, waiting on, duplicate check, task_create, work_item_checkin
 section: features
 order: 5
 status: published
@@ -32,6 +32,36 @@ A linked pull request is a link too. See [GitHub](/docs/cockpit/features/github)
 
 What you can see on the board follows [What a member can see](/docs/cockpit/features/users#what-a-member-can-see).
 
+## Dependencies
+
+A dependency makes one task wait for another. The task that waits is the successor. The task it waits for is the predecessor. A task can wait for several others, and it starts only when the last of them is finished.
+
+Each link has two conditions. Both are on unless you turn them off:
+
+| Condition | What it asks for |
+|---|---|
+| `require_predecessor_done` | The earlier task is `done`. A cancelled task is not done, so the tasks behind it keep waiting. |
+| `require_predecessor_merged` | The pull requests linked to the earlier task are merged. A task with no pull request passes. |
+
+`require_predecessor_merged` is checked only when `require_predecessor_done` is on. If `require_predecessor_done` is off, the link does not hold the task back.
+
+When the earlier task closes, Cockpit checks the tasks that wait for it. A task with nothing left to wait for moves from `backlog` to `todo` if a person already approved its start. If nobody has, it stays in `backlog` and a start card arrives in the Inbox. A subtask is the exception: it starts without that approval.
+
+Cockpit makes this check once, when the earlier task becomes `done`. If a merge is recorded after that, the next task stays in `backlog` until a person moves it.
+
+A link that would close a loop is refused with `cycle rejected`, and nothing changes.
+
+On the board, an approved task that is still waiting is marked **Approved — waiting on** followed by the ids of the earlier tasks it waits for. The **Blocked** view lists the tasks that are waiting. Start and close cards have a **Kicks off** list that says what your decision starts and what still waits. No screen adds or changes a link. Ask an agent. `task_dependency_set` adds or changes a link, `task_dependency_remove` deletes one, and `task_dependency_list` shows what a task waits for and what waits for it. Removing a link does not start the task that was waiting.
+
+## Duplicate check
+
+Before `task_create` adds a task, Cockpit compares its title with the titles and descriptions of your other tasks on the same desk. It compares wording, not meaning, and uses no AI model or key, so the same work described in different words is not caught. It looks at tasks in `backlog`, `todo`, `doing`, `review`, and `stuck`, and at tasks finished in the last 30 days. It leaves out tasks in `qa` and cancelled tasks. `task_request_promote` runs the same check, and the approval card lists what it found under **Likely duplicates**.
+
+| Match | Score | What happens |
+|---|---|---|
+| Near | 0.50 or higher, but below 0.85 | The call goes through. The reply has a warning and the list of matching tasks. |
+| Strong | 0.85 or higher | The call is refused with `duplicate_task` and nothing is created. To go ahead, set `allow_duplicate` to true and give a `duplicate_reason` of at least 8 characters. |
+
 ## MCP tools
 
 | Tool | Scope | Role |
@@ -56,6 +86,9 @@ What you can see on the board follows [What a member can see](/docs/cockpit/feat
 | `task_cancel` | `tasks:write` | Cancel from an active status. Reason required |
 | `task_reassign` | `tasks:reassign` | Reassign. Handoff comment required |
 | `task_set_due` | `tasks:write` | Set or clear a task's due date |
+| `task_dependency_set` | `tasks:write` | Make one task wait for another, or change the conditions on a link |
+| `task_dependency_remove` | `tasks:write` | Delete a link. Does not start the waiting task |
+| `task_dependency_list` | `tasks:read` | List what a task waits for and what waits for it |
 | `task_update` | `tasks:write` | Change title, description, priority, due date, hidden date, desk, metadata, parent, and linked records. Not status, close gate, or assignee |
 
 ## HTTP endpoints

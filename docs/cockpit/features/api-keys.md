@@ -14,7 +14,7 @@ unlisted: false
 
 API keys let an agent call MCP as you, with only the scopes you put on the key, so a leaked token can be revoked without changing your password.
 
-Open **API Keys** (`/settings/keys`). A key is a personal access token. The value starts with `cbpat_` and is shown once. Store it outside the repo and outside the chat. Effective scopes are the union of the permission sets you attach plus any extra scopes. That union is what MCP checks. You can replace the sets or the extras later. Revoke is immediate for new calls.
+Open **API Keys** (`/settings/keys`). A key is a personal access token. The value starts with `cbpat_` and is shown once. Store it outside the repo and outside the chat. The form starts with five read scopes ticked under extra scopes: `accounts:read`, `activities:read`, `contacts:read`, `mentions:read` and `rag:read`. Untick any the key does not need. Effective scopes are the union of the permission sets you attach plus any extra scopes. That union is what MCP checks. You can replace the sets or the extras later. Revoke is immediate for new calls.
 
 TTL choices are 1 hour, 24 hours, 7 days (the form default), 30 days, or forever. OAuth sessions do not use this string. They use the signed-in user's scopes. Some writes, including `files:write`, `schedules:write`, and `workflows:write`, are token-only.
 

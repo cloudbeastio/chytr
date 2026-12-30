@@ -38,6 +38,8 @@ Read these in order:
 4. [First user](docs/cockpit/self-host/first-user.md)
 5. [Upgrading](docs/cockpit/self-host/upgrading.md)
 
+What each release changed is in [CHANGELOG.md](CHANGELOG.md).
+
 To upgrade a local or throwaway stack, run `node scripts/upgrade.mjs` after you check out the new release. It refuses anything that looks like production; a production install follows the manual steps on the Upgrading page.
 
 ## First admin

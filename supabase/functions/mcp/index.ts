@@ -24,6 +24,7 @@ import { attachPendingMessages, piggybackArgs, shouldPiggyback } from "../_share
 import { TASK_REASSIGN_TOOLS } from "./taskReassignTools.ts";
 import { ROUTINE_TOOLS } from "./routineTools.ts";
 import { MCP_GAPS_BATCH1_TOOLS } from "./mcpGapsBatch1Tools.ts"; // T#######
+import { BACKGROUND_JOBS_TOOLS } from "./backgroundJobsTools.ts"; // T#######
 import { MCP_GAPS_BATCH2_TOOLS } from "./mcpGapsBatch2Tools.ts"; // T####### batch 2
 import { withApprovalStamp, withCompact } from "./responseShaping.ts"; // T#######
 import { TOKEN_BIND_TOOLS } from "./tokenBindTools.ts"; // T#######
@@ -4835,6 +4836,7 @@ const TOOLS: Record<string, ToolDef> = {
   ...(DECISION_GRAPH_TOOLS as unknown as Record<string, ToolDef>),
   // MCP access gaps batch 1 (T#######): bulk cancel/complete, dispatch_health, cron_status
   ...(MCP_GAPS_BATCH1_TOOLS as unknown as Record<string, ToolDef>),
+  ...(BACKGROUND_JOBS_TOOLS as unknown as Record<string, ToolDef>),
   // MCP access gaps batch 2 (T#######): workflow_template_step_update, routine_upsert, runtime_token_health
   ...(MCP_GAPS_BATCH2_TOOLS as unknown as Record<string, ToolDef>),
 };

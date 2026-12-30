@@ -2,11 +2,10 @@
  * MCP JSON-RPC surface — proxies to cb-main Edge `mcp`.
  * Path: GET/POST /api/mcp (Bearer PAT or JWT; not cookie-session).
  */
+import { proxyMcpPost } from "@/lib/mcp/proxy";
 import { mcpUpstreamUrl } from "@/lib/mcp/resource";
 
 export const runtime = "nodejs";
-
-const UPSTREAM_TIMEOUT_MS = 55_000;
 
 function unauthorized(req: Request): Response {
   const meta = `${new URL(req.url).origin}/.well-known/oauth-protected-resource`;
@@ -57,47 +56,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
-  try {
-    const body = await req.text();
-    const res = await fetch(upstream, {
-      method: "POST",
-      headers: {
-        Authorization: auth,
-        "Content-Type": req.headers.get("content-type") ?? "application/json",
-        Accept: "application/json",
-      },
-      body,
-      signal: controller.signal,
-    });
-    const text = await res.text();
-    const headers: Record<string, string> = {
-      "Content-Type": res.headers.get("content-type") ?? "application/json",
-    };
-    const www = res.headers.get("www-authenticate");
-    if (www) headers["WWW-Authenticate"] = www;
-    return new Response(text, { status: res.status, headers });
-  } catch (e) {
-    const aborted = e instanceof Error && e.name === "AbortError";
-    return Response.json(
-      {
-        jsonrpc: "2.0",
-        error: {
-          code: -32603,
-          message: aborted
-            ? "upstream timeout"
-            : e instanceof Error
-              ? e.message
-              : "upstream error",
-        },
-        id: null,
-      },
-      { status: aborted ? 504 : 502 },
-    );
-  } finally {
-    clearTimeout(timer);
-  }
+  return proxyMcpPost(req, upstream);
 }
 
 export async function OPTIONS() {

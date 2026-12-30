@@ -155,7 +155,7 @@ function LoginForm() {
             ? "Choose a password, or continue with email codes."
             : step === "confirming"
               ? "Confirming your invite…"
-              : "We'll email you a one-time code — same as auth-pages."}
+              : "We'll email you a one-time code."}
         </p>
         {error ? <div className="error">{error}</div> : null}
 

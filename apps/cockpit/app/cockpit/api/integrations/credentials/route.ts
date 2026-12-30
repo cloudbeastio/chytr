@@ -48,9 +48,22 @@ type Body = {
   value?: string;
 };
 
+const SLOT_LIST_FIX = "Apply the latest database migrations (supabase db push), then try again.";
+
 function rpcFail(message: string) {
-  const forbidden = /forbidden/i.test(message);
-  return jsonErr(forbidden ? "Admin access required" : message, forbidden ? 403 : 500);
+  if (/forbidden/i.test(message)) return jsonErr("Admin access required", 403);
+  // T#######: integration_slots has no row for this slot (an install whose list was never seeded).
+  if (/unknown_slot/i.test(message)) {
+    return jsonErr(`Nothing was saved: this key is not in the install's key-slot list. ${SLOT_LIST_FIX}`, 409);
+  }
+  // Raised both for a slot that is not generatable and for one missing from the list.
+  if (/not_generatable/i.test(message)) {
+    return jsonErr(`This key can't be generated here. If the install's key-slot list is empty: ${SLOT_LIST_FIX}`, 409);
+  }
+  if (/invalid_pem/i.test(message)) {
+    return jsonErr("Paste the full PEM private key, including the BEGIN and END lines.", 400);
+  }
+  return jsonErr(message, 500);
 }
 
 /** GET /cockpit/api/integrations/credentials — slot catalog + set/unset status (no secrets). */

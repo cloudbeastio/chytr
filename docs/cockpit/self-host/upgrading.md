@@ -16,11 +16,11 @@ The app and the database version together. Migrate the database before you deplo
 
 ## Upgrade a local or throwaway stack with one command
 
-Run `node scripts/upgrade.mjs` from the repository root after you check out the release you want. Step 3 of the manual order below is the same checkout.
+Read the **Upgrade** part of the [Changelog](/docs/cockpit/self-host/changelog) for every release after yours first. Then run `node scripts/upgrade.mjs` from the repository root after you check out the release you want. Step 3 of the manual order below is the same checkout.
 
 ```bash
 git fetch --tags
-git checkout v0.1.7
+git checkout v0.1.8
 node scripts/upgrade.mjs --dry-run
 node scripts/upgrade.mjs
 ```
@@ -36,6 +36,7 @@ What it does:
 3. Applies the new files with `supabase db push --local`.
 4. Restarts the local stack with `supabase stop` and `supabase start`. A local stack serves the Edge Functions from the checked-out folder. The restart loads the new `config.toml`. Data volumes are kept.
 5. Checks that every migration file is recorded and that the Edge Functions answer.
+6. Creates the [background jobs](/docs/cockpit/self-host/database#background-jobs) this release adds. A job you switched on or off stays that way.
 
 `--dry-run` runs steps 1 and 2 and prints the commands it would run. It changes nothing.
 
@@ -66,13 +67,13 @@ Each run writes `upgrade-logs/upgrade-<UTC time>.log` in the repository root. It
 
 ### What was run
 
-On 2026-12-27, a v0.1.4 install on a local stack (Supabase CLI 2.75.0) was upgraded to v0.1.6 with this command. It applied the one file whose name ends in `_release_v0_1_6.sql` and restarted the stack. Afterwards, `node scripts/setup.mjs` created the first admin (that v0.1.4 install had none). The sync routine was then switched on with a `routine_config` row for `notion-sync`; an install ships with no such row, and until you add one the function answers `{"skipped":true,"reason":"disabled"}`. A meeting sync (`notion-sync`, live mode) against a stand-in Notion server saved one meeting, matched a second row to it by its notes block and reported no errors. The `initialize` and `tools/call` examples from [First user](/docs/cockpit/self-host/first-user) returned a created task. A second run of the command found nothing to apply, restarted the stack and exited 0. Not run: a hosted project, `supabase functions deploy`, and a real Notion workspace.
+On 2026-12-27, a v0.1.4 install on a local stack (Supabase CLI 2.75.0) was upgraded to v0.1.6 with this command. It applied the one file whose name ends in `_release_v0_1_6.sql` and restarted the stack. Afterwards, `node scripts/setup.mjs` created the first admin (that v0.1.4 install had none). The sync routine was then switched on with a `routine_config` row for `notion-sync`; a v0.1.6 install shipped with no such row and the function answered `{"skipped":true,"reason":"disabled"}` until one was added. From v0.1.8 the row ships, switched off, and turning on the `notion-sync-poll` job switches it on. A meeting sync (`notion-sync`, live mode) against a stand-in Notion server saved one meeting, matched a second row to it by its notes block and reported no errors. The `initialize` and `tools/call` examples from [First user](/docs/cockpit/self-host/first-user) returned a created task. A second run of the command found nothing to apply, restarted the stack and exited 0. Not run: a hosted project, `supabase functions deploy`, and a real Notion workspace.
 
 ## Manual order for a production install
 
 A person runs these steps on a production install. They are also what the command above does for you on a local stack.
 
-1. Read the release notes. Stop if a migration is marked destructive.
+1. Read the [Changelog](/docs/cockpit/self-host/changelog): the **Upgrade** part of every release after yours, up to the one you are moving to. Stop if a database change is marked destructive.
 2. Take a backup, or a point-in-time snapshot from your host. `supabase db dump` writes the schema only, so dump data and roles too:
 
    ```bash
@@ -86,13 +87,14 @@ A person runs these steps on a production install. They are also what the comman
 4. `supabase db push` (`supabase db push --local` on a local stack). Only new filenames apply. Order is the filename. The tracker is `supabase_migrations.schema_migrations`.
 5. `supabase functions deploy`. This needs a linked hosted project. A local stack serves the functions from the checked-out folder, so there the checkout in step 3 is the deploy. `supabase functions deploy` against a hosted project has not been tested yet.
 6. Deploy `apps/cockpit`.
-7. Sign in and open `/tasks`.
+7. Run `node scripts/setup.mjs --jobs-only` with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set. It creates the background jobs. It is safe to repeat.
+8. Sign in and open `/tasks`.
 
 Step 3 means a release tag:
 
 ```bash
 git fetch --tags
-git checkout v0.1.7
+git checkout v0.1.8
 ```
 
 ## How schema changes reach your database
@@ -120,16 +122,24 @@ v0.1.6 changes how the first admin is created (see [First user](/docs/cockpit/se
 
 There is no tested step that moves an existing owner to the fixed id. Install v0.1.6 on a fresh project and run `node scripts/setup.mjs` there. If you must keep the data, restore your data dump into the new project and expect to fix owner columns by hand; that path is not rehearsed.
 
+## From v0.1.7 to v0.1.8
+
+`supabase db push` applies one file, the one whose name ends in `_release_v0_1_8.sql`. It adds the rows of the key-slot list (`integration_slots`) that every earlier release shipped empty. Without those rows, saving a key on Integrations returned a server error and stored nothing. After the upgrade, open Integrations (`/settings/integrations`) and save your keys. The file does not touch keys that are already stored, and any slot rows you added by hand stay; only their labels are updated. Apply the file before you deploy the app.
+
+It also ships the background jobs. Before v0.1.8 an install had none: nothing indexed notes for search, synced an account or fired a workflow trigger. The migration adds the list; `node scripts/upgrade.mjs` or `node scripts/setup.mjs --jobs-only` creates the jobs. 17 start on. 8 start off because they cost money, send email or need a choice from you. See [Background jobs](/docs/cockpit/self-host/database#background-jobs). If you already added a job with one of the same names, its on/off state and schedule stay and its command is replaced. Work queued before the upgrade is processed once the jobs start.
+
+An agent task that nobody claims is now marked stuck after 7 days instead of 4 hours, because nothing wakes agents on a new install yet. Change `checkin.pending_escalate_hours` in `app_settings` to use another time.
+
 ## Rules that match the repo
 
 - Migrations are forward-only. There is no down migration. Rolling back means restoring the backup and deploying the previous app build.
 - Do not edit a migration that has already been applied.
 - If `db push` reports drift between `schema_migrations` and the files on disk, stop. Compare the applied versions to `supabase/migrations` before you repair anything. Do not paper over drift with dashboard DDL.
-- Function secrets are not overwritten by deploy. A release that needs a new secret has to say so. This preview does not yet have that release-note channel.
+- Function secrets are not overwritten by deploy. A release that needs a new secret says so in the **Upgrade** part of its [Changelog](/docs/cockpit/self-host/changelog) entry.
 - New personal-access-token scopes are not added to tokens you already issued. Re-issue tokens after an upgrade that adds scopes.
 
 The three dump commands were run on a local stack. Restoring from those dumps and redeploying the previous app build is not rehearsed. Practice a restore on a scratch project before you rely on it.
 
 ## What an upgrade does not fix
 
-Upgrading does not rewrite rows. A record that an earlier release wrote with the wrong owner keeps it; no release file changes existing data. It also does not move the first admin of an install made before v0.1.6 to the fixed owner id (see above).
+Upgrading does not rewrite rows. A record that an earlier release wrote with the wrong owner keeps it; no release file changes existing data, with two exceptions: v0.1.6 adds links between existing tasks and the meeting, account or deal they came from, and v0.1.8 updates the labels in the key-slot list. It also does not move the first admin of an install made before v0.1.6 to the fixed owner id (see above).

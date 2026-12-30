@@ -34,7 +34,7 @@ export function MasterTickCard({
         Status is read from actual dispatch (last heartbeat + newest job
         work-item), not the pg_cron flag alone — so it can&rsquo;t read
         &ldquo;on&rdquo; while everything is outside-window or unbound.{" "}
-        <strong>Repair heartbeat cron</strong> in the header only reinstalls this
+        <strong>Repair scheduled jobs</strong> in the header only reinstalls this
         clock if it is missing — it is not this on/off. Tick history:{" "}
         <Link href="/logs">Logs</Link>.
       </p>

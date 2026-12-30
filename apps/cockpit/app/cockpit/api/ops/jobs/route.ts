@@ -1,5 +1,6 @@
 import { jsonErr, jsonOk, readJson, requireUser } from "@/lib/api/http";
 import {
+  checkMeetingSync,
   deleteOpsJob,
   listOpsJobs,
   setCronActive,
@@ -38,7 +39,8 @@ type DeleteBody = { action: "delete"; name: string };
 type PostBody =
   | (ToggleBody & { action?: undefined })
   | UpsertBody
-  | DeleteBody;
+  | DeleteBody
+  | { action: "check_meeting_sync" };
 
 /**
  * POST /cockpit/api/ops/jobs
@@ -53,6 +55,9 @@ type PostBody =
  *
  *   Hard-delete a plane-A routine (the operator, 2026-08-21 — clean out old rows):
  *     { action: "delete", name }               → ops_routine_delete
+ *
+ *   Count what the Notion meeting sync would save, saving nothing:
+ *     { action: "check_meeting_sync" }         → notion-sync, dry run
  *
  * `action` discriminates so the existing toggle bodies keep working verbatim —
  * they carry no `action`, and an older client never sends one.
@@ -70,6 +75,15 @@ export async function POST(request: Request) {
 
   const body = await readJson<PostBody>(request);
   if (!body) return jsonErr("body required", 400);
+
+  if (body.action === "check_meeting_sync") {
+    try {
+      return jsonOk({ ok: true, check: await checkMeetingSync(auth.sb) });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return jsonErr(msg, /admin only/i.test(msg) ? 403 : 400);
+    }
+  }
 
   if (body.action === "delete") {
     if (typeof body.name !== "string" || !body.name.trim()) {

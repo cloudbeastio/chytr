@@ -48,7 +48,7 @@
 - [Domains](/docs/cockpit/features/domains): The workspace label catalog for tasks, projects, and filters.
 - [Approval types](/docs/cockpit/features/approval-types): The field shapes and type contracts that decide what a create card may contain.
 - [KG Health](/docs/cockpit/features/kg-health): Counts and extraction gaps for the knowledge graph, not the review queue.
-- [Meeting pipeline](/docs/cockpit/features/meeting-pipeline): Health of the meeting ingest lane, including sync drift.
+- [Meeting pipeline](/docs/cockpit/features/meeting-pipeline): Set up Notion meeting sync, and see whether meetings are reaching Cockpit.
 - [Notifications](/docs/cockpit/features/notifications): The in-app inbox, and the same read and dismiss calls an agent can make.
 - [Queues](/docs/cockpit/features/queues): Queue depth, in-progress work, and the controls that repair or run a tick.
 - [Logs](/docs/cockpit/features/logs): Heartbeat ticks and recent agent runs, plus hook stats for the last week.

@@ -29,5 +29,36 @@
     "ops.agent_runtimes",
     "ops.work_items"
   ],
+  "backgroundJobs": {
+    "on": [
+      "process-rag-jobs",
+      "process-ingestion-jobs",
+      "process-workflow-trigger-jobs",
+      "pgflow-step-worker-tick",
+      "pgflow_requeue_stalled_tasks",
+      "google-sync-poll",
+      "work-items-lease-sweep",
+      "work-item-messages-sweep",
+      "goose-watchdog",
+      "goose-prune",
+      "search-maintenance-daily",
+      "search-maintenance-weekly",
+      "search-maintenance-monthly-reindex-chunks",
+      "search-maintenance-monthly-reindex-entities",
+      "search-maintenance-monthly-analyze",
+      "cleanup-job-run-details",
+      "pgflow_cleanup_logs"
+    ],
+    "off": [
+      "notion-sync-poll",
+      "process-enrichment-jobs",
+      "routine-cb-activity-classifier",
+      "routine-cb-activity-process",
+      "routine-decision-worker",
+      "routine-icp-scoring-worker",
+      "goose-runner-tick",
+      "resend-publisher-tick"
+    ]
+  },
   "installOwner": "00000000-0000-0000-0000-000000000001"
 }

@@ -106,6 +106,17 @@ the `cut:` line it prints to `release.incrementals`. Skipping this is caught twi
 refuses a release that changes or drops a migration file the parent release has, and the public
 CI job "Upgrade from the previous release" fails.
 
+## The changelog
+
+`CHANGELOG.md` and `docs/cockpit/self-host/changelog.md` are the same text. It is written once, in the
+source of that docs page, and the exporter writes the root file from it. `oss-publish --notes <file>`
+takes the entry of the version being cut out of `CHANGELOG.md`, and that is the GitHub release body.
+
+Every change that alters the release adds its own lines to the entry of the release it ships in. The
+export stops when the version being cut has no complete entry: something under Added, Changed or
+Fixed, plus Known issues and Upgrade. `oss-publish` checks the same thing on the tree it is given.
+Entries hold no links, so the text reads the same in all three places.
+
 ## The scrub gate
 
 `scripts/oss-scrub-check.mjs` fails the build if anything private appears under `oss/`: operator

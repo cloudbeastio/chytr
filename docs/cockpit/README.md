@@ -26,6 +26,7 @@ Read these in order.
 - [App and environment](self-host/app.md): Environment variables and the intended Cockpit app build.
 - [First user](self-host/first-user.md): How the first owner is supposed to be created, and what is still missing.
 - [Upgrading](self-host/upgrading.md): Intended upgrade order for the database, Edge Functions, and the app.
+- [Changelog](self-host/changelog.md): What each release added, changed and fixed, its known issues, and what to do when you upgrade.
 
 ## Home
 

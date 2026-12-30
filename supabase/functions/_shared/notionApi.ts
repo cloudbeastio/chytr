@@ -85,6 +85,21 @@ export async function queryDatabase(
   return { pages, hasMore };
 }
 
+/** One database's columns. Returns the status instead of throwing so the caller can say what to fix. */
+export async function retrieveDatabase(
+  token: string,
+  databaseId: string,
+): Promise<{ ok: true; properties: Record<string, { type?: string }> } | { ok: false; status: number; message: string }> {
+  const res = await notionFetch(token, `/databases/${databaseId}`);
+  const text = await res.text();
+  let json: { properties?: Record<string, { type?: string }>; message?: string } = {};
+  try {
+    json = JSON.parse(text);
+  } catch { /* a proxy error page; the status is enough */ }
+  if (!res.ok) return { ok: false, status: res.status, message: json.message ?? text.slice(0, 300) };
+  return { ok: true, properties: json.properties ?? {} };
+}
+
 export async function updatePageProperties(
   token: string,
   pageId: string,
