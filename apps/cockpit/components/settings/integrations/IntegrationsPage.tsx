@@ -123,6 +123,11 @@ export function IntegrationsPage() {
         return null;
       }),
     ]);
+    if (cred && !cred.slots?.length) {
+      errors.push(
+        "Credentials: this install's key-slot list is empty, so keys can't be saved. Apply the latest database migrations (supabase db push), then reload",
+      );
+    }
     const next: IntegrationData = {
       connections: conn?.connections ?? [],
       slots: cred?.slots ?? [],

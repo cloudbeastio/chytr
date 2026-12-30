@@ -312,6 +312,40 @@ export async function setCronActive(
   return data as { jobname: string; jobid: number; active: boolean };
 }
 
+export type MeetingSyncCheck = { would_save: number; already_saved: number };
+
+/**
+ * Dry run of notion-sync with the admin's session: counts the notes a sync would
+ * save and saves none. The database refuses to turn notion-sync-poll on without one.
+ */
+export async function checkMeetingSync(sb: Sb): Promise<MeetingSyncCheck> {
+  const {
+    data: { session },
+  } = await sb.auth.getSession();
+  if (!session?.access_token) throw new Error("no session");
+  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+  const res = await fetch(`${base}/functions/v1/notion-sync`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`,
+      apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
+    },
+    body: JSON.stringify({ dry_run: true }),
+  });
+  const body = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    error?: string;
+    message?: string;
+    report?: { missing_ready: number; already_present: number };
+  } | null;
+  if (!body?.ok || !body.report) {
+    if (body?.error === "unauthorized") throw new Error("admin only");
+    throw new Error(body?.message || `The meeting sync check failed (${res.status}).`);
+  }
+  return { would_save: body.report.missing_ready, already_saved: body.report.already_present };
+}
+
 /**
  * A new/edited plane-A job definition (the operator, 2026-08-10: *"a simple way for me
  * to create job definitions for agent runtimes"*). Mirrors `ops_job_upsert`'s

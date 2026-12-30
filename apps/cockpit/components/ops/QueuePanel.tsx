@@ -7,7 +7,7 @@ import { MasterTickCard } from "@/components/ops/MasterTickCard";
 import { SystemQueuesTable } from "@/components/ops/SystemQueuesTable";
 import { apiGet, apiSend } from "@/lib/api/client";
 import { type QueueData, type QueueJobRow } from "@/lib/cbmainOps";
-import type { OpsJobB, OpsJobsData } from "@/lib/opsJobs";
+import type { MeetingSyncCheck, OpsJobB, OpsJobsData } from "@/lib/opsJobs";
 import { shortIdLabel } from "@/lib/shortId";
 
 type Confirm = { title: string; body: string; run: () => void } | null;
@@ -76,6 +76,32 @@ export function QueuePanel() {
           setBusy(null);
         }
       })();
+    // The sync saves real notes from its next run, so show how many before it starts.
+    if (next && job.jobname === "notion-sync-poll") {
+      void (async () => {
+        setBusy(`cron:${job.jobname}`);
+        setError(null);
+        setOk(null);
+        try {
+          const { check } = await apiSend<{ check: MeetingSyncCheck }>("/cockpit/api/ops/jobs", "POST", {
+            action: "check_meeting_sync",
+          });
+          setConfirm({
+            title: "Turn on Notion meeting sync?",
+            body:
+              `The check found ${check.would_save} meeting note${check.would_save === 1 ? "" : "s"} to save` +
+              ` and ${check.already_saved} already saved. Nothing has been saved yet.` +
+              " Once on, it saves up to 25 notes an hour and keeps looking for new ones.",
+            run: act,
+          });
+        } catch (e) {
+          setError(e instanceof Error ? e.message : String(e));
+        } finally {
+          setBusy(null);
+        }
+      })();
+      return;
+    }
     if (job.confirm) {
       setConfirm({
         title: `${next ? "Activate" : "Pause"} ${job.jobname}?`,
@@ -101,8 +127,8 @@ export function QueuePanel() {
             routines live on <Link href="/settings/routines">Routines</Link>. Ticks and
             recent runs live on <Link href="/logs">Logs</Link>. Live tickets here
             are the in-flight slice of <Link href="/work-items">Work Items</Link>.
-            Master tick on/off is the hourly clock. Repair heartbeat cron only
-            reinstalls that clock if it is missing. Run tick now fires once.
+            Master tick on/off is the hourly clock. Repair scheduled jobs
+            reinstalls jobs that are missing. Run tick now fires once.
           </p>
         </div>
         <div className="actions">
@@ -110,10 +136,10 @@ export function QueuePanel() {
             type="button"
             className="btn"
             disabled={jobsBusy}
-            title="Reinstall the hourly ops-heartbeat-tick cron if it is missing. Not the on/off — that is Master tick below."
+            title="Reinstall scheduled jobs that are missing. Not an on/off switch; use the switches below."
             onClick={() => void heartbeat("bootstrap")}
           >
-            {busy === "bootstrap" ? "…" : "Repair heartbeat cron"}
+            {busy === "bootstrap" ? "…" : "Repair scheduled jobs"}
           </button>
           <button
             type="button"

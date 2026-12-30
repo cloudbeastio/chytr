@@ -209,6 +209,9 @@ Runtime principals use PAT scope `goose:ask` to enqueue read-only internal reque
 | `work_clock_out` | `work:write` | Release a work item that has no task. | `work_item_id`, `status` (`done`, `failed`, `skipped`), `result`, `error` |
 | `work_status` | `work:read` | Read by exactly one selector. | `work_item_id`, or `kind` plus `ref`, or `run_id` |
 | `dispatch_health` | `work:read` | Recent dispatch results per agent runtime, with an error class (`auth`, `billing`, `network`, `timeout`, and others) and a healthy flag. Read-only. | `runtime_id`, `since_hours`, `limit_per_runtime`, `only_failing` |
+| `background_jobs_list` | `work:read` | The background jobs of the install: what each does, on or off, schedule, last run, what it needs, and whether it costs money or sends anything. Read-only. | none |
+| `meeting_sync_check` | `work:read` | Count the Notion meeting notes a sync would save, and save none of them. When the setup is incomplete it returns `ok: false` and names the missing setting. The job `notion-sync-poll` cannot be turned on until a check has passed. | none |
+| `background_job_propose` | `approvals:write` | Ask an admin to turn on one background job. Creates one pending `background_job_enable` card. Nothing changes until an admin approves it, and an agent cannot approve it. | `jobname`, `reason` |
 | `cron_status` | `work:read` | Scheduled database jobs with their last run and recent failures, plus a summary of outbound HTTP responses. Never returns a job's command. Read-only. | `jobname_like`, `only_failing`, `since_hours` |
 | `runtime_token_health` | `work:read` | Health of each runtime's routine token, read from real dispatch results: `auth_failing` (the last dispatch got 401 or 403), `no_secret`, `failing_other`, `no_recent_dispatch` or `ok`. A 401 or 403 also raises a Cockpit alert. Sends nothing and never reads a secret. Read-only. | `runtime_id`, `since_hours` |
 

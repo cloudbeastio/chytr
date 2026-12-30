@@ -681,7 +681,7 @@ Expected result: pending cards visible to the token owner. Resolving a `graph_en
 ---
 title: Tasks
 description: The board for work, from backlog to done, including the close gate.
-keywords: tasks, backlog, todo, close gate, task_create, work_item_checkin
+keywords: tasks, backlog, todo, close gate, dependencies, dependent tasks, waiting on, duplicate check, task_create, work_item_checkin
 section: features
 order: 5
 status: published
@@ -712,6 +712,36 @@ A linked pull request is a link too. See [GitHub](/docs/cockpit/features/github)
 
 What you can see on the board follows [What a member can see](/docs/cockpit/features/users#what-a-member-can-see).
 
+## Dependencies
+
+A dependency makes one task wait for another. The task that waits is the successor. The task it waits for is the predecessor. A task can wait for several others, and it starts only when the last of them is finished.
+
+Each link has two conditions. Both are on unless you turn them off:
+
+| Condition | What it asks for |
+|---|---|
+| `require_predecessor_done` | The earlier task is `done`. A cancelled task is not done, so the tasks behind it keep waiting. |
+| `require_predecessor_merged` | The pull requests linked to the earlier task are merged. A task with no pull request passes. |
+
+`require_predecessor_merged` is checked only when `require_predecessor_done` is on. If `require_predecessor_done` is off, the link does not hold the task back.
+
+When the earlier task closes, Cockpit checks the tasks that wait for it. A task with nothing left to wait for moves from `backlog` to `todo` if a person already approved its start. If nobody has, it stays in `backlog` and a start card arrives in the Inbox. A subtask is the exception: it starts without that approval.
+
+Cockpit makes this check once, when the earlier task becomes `done`. If a merge is recorded after that, the next task stays in `backlog` until a person moves it.
+
+A link that would close a loop is refused with `cycle rejected`, and nothing changes.
+
+On the board, an approved task that is still waiting is marked **Approved — waiting on** followed by the ids of the earlier tasks it waits for. The **Blocked** view lists the tasks that are waiting. Start and close cards have a **Kicks off** list that says what your decision starts and what still waits. No screen adds or changes a link. Ask an agent. `task_dependency_set` adds or changes a link, `task_dependency_remove` deletes one, and `task_dependency_list` shows what a task waits for and what waits for it. Removing a link does not start the task that was waiting.
+
+## Duplicate check
+
+Before `task_create` adds a task, Cockpit compares its title with the titles and descriptions of your other tasks on the same desk. It compares wording, not meaning, and uses no AI model or key, so the same work described in different words is not caught. It looks at tasks in `backlog`, `todo`, `doing`, `review`, and `stuck`, and at tasks finished in the last 30 days. It leaves out tasks in `qa` and cancelled tasks. `task_request_promote` runs the same check, and the approval card lists what it found under **Likely duplicates**.
+
+| Match | Score | What happens |
+|---|---|---|
+| Near | 0.50 or higher, but below 0.85 | The call goes through. The reply has a warning and the list of matching tasks. |
+| Strong | 0.85 or higher | The call is refused with `duplicate_task` and nothing is created. To go ahead, set `allow_duplicate` to true and give a `duplicate_reason` of at least 8 characters. |
+
 ## MCP tools
 
 | Tool | Scope | Role |
@@ -736,6 +766,9 @@ What you can see on the board follows [What a member can see](/docs/cockpit/feat
 | `task_cancel` | `tasks:write` | Cancel from an active status. Reason required |
 | `task_reassign` | `tasks:reassign` | Reassign. Handoff comment required |
 | `task_set_due` | `tasks:write` | Set or clear a task's due date |
+| `task_dependency_set` | `tasks:write` | Make one task wait for another, or change the conditions on a link |
+| `task_dependency_remove` | `tasks:write` | Delete a link. Does not start the waiting task |
+| `task_dependency_list` | `tasks:read` | List what a task waits for and what waits for it |
 | `task_update` | `tasks:write` | Change title, description, priority, due date, hidden date, desk, metadata, parent, and linked records. Not status, close gate, or assignee |
 
 ## HTTP endpoints
@@ -2995,7 +3028,7 @@ unlisted: false
 
 Routines bind recurring work to a schedule and a runtime without turning it into a workflow template.
 
-> **Self-hosted installs:** routines do not fire on a schedule and do not wake an agent. The scheduler and dispatch functions are not in the release. The routine rows and this screen exist, but nothing ticks them until you supply your own scheduler. See [Queues](/docs/cockpit/features/queues).
+> **Self-hosted installs:** routines do not fire on a schedule and do not wake an agent. The scheduler and dispatch functions are not in the release. The routine rows and this screen exist, but nothing ticks them until you supply your own scheduler. Background jobs such as search indexing and sync are separate and do run. See [Queues](/docs/cockpit/features/queues#background-jobs-on-a-self-hosted-install).
 
 Open **Routines** (`/settings/routines`). A routine is a cron or instant job bound to a desk and a runtime. Enable it before it can mint work. A disabled routine does not. `/settings/jobs` redirects here.
 
@@ -3626,7 +3659,7 @@ unlisted: false
 
 API keys let an agent call MCP as you, with only the scopes you put on the key, so a leaked token can be revoked without changing your password.
 
-Open **API Keys** (`/settings/keys`). A key is a personal access token. The value starts with `cbpat_` and is shown once. Store it outside the repo and outside the chat. Effective scopes are the union of the permission sets you attach plus any extra scopes. That union is what MCP checks. You can replace the sets or the extras later. Revoke is immediate for new calls.
+Open **API Keys** (`/settings/keys`). A key is a personal access token. The value starts with `cbpat_` and is shown once. Store it outside the repo and outside the chat. The form starts with five read scopes ticked under extra scopes: `accounts:read`, `activities:read`, `contacts:read`, `mentions:read` and `rag:read`. Untick any the key does not need. Effective scopes are the union of the permission sets you attach plus any extra scopes. That union is what MCP checks. You can replace the sets or the extras later. Revoke is immediate for new calls.
 
 TTL choices are 1 hour, 24 hours, 7 days (the form default), 30 days, or forever. OAuth sessions do not use this string. They use the signed-in user's scopes. Some writes, including `files:write`, `schedules:write`, and `workflows:write`, are token-only.
 
@@ -3899,8 +3932,8 @@ Expected result: an aggregate that includes health counts for the token's owner.
 
 ---
 title: Meeting pipeline
-description: Health of the meeting ingest lane, including sync drift.
-keywords: meeting pipeline, ingest, sync drift, extraction, health
+description: Set up Notion meeting sync, and see whether meetings are reaching Cockpit.
+keywords: meeting pipeline, Notion, meeting sync, meetings database, ingest, sync drift, extraction, health
 section: features
 order: 40
 status: published
@@ -3915,9 +3948,61 @@ Meeting pipeline shows whether meetings are making it into Cockpit, so a gap in 
 
 Open **Meeting Pipeline** (`/meeting-pipeline`). The panel is lane health: what synced, what is still drifting, and where extraction stands. Sync drift means meetings the calendar knows about that are not in the database yet. This page is not the review queue. Proposals wait on [Approvals](/docs/cockpit/features/approvals). The extraction contract is [Meetings and extraction](/docs/cockpit/features/meetings). Graph-wide counts are [KG Health](/docs/cockpit/features/kg-health).
 
+To bring meetings in from Notion, see [Notion meeting sync](#notion-meeting-sync).
+
 The screen only reads one session route. It does not ingest a meeting and it does not approve a card.
 
+## Notion meeting sync
+
+The sync saves the notes from one Notion database as meetings in Cockpit. A note is saved once its Summary is filled in and nobody has edited it for 8 minutes. It never changes anything in Notion. It calls no paid model.
+
+### What the database needs
+
+| Column | Type | Needed |
+|---|---|---|
+| `Summary` | Text | Yes. A note with an empty Summary is skipped. |
+| The title column | Title | Yes. Every Notion database has one, and any name works. |
+| `Date` | Date | No. Without it, or when it has no time, the meeting gets the time the page was created. |
+| `Event ID` or `Calendar Match` | Text | No. Links the meeting to its calendar event. |
+
+Column names are case-sensitive. Pages titled VOID are skipped.
+
+### Set it up
+
+Steps 1 to 3 need a person, because they handle a key. An agent can do the rest and ask you to approve.
+
+1. In Notion, create an internal integration and copy its token.
+2. In Notion, open your meetings database, open its menu, choose Connections, and add the integration.
+3. In Cockpit, open Integrations, then Notion. Save the token and the link of the database. Use the link of the database itself, opened as a full page, not a link to one note.
+4. Check it. An agent calls `meeting_sync_check`. It counts the notes a sync would save and saves none of them.
+5. Turn it on. The agent calls `background_job_propose` with the job `notion-sync-poll`. The card in Approvals shows the count. The sync starts when an admin approves it.
+
+To do steps 4 and 5 yourself, open Queues, find `notion-sync-poll` and choose Resume. Cockpit runs the check, shows the count and asks you to confirm.
+
+The sync runs at the start of each hour and saves up to 25 notes per run, newest first, so a large database takes several hours. The job cannot be turned on until a check has passed. A check counts for 7 days, and stops counting when you change the key or the database.
+
+### When something is missing
+
+| Message starts with | Do this |
+|---|---|
+| `This install has no first admin yet` | Run `node scripts/setup.mjs`. |
+| `No Notion key is saved` | Do step 1 and save the token. |
+| `Notion refused the key` | Copy the token again. It may have been replaced in Notion. |
+| `No meetings database is chosen` | Save the database link. |
+| `Notion cannot find the meetings database` | Do step 2, and check the link. |
+| `The Notion database has no "Summary" column` | Add a text column named `Summary`. |
+| `meeting note(s) were not saved` | Read the first error in the message. The next run tries those notes again. |
+
+The same messages are stored with each run in the `routine_runs` table. A failed scheduled run also shows in `cron_status`.
+
+Saving a meeting does not create follow-up tasks. That needs an agent.
+
 ## MCP tools
+
+| Tool | Scope | Role |
+|---|---|---|
+| `meeting_sync_check` | `work:read` | Counts the Notion notes a sync would save, or names the setting that is missing |
+| `background_job_propose` | `approvals:write` | Asks an admin to turn the sync on |
 
 No MCP tool returns this panel. Agents submit a meeting with `meeting_graph_checkin` (`graph:write`) and read extraction volume with `extraction_metrics` (`approvals:read`). Those calls do not replace the drift counts on this screen.
 
@@ -4051,22 +4136,53 @@ unlisted: false
 
 Queues show whether work is waiting, running, or stuck, so you can repair the clock without reading a database.
 
-> **Self-hosted installs:** the scheduler behind this screen is not in the release. The `ops-heartbeat` function, which runs a tick, and the dispatch function it calls are left out of the export. The screen loads and shows queue depth and leases. `run_now` calls that missing function and fails. `bootstrap` only re-registers the cron job that would call it. No tick fires on a clock. Routines do not start on a schedule until you supply your own scheduler.
+> **Self-hosted installs:** background jobs (search indexing, sync, workflow triggers) run from v0.1.8. See [below](#background-jobs-on-a-self-hosted-install). The agent scheduler is not in the release: the `ops-heartbeat` function, which wakes agents and ticks routines, is left out. So **Run tick now** fails, the master tick stays off, and routines do not start on a schedule until you supply your own scheduler.
 
 Open **Organization → Administration → Queues** (`/queue`). The panel is the tick snapshot: queue depth, in-progress leases, and recent ticks. From here you can repair the heartbeat cron (`bootstrap`) or dispatch a tick now (`run_now`). You can also enable or disable a job on the cron plane. Binding a routine to a runtime is saved through the jobs route.
 
 The screen only calls the session API. Agents do not administer the tick. They clock in when a task arrives. See [Work items](/docs/cockpit/features/work-items) and [Routines](/docs/cockpit/features/routines).
 
+## Background jobs on a self-hosted install
+
+The **System queues** table lists every background job with its schedule, its last run and whether it is on. 17 jobs start on. 8 start off, because they cost money, send email or need a choice from you first.
+
+The jobs that start off:
+
+| Job | What it does | What it needs |
+|---|---|---|
+| `notion-sync-poll` | Saves new meeting notes from Notion | A Notion key, a meetings database and a passed check. See [Notion meeting sync](/docs/cockpit/features/meeting-pipeline#notion-meeting-sync) |
+| `process-enrichment-jobs` | Links and enriches contacts and accounts | An xAI key, and an Exa key for web research |
+| `routine-cb-activity-classifier` | Labels new activities by how useful they are | An Anthropic key |
+| `routine-cb-activity-process` | Pulls people, companies and next steps out of labelled activities | An Anthropic key |
+| `routine-decision-worker` | Runs the decision flows you switched on | A key for the model those flows use |
+| `routine-icp-scoring-worker` | Scores accounts against your ideal customer profiles | An xAI key and an active profile |
+| `goose-runner-tick` | Runs queued Goose threads | The Goose runner address and secret, and a model key |
+| `resend-publisher-tick` | Sends newsletter issues that were approved and are due | A Resend key and a verified sender |
+
+All of them except the Notion sync can cost money or send email.
+
+- **Turn a job on or off:** open the row menu and choose **Resume** or **Pause**. If the change cannot be made, you see an error and the job stays as it was.
+- **Repair scheduled jobs** creates any job that is missing. It does not change which jobs are on. If setup has not run, it stops and names the command to run.
+- **Let an agent ask:** `background_job_propose` puts a card in Approvals. The job starts when an admin approves the card. An agent cannot approve it.
+
+**Last run** is the database step. A job that calls an Edge Function shows `succeeded` once the call is queued. For the function's own answer, use `cron_status`, which lists failed calls.
+
 ## MCP tools
 
-No MCP tool reads or repairs this queue. The agent-facing lease tools are `work_status` (`work:read`) and `work_heartbeat` (`work:write`). They describe one lease, not the operator snapshot on this screen.
+| Tool | Scope | Role |
+|---|---|---|
+| `background_jobs_list` | `work:read` | The background jobs: on or off, last run, what each needs, whether it costs money |
+| `background_job_propose` | `approvals:write` | Ask an admin to turn one job on |
+| `cron_status` | `work:read` | Recent runs and failures, including failed calls to functions |
+
+No MCP tool reads the ticks or leases on this screen. The agent-facing lease tools are `work_status` (`work:read`) and `work_heartbeat` (`work:write`). They describe one lease, not the operator snapshot on this screen.
 
 ## HTTP endpoints
 
 | Method | Path | Role |
 |---|---|---|
 | `GET` | `/cockpit/api/queue` | Snapshot the screen renders |
-| `POST` | `/cockpit/api/queue/heartbeat` | Body `action` is `bootstrap` or `run_now` |
+| `POST` | `/cockpit/api/queue/heartbeat` | Body `action` is `bootstrap` (repair scheduled jobs) or `run_now` |
 | `GET` | `/cockpit/api/ops/jobs` | Jobs shown beside the queue |
 | `POST` | `/cockpit/api/ops/jobs` | Enable or disable a job, or set a binding |
 
@@ -4080,7 +4196,32 @@ Row access is RLS by creator. Admins see all rows. Members see their own.
 
 ## Agent example
 
-There is no queue tool. Call `work_status` for the lease you hold.
+Ask for a background job to be turned on:
+
+```json
+{
+  "tool": "background_job_propose",
+  "arguments": {
+    "jobname": "routine-cb-activity-classifier",
+    "reason": "The Anthropic key is saved and new activities have no label."
+  }
+}
+```
+
+Expected result: one pending approval. Nothing runs yet. A second call returns the same card. `already_on` means the job is running.
+
+```json
+{
+  "ok": true,
+  "pending_approval": true,
+  "approval_id": "approval-1",
+  "jobname": "routine-cb-activity-classifier",
+  "created": true
+}
+```
+
+
+To read a lease, call `work_status` for the lease you hold.
 
 ```json
 {
@@ -4390,6 +4531,9 @@ Runtime principals use PAT scope `goose:ask` to enqueue read-only internal reque
 | `work_clock_out` | `work:write` | Release a work item that has no task. | `work_item_id`, `status` (`done`, `failed`, `skipped`), `result`, `error` |
 | `work_status` | `work:read` | Read by exactly one selector. | `work_item_id`, or `kind` plus `ref`, or `run_id` |
 | `dispatch_health` | `work:read` | Recent dispatch results per agent runtime, with an error class (`auth`, `billing`, `network`, `timeout`, and others) and a healthy flag. Read-only. | `runtime_id`, `since_hours`, `limit_per_runtime`, `only_failing` |
+| `background_jobs_list` | `work:read` | The background jobs of the install: what each does, on or off, schedule, last run, what it needs, and whether it costs money or sends anything. Read-only. | none |
+| `meeting_sync_check` | `work:read` | Count the Notion meeting notes a sync would save, and save none of them. When the setup is incomplete it returns `ok: false` and names the missing setting. The job `notion-sync-poll` cannot be turned on until a check has passed. | none |
+| `background_job_propose` | `approvals:write` | Ask an admin to turn on one background job. Creates one pending `background_job_enable` card. Nothing changes until an admin approves it, and an agent cannot approve it. | `jobname`, `reason` |
 | `cron_status` | `work:read` | Scheduled database jobs with their last run and recent failures, plus a summary of outbound HTTP responses. Never returns a job's command. Read-only. | `jobname_like`, `only_failing`, `since_hours` |
 | `runtime_token_health` | `work:read` | Health of each runtime's routine token, read from real dispatch results: `auth_failing` (the last dispatch got 401 or 403), `no_secret`, `failing_other`, `no_recent_dispatch` or `ok`. A 401 or 403 also raises a Cockpit alert. Sends nothing and never reads a secret. Read-only. | `runtime_id`, `since_hours` |
 

@@ -34,9 +34,8 @@ import { queryDatabase, type NotionPage } from "./notionApi.ts";
 import {
   classifyMeetingReadiness,
   type MeetingCandidate,
-  MEETING_NOTES_DB_ID_DEFAULT,
 } from "./notionMeetingReadiness.ts";
-import { getIntegrationSecret } from "./integrationSecret.ts";
+import { checkMeetingDatabase, meetingDatabaseId, meetingSyncToken, MeetingSyncConfigError } from "./notionMeetingDatabase.ts";
 import { meetingContentHash, plainNotionPageId } from "./notionMeetingContentHash.ts";
 
 // Re-export the readiness surface so existing importers keep one entry point.
@@ -185,12 +184,6 @@ async function writeWatermark(
     .eq("only_row", true);
 }
 
-async function meetingToken(sb: SupabaseClient): Promise<string> {
-  const t = await getIntegrationSecret(sb, "notion", "token");
-  if (!t) throw new Error("NOTION_INTEGRATION_TOKEN not set");
-  return t;
-}
-
 /**
  * Run one poll pass. Injectable `dispatch` so the event-mint path (step 2)
  * and tests can substitute; when omitted, mint is skipped (upsert-only).
@@ -207,7 +200,6 @@ export async function runMeetingPoll(
   const bufferHours = opts.watermarkBufferHours ?? 0.25;
   const minSummaryChars = opts.minSummaryChars ?? 1;
   const nowMs = opts.nowMs ?? Date.now();
-  const dbId = opts.dbId ?? Deno.env.get("NOTION_MEETING_NOTES_DB_ID") ?? MEETING_NOTES_DB_ID_DEFAULT;
   const maxDispatch = Math.max(0, Number(opts.maxDispatch ?? 0));  // 0 = uncapped
   const maxAgeHours = opts.maxAgeHours ?? lookbackHours;
   const backfill = opts.backfill === true;
@@ -257,7 +249,10 @@ export async function runMeetingPoll(
 
   let pages: NotionPage[];
   try {
-    const res = await queryDatabase(await meetingToken(sb), dbId, {
+    const token = await meetingSyncToken(sb);
+    const dbId = await meetingDatabaseId(sb, opts.dbId);
+    await checkMeetingDatabase(token, dbId);
+    const res = await queryDatabase(token, dbId, {
       filter: {
         timestamp: "last_edited_time",
         last_edited_time: { on_or_after: since },
@@ -270,6 +265,7 @@ export async function runMeetingPoll(
     // what we actually saw (pages are ascending), so the next tick continues.
     if (res.hasMore) report.partial = true;
   } catch (e) {
+    if (e instanceof MeetingSyncConfigError) throw e;
     report.ok = false;
     report.errors.push(`notion_query: ${e instanceof Error ? e.message : String(e)}`);
     return report;
@@ -396,6 +392,7 @@ export async function runMeetingPoll(
         }
       }
     } catch (e) {
+      report.ok = false;
       report.errors.push(`upsert ${c.notionPageId}: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       rpcCalls += 1;

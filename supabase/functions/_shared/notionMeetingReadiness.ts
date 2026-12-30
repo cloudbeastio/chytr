@@ -16,9 +16,11 @@ import { plainText, type NotionPage, type NotionProp } from "./notionApi.ts";
 // Notion "Meeting Notes" DATABASE id (from the DB URL, the operator 2026-07-29) — the id
 // REST /databases/{id}/query wants. NOTE this differs from the data-source /
 // collection id (00000000-0000-4000-a000-c558dbf0222c) the Notion MCP uses.
-// Overridable via env NOTION_MEETING_NOTES_DB_ID or the poll's db_id body param.
+// Used only when nothing is saved under Integrations (notion.meetings_database), the
+// NOTION_MEETING_NOTES_DB_ID secret is unset and the request names no db_id. A self-hosted
+// install ships with no default (scripts/oss/manifest.json) and has to choose one.
 // The DB must also be shared with the the private repo REST integration.
-export const MEETING_NOTES_DB_ID_DEFAULT = "00000000-0000-4000-a000-f181c5c5f5de";
+export const MEETING_NOTES_DB_ID_DEFAULT = "";
 
 // The property the AI Notetaker populates at meeting END (verified 2026-07-29:
 // present on un-enriched rows, absent mid-call). This is the readiness signal.
@@ -72,7 +74,9 @@ export function classifyMeetingReadiness(
   const props: Record<string, NotionProp> = page.properties ?? {};
   const summary = (plainText(props[SUMMARY_PROP]) ?? "").trim();
   const summaryLen = summary.length;
-  const title = (plainText(props[TITLE_PROP]) ?? "").trim() || null;
+  // Every Notion database has exactly one title column, whatever it is called.
+  const titleValue = props[TITLE_PROP] ?? Object.values(props).find((x) => x?.type === "title");
+  const title = (plainText(titleValue) ?? "").trim() || null;
 
   // Date property may be absent on un-enriched rows; the per-note agent recovers
   // the real start via calendar match. This is only a placeholder occurred_at.

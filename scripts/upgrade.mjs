@@ -23,6 +23,10 @@
 // are kept). Hosted throwaway: "supabase db push", then "supabase functions deploy".
 // "supabase functions deploy" against a hosted project is not yet tested.
 //
+// Then the background jobs. Local: the database stores the address it calls Edge Functions on, makes its
+// job secret if it has none, and creates the jobs this release adds. A job you switched on or off stays
+// that way. Hosted: the run prints the command that does the same.
+//
 // Log: one JSON line per step in upgrade-logs/upgrade-<UTC time>.log (target, versions from and to,
 // each command, result, time). The log and the output never hold keys, passwords or connection strings.
 //
@@ -34,6 +38,10 @@ import { appendFileSync, mkdirSync, writeFileSync, existsSync, readFileSync, rea
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+
+// The API gateway's name on a local stack's own Docker network (127.0.0.1 there is the database itself).
+const LOCAL_JOBS_URL = "http://api.supabase.internal:8000";
+const HOSTED_JOBS_STEP = "SUPABASE_URL=<project url> SUPABASE_SERVICE_ROLE_KEY=<key> node scripts/setup.mjs --jobs-only";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -483,9 +491,11 @@ async function runUpgrade(opts, deps = defaultDeps()) {
       }
       plan.push("supabase stop");
       plan.push("supabase start");
+      plan.push("set up background jobs");
     } else {
       plan.push("supabase db push --yes");
       plan.push(`supabase functions deploy --project-ref ${linkedRef}`);
+      plan.push(`then you run: ${HOSTED_JOBS_STEP}`);
     }
     logLine("dry-run", null, "skipped", null, `plan: ${plan.join("; ")}`);
     print(`upgrade: dry-run: ${plan.join("; ")}`);
@@ -657,7 +667,32 @@ async function runUpgrade(opts, deps = defaultDeps()) {
     logLine("check result", null, "skipped", null, "not checked on a hosted target");
   }
 
-  // Step 7: Done
+  // Step 7: Background jobs
+  if (mode === "local") {
+    const preJobs = recheck();
+    if (!preJobs.ok) {
+      logLine("background jobs", null, "refused", null, `the target changed before: background jobs (${preJobs.reason})`);
+      print("upgrade: refused: the target changed before: background jobs");
+      return 3;
+    }
+    const sql = `select r->>'ok' || '|' || jsonb_array_length(r->'created') || '|' || jsonb_array_length(r->'on') || '|' || jsonb_array_length(r->'off') from public.background_jobs_setup('${LOCAL_JOBS_URL}') r`;
+    const start = Date.now();
+    const result = deps.run("psql", ["-X", "-q", "-tA", "-v", "ON_ERROR_STOP=1", "-c", sql], { env: getDbEnv(preJobs.target.dbUrl, deps.env) });
+    const ms = Date.now() - start;
+    const m = /^true\|(\d+)\|(\d+)\|(\d+)$/.exec(result.stdout.trim());
+    if (result.status !== 0 || !m) {
+      logLine("background jobs", "background_jobs_setup", "failed", ms, (result.stdout + result.stderr).slice(-2000));
+      print(`upgrade: failed: background jobs: ${(result.stderr || result.stdout).slice(0, 300)}`);
+      return 1;
+    }
+    logLine("background jobs", "background_jobs_setup", "ok", ms, `created=${m[1]} on=${m[2]} off=${m[3]}`);
+    print(`upgrade: background jobs: ${m[1]} created, ${m[2]} on, ${m[3]} off`);
+  } else {
+    logLine("background jobs", null, "skipped", null, `run: ${HOSTED_JOBS_STEP}`);
+    print(`upgrade: background jobs are not set up on a hosted target. Run: ${HOSTED_JOBS_STEP}`);
+  }
+
+  // Step 8: Done
   const appliedCount = mode === "local" ? pending.length : 1;
   logLine("done", null, "ok", null, `from=${fromVersion} to=${toVersion} applied=${appliedCount}`);
   print(`upgrade: done. ${fromVersion} -> ${toVersion}. Log: ${logFilePath}`);

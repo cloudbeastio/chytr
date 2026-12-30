@@ -6,6 +6,10 @@
 // them the owner of the install, and runs supabase/seed.sql again so the default
 // project exists. Records that agents create are owned by this person.
 //
+// Then it sets up the background jobs: it stores the address the database calls Edge
+// Functions on, has the database make its own job secret, and creates the jobs. Jobs that
+// call a paid model or send email are created switched off.
+//
 // The first admin is created with a fixed user id (OWNER_ID below). The database
 // assigns that id as the owner of records made by agents and background jobs, so
 // it has to belong to a real person. A user added by hand in the Supabase
@@ -14,8 +18,12 @@
 //
 // Usage:   node scripts/setup.mjs [--email <address>]
 //          SETUP_EMAIL=<address> node scripts/setup.mjs     (unattended)
+//          node scripts/setup.mjs --jobs-only    set up the background jobs and stop.
+//          Use it after upgrading a hosted project. Needs no email and no DATABASE_URL.
 // Env:     SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL. On a local
 //          stack they are read from "supabase status" when not set.
+//          JOBS_PROJECT_URL: the address the database reaches your project on, when it is
+//          not SUPABASE_URL. A local stack uses the address inside its own Docker network.
 // Needs:   Node 22+, psql.
 // Safe to run again with the same address. A different address is refused.
 // Exit:    0 done, 1 failed, 2 bad usage or missing settings.
@@ -27,6 +35,10 @@ import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
 const OWNER_ID = "00000000-0000-0000-0000-000000000001";
+
+// Inside a local stack 127.0.0.1 is the database container itself. The Supabase CLI gives the API
+// gateway this name on the stack's own network.
+const LOCAL_JOBS_URL = "http://api.supabase.internal:8000";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = join(scriptDir, "..");
@@ -41,11 +53,14 @@ function parseArgs() {
   const argv = process.argv.slice(2);
   let email = null;
   let help = false;
+  let jobsOnly = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--help" || arg === "-h") {
       help = true;
+    } else if (arg === "--jobs-only") {
+      jobsOnly = true;
     } else if (arg === "--email") {
       i++;
       if (i < argv.length) {
@@ -65,17 +80,17 @@ function parseArgs() {
     process.stdout.write(
       "Usage: node scripts/setup.mjs [--email <email>] [<email>]\n" +
         "  --email <email>  Set the first admin email\n" +
+        "  --jobs-only      Only set up the background jobs\n" +
         "  --help           Show this help\n" +
-        "  Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL\n"
+        "  Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL, JOBS_PROJECT_URL\n"
     );
     process.exit(0);
   }
 
-  return email;
+  return { email, jobsOnly };
 }
 
-async function resolveEmail() {
-  let email = parseArgs();
+async function resolveEmail(email) {
 
   if (email === null) {
     email = process.env.SETUP_EMAIL;
@@ -109,12 +124,12 @@ async function resolveEmail() {
   return email;
 }
 
-function resolveConfig() {
+function resolveConfig({ needDb = true } = {}) {
   let url = process.env.SUPABASE_URL;
   let key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   let db = process.env.DATABASE_URL;
 
-  if (!url || !key || !db) {
+  if (!url || !key || (needDb && !db)) {
     try {
       const out = execFileSync("supabase", ["status", "-o", "env"], {
         cwd: root,
@@ -141,7 +156,7 @@ function resolveConfig() {
   const missing = [];
   if (!url) missing.push("SUPABASE_URL");
   if (!key) missing.push("SUPABASE_SERVICE_ROLE_KEY");
-  if (!db) missing.push("DATABASE_URL");
+  if (needDb && !db) missing.push("DATABASE_URL");
 
   if (missing.length > 0) {
     process.stderr.write(
@@ -179,8 +194,32 @@ async function api(url, key, method, path, body) {
   return { status: res.status, json };
 }
 
+function jobsUrl(url) {
+  if (process.env.JOBS_PROJECT_URL) return process.env.JOBS_PROJECT_URL.trim().replace(/\/+$/, "");
+  const host = new URL(url).hostname;
+  return ["127.0.0.1", "localhost", "[::1]"].includes(host) ? LOCAL_JOBS_URL : url;
+}
+
+async function setUpJobs(url, key) {
+  process.stdout.write("setup: setting up background jobs\n");
+  const target = jobsUrl(url);
+  const res = await api(url, key, "POST", "/rest/v1/rpc/background_jobs_setup", { p_project_url: target });
+  if (res.status !== 200 || res.json?.ok !== true) {
+    fail(`background jobs were not set up: ${res.status} ${res.json?.message || JSON.stringify(res.json)}`);
+  }
+  const { on = [], off = [] } = res.json;
+  process.stdout.write(`setup: background jobs call ${target}. ${on.length} on, ${off.length} off.\n`);
+  if (off.length > 0) process.stdout.write(`setup: off until you turn them on: ${off.join(", ")}\n`);
+}
+
 async function main() {
-  const email = await resolveEmail();
+  const args = parseArgs();
+  if (args.jobsOnly) {
+    const { url, key } = resolveConfig({ needDb: false });
+    await setUpJobs(url, key);
+    return;
+  }
+  const email = await resolveEmail(args.email);
   const { url, key, db } = resolveConfig();
 
   // Step 1: Create or verify first admin user
@@ -281,7 +320,10 @@ async function main() {
     fail("the default project was not created by supabase/seed.sql");
   }
 
-  // Step 5: Done
+  // Step 5: Background jobs
+  await setUpJobs(url, key);
+
+  // Step 6: Done
   process.stdout.write(`setup: done. First admin and owner: ${email}\n`);
   process.stdout.write(`setup: user id: ${OWNER_ID}\n`);
   process.stdout.write("setup: sign in at /login with that address and the one-time code from the email.\n");

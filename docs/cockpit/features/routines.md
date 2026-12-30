@@ -14,7 +14,7 @@ unlisted: false
 
 Routines bind recurring work to a schedule and a runtime without turning it into a workflow template.
 
-> **Self-hosted installs:** routines do not fire on a schedule and do not wake an agent. The scheduler and dispatch functions are not in the release. The routine rows and this screen exist, but nothing ticks them until you supply your own scheduler. See [Queues](/docs/cockpit/features/queues).
+> **Self-hosted installs:** routines do not fire on a schedule and do not wake an agent. The scheduler and dispatch functions are not in the release. The routine rows and this screen exist, but nothing ticks them until you supply your own scheduler. Background jobs such as search indexing and sync are separate and do run. See [Queues](/docs/cockpit/features/queues#background-jobs-on-a-self-hosted-install).
 
 Open **Routines** (`/settings/routines`). A routine is a cron or instant job bound to a desk and a runtime. Enable it before it can mint work. A disabled routine does not. `/settings/jobs` redirects here.
 

@@ -14,22 +14,53 @@ unlisted: false
 
 Queues show whether work is waiting, running, or stuck, so you can repair the clock without reading a database.
 
-> **Self-hosted installs:** the scheduler behind this screen is not in the release. The `ops-heartbeat` function, which runs a tick, and the dispatch function it calls are left out of the export. The screen loads and shows queue depth and leases. `run_now` calls that missing function and fails. `bootstrap` only re-registers the cron job that would call it. No tick fires on a clock. Routines do not start on a schedule until you supply your own scheduler.
+> **Self-hosted installs:** background jobs (search indexing, sync, workflow triggers) run from v0.1.8. See [below](#background-jobs-on-a-self-hosted-install). The agent scheduler is not in the release: the `ops-heartbeat` function, which wakes agents and ticks routines, is left out. So **Run tick now** fails, the master tick stays off, and routines do not start on a schedule until you supply your own scheduler.
 
 Open **Organization → Administration → Queues** (`/queue`). The panel is the tick snapshot: queue depth, in-progress leases, and recent ticks. From here you can repair the heartbeat cron (`bootstrap`) or dispatch a tick now (`run_now`). You can also enable or disable a job on the cron plane. Binding a routine to a runtime is saved through the jobs route.
 
 The screen only calls the session API. Agents do not administer the tick. They clock in when a task arrives. See [Work items](/docs/cockpit/features/work-items) and [Routines](/docs/cockpit/features/routines).
 
+## Background jobs on a self-hosted install
+
+The **System queues** table lists every background job with its schedule, its last run and whether it is on. 17 jobs start on. 8 start off, because they cost money, send email or need a choice from you first.
+
+The jobs that start off:
+
+| Job | What it does | What it needs |
+|---|---|---|
+| `notion-sync-poll` | Saves new meeting notes from Notion | A Notion key, a meetings database and a passed check. See [Notion meeting sync](/docs/cockpit/features/meeting-pipeline#notion-meeting-sync) |
+| `process-enrichment-jobs` | Links and enriches contacts and accounts | An xAI key, and an Exa key for web research |
+| `routine-cb-activity-classifier` | Labels new activities by how useful they are | An Anthropic key |
+| `routine-cb-activity-process` | Pulls people, companies and next steps out of labelled activities | An Anthropic key |
+| `routine-decision-worker` | Runs the decision flows you switched on | A key for the model those flows use |
+| `routine-icp-scoring-worker` | Scores accounts against your ideal customer profiles | An xAI key and an active profile |
+| `goose-runner-tick` | Runs queued Goose threads | The Goose runner address and secret, and a model key |
+| `resend-publisher-tick` | Sends newsletter issues that were approved and are due | A Resend key and a verified sender |
+
+All of them except the Notion sync can cost money or send email.
+
+- **Turn a job on or off:** open the row menu and choose **Resume** or **Pause**. If the change cannot be made, you see an error and the job stays as it was.
+- **Repair scheduled jobs** creates any job that is missing. It does not change which jobs are on. If setup has not run, it stops and names the command to run.
+- **Let an agent ask:** `background_job_propose` puts a card in Approvals. The job starts when an admin approves the card. An agent cannot approve it.
+
+**Last run** is the database step. A job that calls an Edge Function shows `succeeded` once the call is queued. For the function's own answer, use `cron_status`, which lists failed calls.
+
 ## MCP tools
 
-No MCP tool reads or repairs this queue. The agent-facing lease tools are `work_status` (`work:read`) and `work_heartbeat` (`work:write`). They describe one lease, not the operator snapshot on this screen.
+| Tool | Scope | Role |
+|---|---|---|
+| `background_jobs_list` | `work:read` | The background jobs: on or off, last run, what each needs, whether it costs money |
+| `background_job_propose` | `approvals:write` | Ask an admin to turn one job on |
+| `cron_status` | `work:read` | Recent runs and failures, including failed calls to functions |
+
+No MCP tool reads the ticks or leases on this screen. The agent-facing lease tools are `work_status` (`work:read`) and `work_heartbeat` (`work:write`). They describe one lease, not the operator snapshot on this screen.
 
 ## HTTP endpoints
 
 | Method | Path | Role |
 |---|---|---|
 | `GET` | `/cockpit/api/queue` | Snapshot the screen renders |
-| `POST` | `/cockpit/api/queue/heartbeat` | Body `action` is `bootstrap` or `run_now` |
+| `POST` | `/cockpit/api/queue/heartbeat` | Body `action` is `bootstrap` (repair scheduled jobs) or `run_now` |
 | `GET` | `/cockpit/api/ops/jobs` | Jobs shown beside the queue |
 | `POST` | `/cockpit/api/ops/jobs` | Enable or disable a job, or set a binding |
 
@@ -43,7 +74,32 @@ Row access is RLS by creator. Admins see all rows. Members see their own.
 
 ## Agent example
 
-There is no queue tool. Call `work_status` for the lease you hold.
+Ask for a background job to be turned on:
+
+```json
+{
+  "tool": "background_job_propose",
+  "arguments": {
+    "jobname": "routine-cb-activity-classifier",
+    "reason": "The Anthropic key is saved and new activities have no label."
+  }
+}
+```
+
+Expected result: one pending approval. Nothing runs yet. A second call returns the same card. `already_on` means the job is running.
+
+```json
+{
+  "ok": true,
+  "pending_approval": true,
+  "approval_id": "approval-1",
+  "jobname": "routine-cb-activity-classifier",
+  "created": true
+}
+```
+
+
+To read a lease, call `work_status` for the lease you hold.
 
 ```json
 {

@@ -69,6 +69,21 @@ On Vercel, set the root directory to `apps/cockpit` and set the variables above 
 
 `npm run build` reads `.env.local`, and the client inlines the `NEXT_PUBLIC_*` values at build time, so set them before you build. `npm run start` serves on port 3000. The build copies docs from `docs/cockpit` in the export, or from `docs/public/cockpit` in the source repo. A clean export build completes.
 
+### If port 3000 is taken
+
+`npm run start` stops with `EADDRINUSE`. Pick a free port, for example 3100:
+
+1. In `apps/cockpit/.env.local`, set `COCKPIT_APP_URL=http://127.0.0.1:3100`. It is read when the app starts, so you do not need to build again.
+2. From `apps/cockpit`, start the app on that port:
+
+   ```bash
+   npm run start -- -p 3100
+   ```
+
+3. In your local copy of `supabase/config.toml`, add `"http://127.0.0.1:3100/**"` to `additional_redirect_urls`, then run `supabase stop` and `supabase start`. Invite links need this. Signing in with the code works without it.
+
+Use the new port wherever these pages say 3000, including the MCP address: `http://127.0.0.1:3100/api/mcp`. If you connect a provider such as Google, also set the function secret `OAUTH_UI_RETURN_ORIGINS` to the exact origin you open in the browser. Without it, the provider does not send you back to Cockpit.
+
 ## Auth URLs
 
 Set `COCKPIT_APP_URL` to the Cockpit origin, for example `https://cockpit.example.com`. Invites redirect to `https://cockpit.example.com/login`.

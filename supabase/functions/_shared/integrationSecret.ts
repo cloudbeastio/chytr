@@ -16,6 +16,7 @@ export const INTEGRATION_ENV: Record<string, EnvSpec> = {
   "xai.management_api_key": { name: "XAI_MANAGEMENT_API_KEY" },
   "exa.api_key": { name: "EXA_API_KEY" },
   "notion.token": { name: "NOTION_INTEGRATION_TOKEN", aliases: ["NOTION_INTERNAL_TOKEN"] },
+  "notion.meetings_database": { name: "NOTION_MEETING_NOTES_DB_ID" },
   "google.client_id": { name: "GOOGLE_OAUTH_CLIENT_ID" },
   "google.client_secret": { name: "GOOGLE_OAUTH_CLIENT_SECRET" },
   "github.oauth_client_id": { name: "GITHUB_OAUTH_CLIENT_ID" },

@@ -121,8 +121,11 @@ export const PROVIDERS: ProviderDef[] = [
     purpose: "Meeting notes and documents",
     action: "Add token",
     glyph: "N",
-    info: "Create an internal integration in Notion. Share the pages you want Cockpit to read with it, then add its token here.",
-    fields: [slot("notion", "token", "Integration token")],
+    info: "Create an internal integration in Notion and add its token here. For meeting sync, share your meetings database with that integration and paste the database link.",
+    fields: [
+      slot("notion", "token", "Integration token"),
+      slot("notion", "meetings_database", "Meetings database", false, { placeholder: "https://www.notion.so/…" }),
+    ],
   },
   {
     id: "exa",

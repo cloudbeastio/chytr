@@ -43,7 +43,7 @@ try {
     if (r.status !== 0) throw new Error(`migration ${f} did not apply`);
   }
 
-  if (q("select to_regnamespace('cron') is not null").out === "t") check("no scheduled cron jobs ship", q("select count(*) from cron.job").out === "0", q("select string_agg(jobname, ',') from cron.job").out);
+  if (q("select to_regnamespace('cron') is not null").out === "t") check("the migrations schedule no cron job (setup creates them)", q("select count(*) from cron.job").out === "0", q("select string_agg(jobname, ',') from cron.job").out);
   const empty = cfg.emptyTables.map((t) => [t, q(`select count(*) from ${t}`).out]);
   check("no seed rows in data tables", empty.every(([, n]) => n === "0"), JSON.stringify(empty));
   // The first admin holds the install owner id (scripts/setup.mjs creates the user with it). The
@@ -78,6 +78,123 @@ try {
   check("a second bootstrap_owner is refused", !b2.ok && /owner already set/.test(b2.err), b2.err);
   const b3 = qAs("service_role", "select public.bootstrap_owner('ci-hand@example.com')");
   check("another user cannot claim afterwards", !b3.ok && /owner already set/.test(b3.err), b3.err);
+  {
+    // A new install must be able to save an integration key. The slot list ships as rows; the value
+    // goes to Vault and no signed-in user, admin included, can read it back.
+    const asOwner = (sql) => q(`set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false), set_config('request.jwt.claim.role','authenticated',false), set_config('request.jwt.claims','{"sub":"${OWNER}","role":"authenticated"}',false); ${sql}`);
+
+    const slotCount = q("select count(*) from public.integration_slots");
+    check("the key-slot list ships with the install (public.integration_slots)", slotCount.ok && parseInt(slotCount.out.trim(), 10) > 0, slotCount.out);
+
+    const KEY = "smoke-exa-key-9f3a";
+    const setRes = asOwner(`select public.integration_credential_set('exa','api_key','${KEY}')`);
+    check("the first admin can save an integration key", setRes.ok, setRes.err);
+
+    const vaultRes = q(`select d.decrypted_secret from public.integration_secrets s join vault.decrypted_secrets d on d.id = s.vault_secret_id where s.integration_key='exa' and s.slot='api_key'`);
+    check("the saved key is in Vault", vaultRes.ok && vaultRes.out.trim() === KEY, vaultRes.out);
+
+    const r1 = asOwner("select count(*) from public.integration_secrets"); // refused, or RLS shows no row
+    const hidden = !r1.ok || r1.out.split("\n").pop() === "0";
+    const r2 = asOwner("select * from public.integration_slots_status()");
+    const r3 = asOwner("select public.integration_secret_get('exa','api_key')");
+    check("the saved key is write-only for a signed-in admin", hidden && r2.ok && !r2.out.includes(KEY) && !r3.ok, `hidden=${hidden} r2.ok=${r2.ok} r3.ok=${r3.ok}`);
+
+    const badSlot = asOwner(`select public.integration_credential_set('no-such','slot','x')`);
+    check("a slot that is not in the list is refused as unknown_slot", !badSlot.ok && /unknown_slot/.test(badSlot.err || ""), badSlot.err);
+
+    q("delete from public.integration_audit where integration_key='exa'");
+    q("delete from vault.secrets where id in (select vault_secret_id from public.integration_secrets where integration_key='exa')");
+    q("delete from public.integration_secrets where integration_key='exa'");
+  }
+  if (q("select to_regnamespace('cron') is not null").out === "t") {
+    // The database starts the workers. Setup creates exactly the jobs in the list; a job that costs money
+    // or sends anything starts off.
+    const JOBS = cfg.backgroundJobs;
+    let r = q("select count(*) from cron.job");
+    check("no background job exists before setup", r.out === "0", r.err);
+    r = qAs("anon", "select public.background_jobs_setup('http://api.supabase.internal:8000')");
+    check("background_jobs_setup is refused to anon", !r.ok && /permission denied/.test(r.err), r.err);
+    r = qAs("authenticated", "select public.background_jobs_setup('http://api.supabase.internal:8000')");
+    check("background_jobs_setup is refused to authenticated", !r.ok && /permission denied/.test(r.err), r.err);
+    r = qAs("service_role", "select public.background_jobs_setup('https://x.example.com/rest')");
+    check("background_jobs_setup refuses an address with a path", !r.ok && /project URL must look like/.test(r.err), r.err);
+    r = qAs("service_role", "select public.background_jobs_setup('http://api.supabase.internal:8000')");
+    check("background_jobs_setup creates the jobs", r.ok, r.err);
+    r = q("select string_agg(jobname, ',' order by jobname collate \"C\") from cron.job where active");
+    check("the jobs that are on are exactly the expected list", r.out === [...JOBS.on].sort().join(","), r.out);
+    r = q("select string_agg(jobname, ',' order by jobname collate \"C\") from cron.job where not active");
+    check("the jobs that are off are exactly the expected list", r.out === [...JOBS.off].sort().join(","), r.out);
+    r = q("select count(*) from cron.job c join public.background_job_catalog cat using(jobname) where c.active and (cat.spends_model or cat.sends_outbound)");
+    check("no job that spends money or sends anything is on", r.out === "0", r.out);
+    r = q("select count(*) from public.routine_config where enabled");
+    check("no worker that calls a model is switched on", r.out === "0", r.out);
+    r = q("select length(decrypted_secret) from vault.decrypted_secrets where name='edge_cron_secret'");
+    check("the job secret is random and stored in Vault", r.out === "64", r.out);
+    r = q("select jobname from public.background_job_catalog order by sort");
+    const failures = [];
+    for (const name of r.out.split("\n")) {
+      const cmd = q(`select command from public.background_job_catalog where jobname='${name}'`).out;
+      const rr = q(cmd);
+      if (!rr.ok) failures.push(`${name}: ${rr.err}`);
+    }
+    check("every job command runs", failures.length === 0, failures.join("; "));
+    q("select cron.alter_job(job_id := (select jobid from cron.job where jobname='notion-sync-poll'), active := true)");
+    q("select cron.alter_job(job_id := (select jobid from cron.job where jobname='goose-prune'), active := false)");
+    const secretBefore = q("select decrypted_secret from vault.decrypted_secrets where name='edge_cron_secret'").out;
+    r = qAs("service_role", "select public.background_jobs_setup('http://api.supabase.internal:8000')");
+    const parsed = r.ok ? JSON.parse(r.out.split("\n").pop()) : { created: [r.err] };
+    const secretAfter = q("select decrypted_secret from vault.decrypted_secrets where name='edge_cron_secret'").out;
+    const notionActive = q("select active from cron.job where jobname='notion-sync-poll'").out;
+    const gooseActive = q("select active from cron.job where jobname='goose-prune'").out;
+    check("running setup again changes nothing", parsed.created.length === 0 && parsed.secret_created === false && secretBefore === secretAfter && notionActive === "t" && gooseActive === "f", JSON.stringify(parsed));
+
+    // An agent asks, a person decides. The agent's own approval is refused and the job stays off.
+    const asAdmin = (sql) => q(`set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false), set_config('request.jwt.claim.role','authenticated',false), set_config('request.jwt.claims','{"sub":"${OWNER}","role":"authenticated"}',false); ${sql}`);
+    const isOn = (name) => q(`select active from cron.job where jobname='${name}'`).out === "t";
+    const card = "(select id from public.approvals where item_type='background_job_enable')";
+    r = qAs("service_role", "select public.background_job_propose('resend-publisher-tick', 'smoke')->>'pending_approval'");
+    check("an agent can propose turning a job on, and it stays off", r.ok && r.out.endsWith("true") && !isOn("resend-publisher-tick"), r.err || r.out);
+    r = qAs("service_role", `select public.resolve_approval(${card}, 'approved', null, 'smoke', 'agent')`);
+    check("an agent cannot approve the card", !r.ok && !isOn("resend-publisher-tick"), r.err || r.out);
+    r = asAdmin(`select public.resolve_approval(${card}, 'approved')->>'resolved'`);
+    check("the first admin approves the card and the job is on", r.ok && isOn("resend-publisher-tick"), r.err || r.out);
+    r = asAdmin("select public.ops_cron_set_active('resend-publisher-tick', false)");
+    check("the Queues switch turns a job off", r.ok && !isOn("resend-publisher-tick"), r.err || r.out);
+    r = asAdmin("select public.ops_cron_set_active('no-such-job', true)");
+    check("the Queues switch refuses a job that is not in the list", !r.ok, r.out);
+    q("select cron.unschedule('process-rag-jobs')");
+    r = asAdmin("select public.ops_heartbeat_bootstrap()->'created'");
+    check("the Queues repair button creates a missing job", r.ok && isOn("process-rag-jobs"), r.err || r.out);
+    // The Notion sync saves real notes, so turning it on needs a passed check first, whoever asks.
+    const NOTION = "notion-sync-poll";
+    const run = (status, error, opts = '{"dryRun":true}') => q(`insert into public.routine_runs (routine_slug, status, error, started_at, finished_at, metadata) values ('notion-sync', '${status}', ${error ? `'${error}'` : "null"}, clock_timestamp(), clock_timestamp(), '{"opts":${opts},"report":{"missing_ready":3}}')`);
+    q(`select cron.alter_job(job_id := (select jobid from cron.job where jobname='${NOTION}'), active := false)`);
+    r = asAdmin(`select public.ops_cron_set_active('${NOTION}', true)`);
+    check("the Notion sync cannot be turned on before a check", !r.ok && /has not been checked yet/.test(r.err) && !isOn(NOTION), r.err || r.out);
+    run("error", "No Notion key is saved.");
+    r = qAs("service_role", `select public.background_job_propose('${NOTION}', 'smoke')`);
+    check("an agent cannot ask for it after a failed check, and is told why", r.ok && /check_required/.test(r.out) && /No Notion key is saved/.test(r.out), r.err || r.out);
+    run("success", null, '{"dryRun":true,"dbId":"another"}');
+    r = asAdmin(`select public.ops_cron_set_active('${NOTION}', true)`);
+    check("a check of some other database does not count", !r.ok && !isOn(NOTION), r.err || r.out);
+    run("success");
+    r = qAs("service_role", `select public.background_job_propose('${NOTION}', 'smoke')->>'pending_approval'`);
+    const summary = q(`select summary from public.approvals where item_type='background_job_enable' and proposed_payload->>'jobname'='${NOTION}'`).out;
+    check("after a passed check the card shows how many notes would be saved", r.ok && r.out.endsWith("true") && /found 3 meeting notes to save/.test(summary), r.err || summary);
+    r = asAdmin(`select public.integration_credential_set('notion','meetings_database','https://www.notion.so/your-meetings-database')`);
+    check("the first admin can save the meetings database", r.ok, r.err);
+    r = asAdmin(`select public.ops_cron_set_active('${NOTION}', true)`);
+    check("changing the database asks for a new check", !r.ok && /out of date/.test(r.err) && !isOn(NOTION), r.err || r.out);
+    run("success");
+    r = asAdmin(`select public.ops_cron_set_active('${NOTION}', true)`);
+    check("with a passed check it turns on, and so does its worker", r.ok && isOn(NOTION) && q("select enabled from public.routine_config where slug='notion-sync'").out === "t", r.err || r.out);
+    asAdmin(`select public.ops_cron_set_active('${NOTION}', false)`);
+    q("delete from public.routine_runs where routine_slug='notion-sync'; delete from public.integration_audit where integration_key='notion'; delete from public.integration_secrets where integration_key='notion'");
+    r = q("select value::timestamptz between now() - interval '1 day' and now() from public.app_settings where key='meeting_extract.cutoff'");
+    check("follow-ups start from the install day, not a fixed past date", r.out === "t", r.err || r.out);
+    check("the sync sees that the first admin exists", qAs("service_role", "select public.notion_meeting_sync_owner_ready()").out.endsWith("t"));
+    q(`delete from public.approvals where item_type='background_job_enable'`);
+  }
 } catch (e) {
   check("smoke harness", false, e.message);
 }
