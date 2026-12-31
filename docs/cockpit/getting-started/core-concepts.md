@@ -14,7 +14,7 @@ unlisted: false
 
 An agent does not insert an account, contact, deal, project, campaign, or territory by itself. It submits an **approval card**. You approve the card in Cockpit, and the database applies the change. You reject it, and the change does not apply.
 
-Some cards are human-only. Agents can file a create, merge, rename, or alias. A person approves those. Field updates and many task moves can be resolved by an agent whose token has `approvals:write`, through `approval_resolve`. Extraction types are in that agent-resolvable set. The extraction review tools, and what an approve applies, are in [Meetings and extraction](/docs/cockpit/features/meetings).
+Some cards are human-only. Agents can file a create, merge, rename, or alias. A person approves those, and a person approves the start of a task. Field updates and many task moves can be resolved by an agent whose token has `approvals:write`, through `approval_resolve`. Extraction types are in that agent-resolvable set. The extraction review tools, and what an approve applies, are in [Meetings and extraction](/docs/cockpit/features/meetings).
 
 A decided card is terminal. Approving or rejecting it does not reopen the same row.
 
@@ -24,7 +24,7 @@ An approval is one pending decision. It has a status (`pending`, `approved`, `re
 
 ## Tasks
 
-A task is a unit of work on a board: `backlog`, `todo`, `doing`, `review`, `stuck`, `done`, `cancelled`. Tasks belong to a project (a desk) and can be assigned to a person or an agent runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, moving a task to `todo` does not wake the agent, because the dispatch functions are not in the release. The agent checks for work and claims it over MCP with `task_claim`. See [Queues](/docs/cockpit/features/queues).
+A task is a unit of work on a board: `backlog`, `todo`, `doing`, `review`, `stuck`, `done`, `cancelled`. Tasks belong to a project (a desk) and can be assigned to a person or an agent runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, waking agents starts off, so the agent checks for work and claims it over MCP with `task_claim`. To have it woken, see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent).
 
 `human_approval_to_close` is the close gate. On means a person must accept a close card. Off, the default, means the assignee can close the task. Set the flag when you create the task. Wording in the description does not change the gate.
 

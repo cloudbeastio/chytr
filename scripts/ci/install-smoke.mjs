@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { clientGrantSql } from "./client-grants.mjs";
 
 const args = process.argv.slice(2);
 const dir = path.resolve(args.includes("--dir") ? args[args.indexOf("--dir") + 1] : ".");
@@ -58,6 +59,9 @@ try {
   check("PUBLIC can EXECUTE no function in the product schemas", pub === "0", `count=${pub}`);
   const noRls = q(`select coalesce(string_agg(n.nspname||'.'||c.relname, ','), '') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname in (${schemaList}) and not c.relrowsecurity`).out.split(",").filter(Boolean).filter((t) => !cfg.rlsExceptions.includes(t));
   check("row level security is on for every table in the product schemas", noRls.length === 0, noRls.join(","));
+
+  const grants = q(clientGrantSql(cfg.clientTableGrants));
+  check("anon and authenticated hold only the table grants they need (integration_secrets: none)", grants.ok && grants.out === "", grants.err || grants.out);
 
   // A user made by hand has a random id and cannot claim the install.
   const hand = "00000000-0000-4000-8000-0000000000c1"; // placeholder shape: the scrub check holds the tree to it
@@ -156,15 +160,24 @@ try {
     check("an agent can propose turning a job on, and it stays off", r.ok && r.out.endsWith("true") && !isOn("resend-publisher-tick"), r.err || r.out);
     r = qAs("service_role", `select public.resolve_approval(${card}, 'approved', null, 'smoke', 'agent')`);
     check("an agent cannot approve the card", !r.ok && !isOn("resend-publisher-tick"), r.err || r.out);
+    const asOauthApp = (sql) => q(`set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false), set_config('request.jwt.claim.role','authenticated',false), set_config('request.jwt.claims','{"sub":"${OWNER}","role":"authenticated","client_id":"oauth-app"}',false); ${sql}`);
+    r = asOauthApp(`select public.resolve_approval(${card}, 'approved')`);
+    check("an agent connected over OAuth by that admin cannot approve it either", !r.ok && r.err && r.err.includes("only a signed-in admin") && !isOn("resend-publisher-tick"), r.err || r.out);
     r = asAdmin(`select public.resolve_approval(${card}, 'approved')->>'resolved'`);
     check("the first admin approves the card and the job is on", r.ok && isOn("resend-publisher-tick"), r.err || r.out);
     r = asAdmin("select public.ops_cron_set_active('resend-publisher-tick', false)");
     check("the Queues switch turns a job off", r.ok && !isOn("resend-publisher-tick"), r.err || r.out);
+    r = asOauthApp("select public.ops_cron_set_active('resend-publisher-tick', true)");
+    check("an agent connected over OAuth by that admin cannot use the Queues switch", !r.ok && r.err && r.err.includes("an agent cannot turn a background job") && !isOn("resend-publisher-tick"), r.err || r.out);
+    r = asOauthApp(`select public.cockpit_agent_wakes_save('{"wakes_on":true}'::jsonb)`);
+    check("nor turn on agent wake-ups", !r.ok && r.err && r.err.includes("an agent cannot change agent wake-ups") && !isOn("ops-heartbeat-tick"), r.err || r.out);
     r = asAdmin("select public.ops_cron_set_active('no-such-job', true)");
     check("the Queues switch refuses a job that is not in the list", !r.ok, r.out);
     q("select cron.unschedule('process-rag-jobs')");
     r = asAdmin("select public.ops_heartbeat_bootstrap()->'created'");
     check("the Queues repair button creates a missing job", r.ok && isOn("process-rag-jobs"), r.err || r.out);
+    r = qAs("service_role", "select jsonb_array_length(s->'features')::text || ' ' || (s::text like '%could not run%')::text from public.setup_status() s");
+    check("setup_status reports every part of a new install, and every check runs", r.ok && /^\d{2,} false$/.test(r.out.split("\n").pop()), r.err || r.out);
     // The Notion sync saves real notes, so turning it on needs a passed check first, whoever asks.
     const NOTION = "notion-sync-poll";
     const run = (status, error, opts = '{"dryRun":true}') => q(`insert into public.routine_runs (routine_slug, status, error, started_at, finished_at, metadata) values ('notion-sync', '${status}', ${error ? `'${error}'` : "null"}, clock_timestamp(), clock_timestamp(), '{"opts":${opts},"report":{"missing_ready":3}}')`);
@@ -192,6 +205,9 @@ try {
     q("delete from public.routine_runs where routine_slug='notion-sync'; delete from public.integration_audit where integration_key='notion'; delete from public.integration_secrets where integration_key='notion'");
     r = q("select value::timestamptz between now() - interval '1 day' and now() from public.app_settings where key='meeting_extract.cutoff'");
     check("follow-ups start from the install day, not a fixed past date", r.out === "t", r.err || r.out);
+    r = asAdmin("select public.google_sync_status()");
+    check("the Integrations screen can read the Google sync state", r.ok && /"job_on": true/.test(r.out) && /"accounts": \[\]/.test(r.out), r.err || r.out);
+    check("nobody else can", !qAs("anon", "select public.google_sync_status()").ok);
     check("the sync sees that the first admin exists", qAs("service_role", "select public.notion_meeting_sync_owner_ready()").out.endsWith("t"));
     q(`delete from public.approvals where item_type='background_job_enable'`);
   }

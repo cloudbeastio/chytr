@@ -18,6 +18,12 @@ Open **Campaigns** (`/campaigns`). `campaign_type` is `outbound_marketing` or `i
 
 The list only calls the session API. A signed-in person can create a campaign through the entity route. Agents change membership, products, and ICP with the tools below.
 
+## Newsletter campaigns
+
+A campaign with a Resend segment is a newsletter campaign. Its page shows a **Sending list**: where each member stands with that segment, the reason when someone was skipped or failed, and the totals. New members are copied to the segment by a background job. People who were members before v0.1.9 are not; pick them and choose **Add to sending list**. Only a signed-in person can do that.
+
+**Check against Resend** compares the page with the segment and changes nothing in Resend. The setup and the rules for opt-outs are on the Newsletter setup page of the self-host docs.
+
 ## MCP tools
 
 | Tool | Scope | Role |
@@ -37,6 +43,8 @@ The list only calls the session API. A signed-in person can create a campaign th
 | Method | Path | Role |
 |---|---|---|
 | `GET` | `/cockpit/api/campaigns` | List on this screen |
+| `GET`, `POST`, `PATCH` | `/cockpit/api/campaigns/:id/sending-list` | Members and their place on the Resend segment, add members, set the segment id (admin) |
+| `POST` | `/cockpit/api/campaigns/:id/sending-list/check` | Compare with the segment. Read-only in Resend |
 | `POST` | `/cockpit/api/entities/campaigns` | Create from a signed-in session |
 | `GET`, `PATCH`, `DELETE` | `/cockpit/api/entities/campaigns/:id` | Drawer read, update, delete |
 | `GET`, `POST` | `/cockpit/api/campaigns/:id/products` | Products on the campaign |

@@ -19,7 +19,7 @@
 - [Pipeline](/docs/cockpit/features/pipeline): Campaign members, CRM prospects, and the inbound intake queue.
 - [Deals](/docs/cockpit/features/deals): The deal board, the campaign pipeline, and the fields on a deal.
 - [Products](/docs/cockpit/features/products): The catalog you attach to a deal or a campaign, with create and rename gated for agents.
-- [Content](/docs/cockpit/features/content): A read-only board of marketing content items the engine has already produced.
+- [Content](/docs/cockpit/features/content): Every newsletter, post and article with its status, and how an agent drafts one that a person approves.
 - [ICP](/docs/cockpit/features/icp): Ideal-customer profiles, fit scores, and the approval that activates a new version.
 - [Assets](/docs/cockpit/features/assets): Marketing files with versions, so the bytes live once and the identity stays stable.
 - [Calendar](/docs/cockpit/features/calendar): Month, day, and list views of meetings, plus a proposal when a gap needs a decision.

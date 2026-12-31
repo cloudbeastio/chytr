@@ -101,13 +101,13 @@ These types stay with a person. `approval_resolve` from an agent token refuses t
 - `engagement_outcome_achieve`
 - `workflow_cross_desk_grant`
 
-Agents may still **propose** a create. A person approves it in Cockpit. Agents may resolve types that are not on this list, including `graph_entity_update` and extraction cards, when the token has `approvals:write`.
+Agents may still **propose** a create. A person approves it in Cockpit. Agents may resolve types that are not on this list, including `graph_entity_update` and extraction cards, when the token has `approvals:write`. The exception is a start card (`task_promote`): see [Task cards](#task-cards).
 
 Fuzzy name matches are not auto-merged. The card should show the candidates. You confirm.
 
 ## Task cards
 
-Promoting a backlog task and closing a task that has `human_approval_to_close` set both show up here (`task_promote`, `task_close_ack`). Rejecting a proposed task cancels the linked task. It does not promote it. Approving a `task_close_ack` card merges the task's linked pull requests with a merge commit, then closes the task. If a pull request is not ready, the approval is refused and the card stays pending. See [GitHub](/docs/cockpit/features/github).
+Promoting a backlog task and closing a task that has `human_approval_to_close` set both show up here (`task_promote`, `task_close_ack`). Only a signed-in person can approve a start card. They do not have to be an admin. An access token, or an app connected over OAuth, is refused and the card stays pending. Agents can still reject or defer one. Rejecting a proposed task cancels the linked task. It does not promote it. Approving a `task_close_ack` card merges the task's linked pull requests with a merge commit, then closes the task. If a pull request is not ready, the approval is refused and the card stays pending. See [GitHub](/docs/cockpit/features/github).
 
 ## Where else cards come from
 
@@ -121,7 +121,7 @@ A workflow trigger go-live files `workflow_trigger_go_live`. Approving it is wha
 |---|---|---|
 | `approval_create` | `approvals:write` | File a pending card |
 | `approval_list` | `approvals:read` | List cards. Filter `status` |
-| `approval_resolve` | `approvals:write` | Resolve through `resolve_approval`. A session records human. A PAT records agent. Human-only approve needs owner or admin |
+| `approval_resolve` | `approvals:write` | Resolve through `resolve_approval`. A session records human. A PAT records agent. Human-only approve needs owner or admin. A start card needs a signed-in person |
 | `extraction_pending` | `approvals:read` | Extraction cards in this same queue |
 | `extraction_review` | `approvals:write` | Approve or reject one extraction card |
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useEntityDrawerOptional } from "@/components/EntityDrawer";
+import { AgentWakesPanel } from "@/components/settings/AgentWakesPanel";
 import { DataTable } from "@/components/ui/DataTable";
 import { NameButton } from "@/components/ui/NameButton";
 import { RowActions } from "@/components/ui/RowActions";
@@ -181,6 +182,8 @@ export function AgentsSettings() {
 
       {error ? <div className="error">{error}</div> : null}
       {ok ? <div className="flash-ok">{ok}</div> : null}
+
+      <AgentWakesPanel />
 
       <section className="settings-card">
         <h2>{editingId ? "Edit runtime" : "Create runtime"}</h2>

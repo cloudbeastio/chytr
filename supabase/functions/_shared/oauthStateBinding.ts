@@ -81,3 +81,14 @@ export async function consumeNonce(
 export function cockpitCallbackUrl(returnTo: string): string {
   return new URL(returnTo).origin + OAUTH_CALLBACK_PATH;
 }
+
+/** Origin of `raw` when it is an http address on this machine, else null. */
+export function loopbackOrigin(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "http:" && (u.hostname === "127.0.0.1" || u.hostname === "localhost") ? u.origin : null;
+  } catch {
+    return null;
+  }
+}

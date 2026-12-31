@@ -42,6 +42,7 @@ import {
   deskPageLinkAllowed,
 } from "@/lib/desk/deskViews";
 import { ViewToggle } from "@/components/ui/ViewToggle";
+import { TasksUpcoming } from "@/components/TasksUpcoming";
 import { fetchTaskSummaries } from "@/lib/execution/fetchTaskExecution";
 import {
   formatWaitingAge,
@@ -98,6 +99,7 @@ const TASK_VIEW_LABELS: Record<TaskViewId, string> = {
   mine: "Mine",
   blocked: "Blocked",
   needs_me: "Needs me",
+  upcoming: "Upcoming",
 };
 
 const EMPTY_EXEC_SUMMARIES = new Map<string, ExecSummary>();
@@ -124,6 +126,9 @@ export function TasksBoard({ userId }: { userId: string }) {
   const [createMode, setCreateMode] = useState<QuickCreateMode>(null);
   const [loadingTasks, setLoadingTasks] = useState(false);
   const [taskView, setTaskView] = useState<TaskViewId>("all");
+  // T#######: the Upcoming list reloads on Refresh via this key.
+  const [upcomingReload, setUpcomingReload] = useState(0);
+  const isUpcoming = taskView === "upcoming";
   const [execSummaries, setExecSummaries] = useState<Map<string, ExecSummary>>(
     () => new Map(),
   );
@@ -322,9 +327,33 @@ export function TasksBoard({ userId }: { userId: string }) {
 
   // Re-query whenever any filter changes — this is what makes a filter change
   // (or a task created/updated elsewhere) show up without a hard refresh.
+  // T#######: the Upcoming view loads its own window (TasksUpcoming); the
+  // board query is skipped while it is showing.
   useEffect(() => {
+    if (isUpcoming) return;
     void loadTasks();
-  }, [loadTasks]);
+  }, [loadTasks, isUpcoming]);
+
+  // The filters the Upcoming view applies: desk (project), owner (assignee),
+  // domain, account / internal — same params the board sends.
+  const upcomingFilterQs = useMemo(() => {
+    const qs = new URLSearchParams();
+    if (domain !== "all") qs.set("domain", domain);
+    if (effectiveProjectId !== "all") qs.set("projectId", effectiveProjectId);
+    if (accountId === INTERNAL_ACCOUNT_ID) {
+      qs.set("internal", "1");
+    } else if (accountId !== "all") {
+      qs.set("accountId", accountId);
+    }
+    if (assigneeKey !== "all") {
+      const split = splitAssigneeKey(assigneeKey);
+      if (split) {
+        qs.set("assigneeType", split.type);
+        qs.set("assigneeId", split.id);
+      }
+    }
+    return qs.toString();
+  }, [domain, effectiveProjectId, accountId, assigneeKey]);
 
   // The Backlog column's own paginated query — same filter shape as loadTasks,
   // fetched only on demand (backlogOpen) since the default window no longer
@@ -392,12 +421,13 @@ export function TasksBoard({ userId }: { userId: string }) {
   // board-local TaskDrawer's onChanged does this). Reload what is on screen.
   useEffect(() => {
     const onTaskChanged = () => {
+      if (isUpcoming) return; // TasksUpcoming listens for itself
       void loadTasks();
       if (backlogExpanded) void loadBacklogPage(0, false);
     };
     window.addEventListener("cockpit:task-changed", onTaskChanged);
     return () => window.removeEventListener("cockpit:task-changed", onTaskChanged);
-  }, [loadTasks, loadBacklogPage, backlogExpanded]);
+  }, [loadTasks, loadBacklogPage, backlogExpanded, isUpcoming]);
 
   function toggleBacklogOpen() {
     setBacklogOpen((prev) => {
@@ -854,7 +884,7 @@ export function TasksBoard({ userId }: { userId: string }) {
           <p>Open a task to see everything and move its stage — automation runs on the move.</p>
         </div>
         <div className="tb-spacer" />
-        {taskFirst ? (
+        {taskFirst || isUpcoming ? (
           <ViewToggle
             value={taskView}
             onChange={(v) => {
@@ -879,7 +909,9 @@ export function TasksBoard({ userId }: { userId: string }) {
           <button
             type="button"
             className="btn tb-act"
-            onClick={() => void loadTasks()}
+            onClick={() =>
+              isUpcoming ? setUpcomingReload((n) => n + 1) : void loadTasks()
+            }
             disabled={loadingTasks}
             title="Re-run the current filtered query"
           >
@@ -1049,6 +1081,18 @@ export function TasksBoard({ userId }: { userId: string }) {
         }}
       />
 
+      {isUpcoming ? (
+        <TasksUpcoming
+          filterQs={upcomingFilterQs}
+          reloadKey={upcomingReload}
+          runtimes={runtimes}
+          userId={userId}
+          domainColor={domainColor}
+          onOpenTask={openTask}
+          onError={setError}
+        />
+      ) : (
+      <>
       <RelFilterBanner state={relFilter} shown={shownCount} noun="Tasks" />
 
       <div className="tb-board">
@@ -1140,13 +1184,17 @@ export function TasksBoard({ userId }: { userId: string }) {
           );
         })}
       </div>
+      </>
+      )}
 
       {gooseOn ? null : (
         <TaskDrawer
           taskId={selectedTaskId}
           runtimes={runtimes}
           onClose={() => setSelectedTaskId(null)}
-          onChanged={() => void loadTasks()}
+          onChanged={() =>
+            isUpcoming ? setUpcomingReload((n) => n + 1) : void loadTasks()
+          }
         />
       )}
     </div>

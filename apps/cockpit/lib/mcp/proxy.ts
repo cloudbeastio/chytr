@@ -24,6 +24,10 @@ export async function proxyMcpPost(
       upstreamHeaders["Mcp-Session-Id"] = clientSession;
     }
 
+    // The Edge Function does not know the app's address; setup_status links to its screens.
+    const appUrl = (process.env.COCKPIT_APP_URL ?? "").trim().replace(/\/+$/, "");
+    upstreamHeaders["X-Cockpit-Origin"] = appUrl || new URL(req.url).origin;
+
     const res = await fetchImpl(upstream, {
       method: "POST",
       headers: upstreamHeaders,

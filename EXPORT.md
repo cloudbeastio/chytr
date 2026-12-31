@@ -158,6 +158,9 @@ Both modes apply the baseline and every incremental strictly in one transaction,
 - no function still carries the operator-named owner constant (the export renames it);
 - `anon` can EXECUTE only the allowlisted functions (`sql.dump.hardening.anonExecuteAllowlist` in the
   manifest) and `PUBLIC` can EXECUTE none, across `public`, `ops`, `decisions`, `util`;
+- `anon` and `authenticated` hold exactly the table, view and sequence grants listed in
+  `sql.dump.hardening.clientTableGrants` (nothing on `integration_secrets`). `pg_dump` drops every
+  `REVOKE`, so a revoke older than the baseline has to be restated in a release incremental;
 - `rag_hybrid_search_rrf` (semantic search over `rag_chunks`) is not executable by `anon`, and runs as
   the caller (`SECURITY INVOKER`, `search_path` pinned) so `rag_chunks` RLS applies: user A passing
   user B's id as `p_owner_user_id` gets none of B's chunks, while `service_role` (edge functions,

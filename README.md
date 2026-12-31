@@ -38,6 +38,8 @@ Read these in order:
 4. [First user](docs/cockpit/self-host/first-user.md)
 5. [Upgrading](docs/cockpit/self-host/upgrading.md)
 
+To have your own agent do the setup with you, give it this repository and the [setup guide for agents](docs/cockpit/self-host/setup-guide.md).
+
 What each release changed is in [CHANGELOG.md](CHANGELOG.md).
 
 To upgrade a local or throwaway stack, run `node scripts/upgrade.mjs` after you check out the new release. It refuses anything that looks like production; a production install follows the manual steps on the Upgrading page.

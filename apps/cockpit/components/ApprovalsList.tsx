@@ -73,6 +73,7 @@ const TYPE_LABELS: Record<string, string> = {
   graph_entity_merge: "Entity merge",
   graph_entity_link: "Entity link",
   project_create: "New project",
+  content_publish: "Send content",
   // PR-merge cards (the operator, 2026-08-09) — a distinct type so they get their own
   // filter tab here, not just a link on an otherwise-anonymous `manual` card.
   [PR_MERGE_ITEM_TYPE]: "PR merges",

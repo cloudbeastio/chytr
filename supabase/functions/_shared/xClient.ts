@@ -1,15 +1,12 @@
 // X (Twitter) API helpers — token refresh + tweet/retweet writes.
 //
-// Free tier reality (May 2026):
-//   - Writes: ~17 posts / 24h / user.
-//   - Reads: GET /2/users/me only (used at connect time, not here).
-//   - Refresh tokens ROTATE on every use → must persist new value to Vault.
+// X is pay per use since 2026: every request is charged from credits, there is no free tier (docs.x.com,
+// read 2026-12-30: $0.015 a post, $0.20 a post with a link). Limits: 100 posts / 15 min per account and
+// 10,000 / 24 h per app. Refresh tokens ROTATE on every use, so the new value must be saved to Vault.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 import { loadAppCredsResolverFirst } from "./integrationSecret.ts";
-
-export const X_TOKEN = "https://api.x.com/2/oauth2/token";
-export const X_TWEETS = "https://api.x.com/2/tweets";
+import { X_API, X_TOKEN, X_TWEETS } from "./xApi.ts";
 
 const TOKEN_TIMEOUT_MS = 15_000;
 const POST_TIMEOUT_MS = 25_000;
@@ -207,7 +204,7 @@ export async function repostTweet(
   authedXUserId: string,
   tweetId: string,
 ): Promise<{ id: string; rested: boolean }> {
-  const url = `https://api.x.com/2/users/${encodeURIComponent(authedXUserId)}/retweets`;
+  const url = `${X_API}/users/${encodeURIComponent(authedXUserId)}/retweets`;
   const out = await xWrite(access, url, { tweet_id: tweetId }) as {
     rest_id?: string;
     retweeted?: boolean;

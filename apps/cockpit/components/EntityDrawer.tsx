@@ -80,6 +80,8 @@ import { relationsFor, relationTables } from "@/lib/relationRegistry";
 import { isEntityMergeTable } from "@/lib/entityMergeMint";
 import { looksLikeShortId } from "@/lib/shortId";
 import { relationshipLabel } from "@/lib/recordUpdateFields";
+import { newsletterOptOutText } from "@/lib/newsletterList";
+import { NewsletterListSection } from "@/components/NewsletterListSection";
 
 /** Non-entity drawer targets — the drawer treats {table, id} generically and
  * these tables opt out of the entity CRUD flow (no fetch of
@@ -771,6 +773,8 @@ function EntityDrawer({
       rec[k] !== "" &&
       // Slug is used for related-create defaults; keep it out of the field list.
       k !== "slug" &&
+      // Shown as one sentence in the banner above the fields (T#######).
+      !k.startsWith("newsletter_opt_out") &&
       // `canonical_contact_id` is no longer blanket-hidden (spec C15 — hiding it
       // is what made a two-address person unreadable in the drawer). But on a
       // MASTER it is a self-pointer equal to the row's own id, which would put a
@@ -1097,6 +1101,13 @@ function EntityDrawer({
                     </div>
                   ) : null}
 
+                  {recordTable === "contacts" && newsletterOptOutText(rec) ? (
+                    <div className="relationship-banner" role="note">
+                      <span className="chip chip-warn">Newsletter opt-out</span>
+                      <span className="relationship-note">{newsletterOptOutText(rec)}</span>
+                    </div>
+                  ) : null}
+
                   <dl className="drawer-dl">
                     {fieldKeys.map((k) => (
                       <div key={k} className="drawer-row">
@@ -1132,6 +1143,13 @@ function EntityDrawer({
                       campaignId={data.record_id}
                       campaignName={data.name}
                       onAdded={() => reload()}
+                    />
+                  ) : null}
+                  {recordTable === "campaigns" ? (
+                    <NewsletterListSection
+                      key={`nl-${data.record_id}`}
+                      campaignId={data.record_id}
+                      reloadKey={reloadKey}
                     />
                   ) : null}
 

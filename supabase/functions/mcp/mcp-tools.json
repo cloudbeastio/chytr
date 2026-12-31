@@ -42,7 +42,7 @@
     },
     { "name": "approval_list", "required_scopes": ["approvals:read"], "description": "List approvals in the operator's queue order (public.approval_dependency_state, the same order Cockpit /deck and /approvals use). Pending cards carry queue_position, state (ready|waiting|flagged), waiting_on[], unblocks[] and kicks_off[] (what approving it starts). Promote cards are never hidden for unmet task dependencies. Args: status, item_type, ready_only (hide waiting cards), compact (drop item_snapshot/proposed_payload/agent_irac), limit." },
     { "name": "approval_rank_set", "required_scopes": ["approvals:write"], "description": "T#######: set the CoS priority order of pending approvals. Ordering write only (never status, decision or on_approve). items [{approval_id, tier do_now|today|backlog|hold, rank?, reason?}], ready_as_of (the review date, default now), note, clear. Decided/missing cards come back in refused[]. Requires actor_runtime_id. Cockpit /approvals + deck render the order, tier chips, reasons and the as-of header." },
-    { "name": "approval_resolve", "required_scopes": ["approvals:write"], "description": "Resolve an approval through public.resolve_approval(). A user session records auth.uid() as human (passed actor ignored). A PAT records the token as agent. Human-only classes can be approved only by an owner or admin. A member cannot approve their own card. A card waiting on unmet predecessors returns {ok:false, error:'waiting', waiting_on}; pass approve_anyway=true to override: one authorised call (resolve_approval_override), recorded in decision_notes and metadata.dependency_overridden; nothing is written to the card if the call is refused." },
+    { "name": "approval_resolve", "required_scopes": ["approvals:write"], "description": "Resolve an approval through public.resolve_approval(). A user session records auth.uid() as human (passed actor ignored). A PAT records the token as agent. Human-only classes can be approved only by an owner or admin. A member cannot approve their own card in those classes. A task start card (task_promote) can be approved only by a person signed in to Cockpit: this tool can reject or defer one, not approve it. A card waiting on unmet predecessors returns {ok:false, error:'waiting', waiting_on}; pass approve_anyway=true to override: one authorised call (resolve_approval_override), recorded in decision_notes and metadata.dependency_overridden; nothing is written to the card if the call is refused." },
     { "name": "deal_proposals", "required_scopes": ["deals:read"] },
     {
       "name": "deals_list",
@@ -200,6 +200,52 @@
     { "name": "task_bulk_cancel", "required_scopes": ["tasks:write"], "description": "T#######: cancel up to 200 tasks (uuid or T-short id) via task_cancel per row. reason required. Per-row status re-check; already done/cancelled rows (e.g. closed by a parent cascade) are skipped, never abort the batch. canary=N runs the first N and returns remaining_task_ids; dry_run writes nothing." },
     { "name": "task_bulk_complete", "required_scopes": ["tasks:write"], "description": "T#######: complete up to 200 tasks via task_complete per row. Human/Cockpit only (agents refused, T#######). Same args and per-row semantics as task_bulk_cancel; close-gated tasks skipped." },
     { "name": "dispatch_health", "required_scopes": ["work:read"], "description": "T#######: ops-dispatch outcomes per runtime (ops.heartbeat_runs) with error class (auth|billing|network|timeout|not_found|rate_limited|bad_request|upstream_5xx), healthy flag and last N redacted attempts. Read-only." },
+    {
+      "name": "content_item_draft",
+      "required_scopes": [
+        "campaigns:write"
+      ],
+      "description": "T#######: draft one newsletter issue or X post (status drafted, nothing sent). A newsletter defaults to send_to me, the test recipient only. Returns item_id and missing. Admin tokens only."
+    },
+    {
+      "name": "content_item_update",
+      "required_scopes": [
+        "campaigns:write"
+      ],
+      "description": "T#######: change a newsletter or X post that was not sent. Back to drafted; a pending or approved card no longer counts."
+    },
+    {
+      "name": "content_item_request_approval",
+      "required_scopes": [
+        "approvals:write"
+      ],
+      "description": "T#######: ask a person to approve sending an item at a set time. Mints one content_publish card (human-only approval) that covers the item and every post under it. Args: item_id, scheduled_for, reason."
+    },
+    {
+      "name": "content_item_cancel",
+      "required_scopes": [
+        "campaigns:write"
+      ],
+      "description": "T#######: cancel an item that was not sent and withdraw its card."
+    },
+    {
+      "name": "content_items_list",
+      "required_scopes": [
+        "campaigns:read"
+      ],
+      "description": "T#######: content items with status, send time, last error and latest card; with item_id also the text and what blocks sending. Read-only."
+    },
+    {
+      "name": "newsletter_setup_status",
+      "required_scopes": [
+        "work:read"
+      ],
+      "description": "T#######: what a newsletter still needs on this install, whether a test was sent, and whether the sender and list jobs are on. Never returns a setting's value. Read-only."
+    },
+    { "name": "agent_setup_status", "required_scopes": ["work:read"], "description": "T#######: how agent wake-ups are set up on a self-hosted install: master switch, agents (address, token saved or not, pickup routine, daily limit, last wake), schedule time zone and hours, chief of staff agent, and next_steps. Read-only." },
+    { "name": "agent_setup_propose", "required_scopes": ["approvals:write"], "description": "T#######: ask a person to add an agent that can be woken. Mints one agent_setup card (human-only approval); approving adds the agent and its pickup routine. Never takes a token. Args: name, kind, reason, endpoint_url, repo_url, project_id, daily_wake_limit." },
+    { "name": "setup_status", "required_scopes": ["work:read"], "description": "T#######: what a self-hosted install still needs, feature by feature: state (not_set_up, waiting_on_you, ready_to_test, on, failing), next_step, who does it, and links to the screen and the guide. Never returns a secret. Read-only." },
+    { "name": "task_schedule_propose", "required_scopes": ["approvals:write"], "description": "T#######: ask a person to start a schedule made with task_scheduled_create. Mints one task_schedule_enable card (human-only approval); the schedule stays off until an admin approves. Args: task_id, reason." },
     { "name": "background_jobs_list", "required_scopes": ["work:read"], "description": "T#######: the background jobs of a self-hosted install: what each does, on or off, schedule, last run, what it needs, and whether it spends money or sends anything. Read-only." },
     { "name": "meeting_sync_check", "required_scopes": ["work:read"], "description": "T#######: count the Notion meeting notes a sync would save, saving none. Names the missing setting (key, database, column, first admin) when it cannot. notion-sync-poll cannot be turned on until a check has passed." },
     { "name": "background_job_propose", "required_scopes": ["approvals:write"], "description": "T#######: ask a person to turn on one background job. Mints one background_job_enable card (human-only approval); nothing changes until an admin approves. Args: jobname, reason." },

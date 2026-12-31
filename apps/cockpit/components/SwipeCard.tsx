@@ -44,6 +44,7 @@ const TYPE_LABELS: Record<string, string> = {
   graph_entity_merge: "Entity merge",
   graph_entity_link: "Entity link",
   project_create: "New project",
+  content_publish: "Send content",
   // PR-merge cards (the operator, 2026-08-09) — visually distinct from the generic
   // `manual` card so a merge decision is recognisable at a glance in the deck.
   [PR_MERGE_ITEM_TYPE]: "PR merge",

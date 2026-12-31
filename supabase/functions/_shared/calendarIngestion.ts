@@ -8,9 +8,9 @@ import {
 import { isFreeEmailDomain } from "./domainUtils.ts";
 import { checkEntityNameMatch, writeMergeProposal } from "./entityResolutionHelper.ts";
 import { calendarAttendeeRole, calendarAttendeesPayload } from "./calendarAttendees.ts";
+import { CALENDAR_BASE } from "./googleApi.ts";
 import { getIntegrationSecret } from "./integrationSecret.ts";
 
-const CALENDAR_BASE = "https://www.googleapis.com/calendar/v3/calendars/primary";
 const EXCHANGE_TIMEOUT_MS = 25_000;
 
 export type IngestionCalendarJob = {

@@ -57,7 +57,7 @@ Sign-in lands on `/home` when the New UI and the fuller Home are both on for the
 | Administration | Integrations, API Keys, Organization settings, Goose, Domains, Email rules, Approval types, KG Health, Meeting Pipeline, Notifications, Queues, Logs |
 | Workspace | Org Structure, Projects, Timeline, Comments, Chat, Deck |
 
-Escalations (`/escalations`, admins): set the default escalation agent and the escalation timers, and view and resolve open escalation tickets.
+Escalations (`/escalations`, admins): choose the chief of staff agent, which gets the questions of blocked agents, set the escalation timers, and view and resolve open escalation tickets.
 
 Workflow Triggers (`/settings/workflow-triggers`): build triggers that fire on database events. A new trigger starts in shadow mode, which records matches and runs nothing until you take it live.
 
@@ -98,7 +98,7 @@ unlisted: false
 
 An agent does not insert an account, contact, deal, project, campaign, or territory by itself. It submits an **approval card**. You approve the card in Cockpit, and the database applies the change. You reject it, and the change does not apply.
 
-Some cards are human-only. Agents can file a create, merge, rename, or alias. A person approves those. Field updates and many task moves can be resolved by an agent whose token has `approvals:write`, through `approval_resolve`. Extraction types are in that agent-resolvable set. The extraction review tools, and what an approve applies, are in [Meetings and extraction](/docs/cockpit/features/meetings).
+Some cards are human-only. Agents can file a create, merge, rename, or alias. A person approves those, and a person approves the start of a task. Field updates and many task moves can be resolved by an agent whose token has `approvals:write`, through `approval_resolve`. Extraction types are in that agent-resolvable set. The extraction review tools, and what an approve applies, are in [Meetings and extraction](/docs/cockpit/features/meetings).
 
 A decided card is terminal. Approving or rejecting it does not reopen the same row.
 
@@ -108,7 +108,7 @@ An approval is one pending decision. It has a status (`pending`, `approved`, `re
 
 ## Tasks
 
-A task is a unit of work on a board: `backlog`, `todo`, `doing`, `review`, `stuck`, `done`, `cancelled`. Tasks belong to a project (a desk) and can be assigned to a person or an agent runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, moving a task to `todo` does not wake the agent, because the dispatch functions are not in the release. The agent checks for work and claims it over MCP with `task_claim`. See [Queues](/docs/cockpit/features/queues).
+A task is a unit of work on a board: `backlog`, `todo`, `doing`, `review`, `stuck`, `done`, `cancelled`. Tasks belong to a project (a desk) and can be assigned to a person or an agent runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, waking agents starts off, so the agent checks for work and claims it over MCP with `task_claim`. To have it woken, see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent).
 
 `human_approval_to_close` is the close gate. On means a person must accept a close card. Off, the default, means the assignee can close the task. Set the flag when you create the task. Wording in the description does not change the gate.
 
@@ -183,7 +183,7 @@ Open **Work** in the rail (`/tasks`):
 3. Leave **Human approval to close** off if you want the assignee to finish it. Turn it on if a person must accept the close.
 4. Save. The card starts in **Backlog**.
 
-Drag it to **Todo** when an agent should pick it up. An agent can only claim it once it is in `todo` and a runtime is assigned. Moving it there does not wake the agent on a self-hosted install. The agent checks for work and claims it with `task_claim`. See [Queues](/docs/cockpit/features/queues).
+Drag it to **Todo** when an agent should pick it up. An agent can only claim it once it is in `todo` and a runtime is assigned. On a self-hosted install, waking agents starts off, so the agent checks for work and claims it with `task_claim`. To have it woken instead, see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent).
 
 ## 3. Open the approval queue
 
@@ -195,7 +195,7 @@ Approving a create card inserts the record. Rejecting it does not. Approving a t
 
 Go to **Organization → Administration → API Keys** (`/settings/keys`). Create a personal access token for the agent, pick the sets and extra scopes for that token, and copy the `cbpat_…` value. It is shown once. That token is the agent credential. A signed-in user's API token is meant to inherit the user's permission set. That inheritance is planned and off by default. See [Permissions and API keys](/docs/cockpit/reference/permissions).
 
-Point the agent at `https://cockpit.example.com/api/mcp` with `Authorization: Bearer <token>`. The tool list is in [MCP tools](/docs/cockpit/reference/mcp-tools). Register the agent itself under **Organization → Workforce → Agents** so tasks can be assigned to it. Cockpit does not wake it on a self-hosted install. See [Connecting agents](/docs/cockpit/features/agents).
+Point the agent at `https://cockpit.example.com/api/mcp` with `Authorization: Bearer <token>`. The tool list is in [MCP tools](/docs/cockpit/reference/mcp-tools). Register the agent itself under **Organization → Workforce → Agents** so tasks can be assigned to it. Waking it starts off on a self-hosted install. See [Connecting agents](/docs/cockpit/features/agents).
 
 ## 5. Look something up
 
@@ -598,13 +598,13 @@ These types stay with a person. `approval_resolve` from an agent token refuses t
 - `engagement_outcome_achieve`
 - `workflow_cross_desk_grant`
 
-Agents may still **propose** a create. A person approves it in Cockpit. Agents may resolve types that are not on this list, including `graph_entity_update` and extraction cards, when the token has `approvals:write`.
+Agents may still **propose** a create. A person approves it in Cockpit. Agents may resolve types that are not on this list, including `graph_entity_update` and extraction cards, when the token has `approvals:write`. The exception is a start card (`task_promote`): see [Task cards](#task-cards).
 
 Fuzzy name matches are not auto-merged. The card should show the candidates. You confirm.
 
 ## Task cards
 
-Promoting a backlog task and closing a task that has `human_approval_to_close` set both show up here (`task_promote`, `task_close_ack`). Rejecting a proposed task cancels the linked task. It does not promote it. Approving a `task_close_ack` card merges the task's linked pull requests with a merge commit, then closes the task. If a pull request is not ready, the approval is refused and the card stays pending. See [GitHub](/docs/cockpit/features/github).
+Promoting a backlog task and closing a task that has `human_approval_to_close` set both show up here (`task_promote`, `task_close_ack`). Only a signed-in person can approve a start card. They do not have to be an admin. An access token, or an app connected over OAuth, is refused and the card stays pending. Agents can still reject or defer one. Rejecting a proposed task cancels the linked task. It does not promote it. Approving a `task_close_ack` card merges the task's linked pull requests with a merge commit, then closes the task. If a pull request is not ready, the approval is refused and the card stays pending. See [GitHub](/docs/cockpit/features/github).
 
 ## Where else cards come from
 
@@ -618,7 +618,7 @@ A workflow trigger go-live files `workflow_trigger_go_live`. Approving it is wha
 |---|---|---|
 | `approval_create` | `approvals:write` | File a pending card |
 | `approval_list` | `approvals:read` | List cards. Filter `status` |
-| `approval_resolve` | `approvals:write` | Resolve through `resolve_approval`. A session records human. A PAT records agent. Human-only approve needs owner or admin |
+| `approval_resolve` | `approvals:write` | Resolve through `resolve_approval`. A session records human. A PAT records agent. Human-only approve needs owner or admin. A start card needs a signed-in person |
 | `extraction_pending` | `approvals:read` | Extraction cards in this same queue |
 | `extraction_review` | `approvals:write` | Approve or reject one extraction card |
 
@@ -694,7 +694,7 @@ unlisted: false
 
 Tasks are the unit of work on a board, so a person and an agent share one status line and one close rule.
 
-Open **Work** in the rail, or **Tasks** on the old sidebar (`/tasks`). Statuses are `backlog`, `todo`, `doing`, `qa` (shown as QA), `review`, `stuck`, `done`, and `cancelled`. A submitted task with a QA runtime set goes to QA first, then to `review`, then to the operator's close card. A task belongs to a desk (a project) and can be assigned to a person or a runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, moving a task to `todo` does not wake the agent, because the dispatch functions are not in the release. The agent checks for work and claims it over MCP with `task_claim`. See [Queues](/docs/cockpit/features/queues). The board only calls the session API: it lists and patches, and the stage changes go through the same transitions the MCP tools use.
+Open **Work** in the rail, or **Tasks** on the old sidebar (`/tasks`). Statuses are `backlog`, `todo`, `doing`, `qa` (shown as QA), `review`, `stuck`, `done`, and `cancelled`. A submitted task with a QA runtime set goes to QA first, then to `review`, then to the operator's close card. A task belongs to a desk (a project) and can be assigned to a person or a runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, waking agents starts off, so the agent checks for work and claims it over MCP with `task_claim`. To have it woken, see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent). The board only calls the session API: it lists and patches, and the stage changes go through the same transitions the MCP tools use.
 
 `human_approval_to_close` is the close gate. On means a person must accept a close card. Off, the default, means the assignee can finish it. Set the flag when you create the task. Words in the description do not change it.
 
@@ -725,7 +725,7 @@ Each link has two conditions. Both are on unless you turn them off:
 
 `require_predecessor_merged` is checked only when `require_predecessor_done` is on. If `require_predecessor_done` is off, the link does not hold the task back.
 
-When the earlier task closes, Cockpit checks the tasks that wait for it. A task with nothing left to wait for moves from `backlog` to `todo` if a person already approved its start. If nobody has, it stays in `backlog` and a start card arrives in the Inbox. A subtask is the exception: it starts without that approval.
+When the earlier task closes, Cockpit checks the tasks that wait for it. A task with nothing left to wait for moves from `backlog` to `todo` if a person already approved its start. If nobody has, it stays in `backlog` and a start card arrives in the Inbox. For a subtask, approval of its parent, or of any task above the parent, counts too. An agent can add a subtask under a parent that is already approved, and that subtask starts without a card. Workflow steps and escalations need no approval.
 
 Cockpit makes this check once, when the earlier task becomes `done`. If a merge is recorded after that, the next task stays in `backlog` until a person moves it.
 
@@ -927,6 +927,12 @@ Open **Campaigns** (`/campaigns`). `campaign_type` is `outbound_marketing` or `i
 
 The list only calls the session API. A signed-in person can create a campaign through the entity route. Agents change membership, products, and ICP with the tools below.
 
+## Newsletter campaigns
+
+A campaign with a Resend segment is a newsletter campaign. Its page shows a **Sending list**: where each member stands with that segment, the reason when someone was skipped or failed, and the totals. New members are copied to the segment by a background job. People who were members before v0.1.9 are not; pick them and choose **Add to sending list**. Only a signed-in person can do that.
+
+**Check against Resend** compares the page with the segment and changes nothing in Resend. The setup and the rules for opt-outs are on the Newsletter setup page of the self-host docs.
+
 ## MCP tools
 
 | Tool | Scope | Role |
@@ -946,6 +952,8 @@ The list only calls the session API. A signed-in person can create a campaign th
 | Method | Path | Role |
 |---|---|---|
 | `GET` | `/cockpit/api/campaigns` | List on this screen |
+| `GET`, `POST`, `PATCH` | `/cockpit/api/campaigns/:id/sending-list` | Members and their place on the Resend segment, add members, set the segment id (admin) |
+| `POST` | `/cockpit/api/campaigns/:id/sending-list/check` | Compare with the segment. Read-only in Resend |
 | `POST` | `/cockpit/api/entities/campaigns` | Create from a signed-in session |
 | `GET`, `PATCH`, `DELETE` | `/cockpit/api/entities/campaigns/:id` | Drawer read, update, delete |
 | `GET`, `POST` | `/cockpit/api/campaigns/:id/products` | Products on the campaign |
@@ -1270,7 +1278,7 @@ Expected result: no catalog row yet. A pending `product_create` card is filed. T
 
 ---
 title: Content
-description: A read-only board of marketing content items the engine has already produced.
+description: Every newsletter, post and article with its status, and how an agent drafts one that a person approves.
 keywords: marketing content, content calendar, channels, status, read-only
 section: features
 order: 11
@@ -1282,15 +1290,31 @@ unlisted: false
 
 ## What it does
 
-Content shows every marketing piece and where it sits, so you can see what is drafted, scheduled, or published without editing the engine by hand.
+Content shows every marketing piece and where it sits, so you can see what is drafted, waiting for you, scheduled or published.
 
-Open **Content** (`/marketing-content`). The board is read-only. Filter by status, type, channel, and a date window. Statuses include `planned`, `drafted`, `review`, `scheduled`, `publishing`, `published`, `failed`, and `cancelled`. Opening a row uses the entity drawer. There is no New button and no MCP tool that writes `marketing_content_items`.
+Open **Content** (`/marketing-content`). The board is read-only. Filter by status, type, channel, and a date window. Statuses include `planned`, `drafted`, `review`, `scheduled`, `publishing`, `published`, `failed`, and `cancelled`. Opening a row uses the entity drawer. There is no New button: an agent drafts newsletters and X posts with the tools below. Assets you upload as files are a different object on [Assets](/docs/cockpit/features/assets).
 
-Generation stays headless. This screen only reads the result. Assets you upload as files are a different object on [Assets](/docs/cockpit/features/assets).
+## From draft to sent
+
+1. An agent drafts an item. Status `drafted`. Nothing is sent.
+2. The agent asks for approval with a send time. Status `review`. A card in Approvals shows the text, who gets it and the time.
+3. A signed-in admin approves. Status `scheduled`. Rejecting puts the item back to `drafted`. An agent cannot approve, also not one connected over OAuth.
+4. A background job sends it after that time. Status `published`, or `failed` with the reason.
+
+The approval covers exactly what the card shows. If the text, the audience or the time changes, it no longer counts and the item cannot be sent. The database checks this, so it holds for every way of writing the item.
+
+A newsletter needs a few settings first; see the Newsletter setup page of the self-host docs. An X post needs a connected X account; see the X setup page there. For a thread, one card covers every post, and they go out in the order they were drafted.
 
 ## MCP tools
 
-No MCP tool targets this board. Agents that need a file-backed piece use the asset tools on [Assets](/docs/cockpit/features/assets). Do not invent a content-item tool. The session route below is the read path.
+| Tool | Scope | Role |
+|---|---|---|
+| `content_item_draft` | `campaigns:write` | Draft a newsletter issue or an X post |
+| `content_item_update` | `campaigns:write` | Change one that was not sent |
+| `content_item_request_approval` | `approvals:write` | Ask a person to approve it for a time |
+| `content_item_cancel` | `campaigns:write` | Cancel one that was not sent |
+| `content_items_list` | `campaigns:read` | Status, send time, last error, latest card |
+| `newsletter_setup_status` | `work:read` | What a newsletter still needs |
 
 ## HTTP endpoints
 
@@ -1302,31 +1326,30 @@ Query parameters the screen sends: `status` and `type` as comma-separated lists,
 
 ## Permissions
 
-The screen uses the signed-in session. There is no content-item scope on the permission-set layer because there is no tool. Row access is RLS by creator. Admins see all rows. Members see their own.
+Content is for admins, on the screen and over MCP. A member sees an empty board, and a member's token gets `not_allowed`.
 
 ## Agent example
 
-There is no tool call that lists these rows. A session client reads the same route the board uses.
-
 ```json
 {
-  "method": "GET",
-  "path": "/cockpit/api/marketing-content?status=published&limit=50&offset=0"
+  "tool": "content_item_draft",
+  "arguments": {
+    "content_type": "newsletter",
+    "title": "January news",
+    "body": "Hello from Acme.",
+    "send_to": "me"
+  }
 }
 ```
 
-Expected result: published items visible to that user, newest window first, with `has_more` when another page exists. A member does not receive another member's rows.
+Expected result: a draft, and the list of settings that still block sending. An empty list means the agent can ask for approval.
 
 ```json
 {
   "ok": true,
-  "items": [
-    {
-      "title": "Launch note",
-      "status": "published"
-    }
-  ],
-  "has_more": false
+  "item_id": "item-1",
+  "status": "drafted",
+  "missing": []
 }
 ```
 
@@ -2115,7 +2138,7 @@ unlisted: false
 
 Connecting agents gives each runtime a way to call Cockpit, and a place to store the endpoint Cockpit would call to wake it, so work can move in both directions without sharing one secret.
 
-> **Self-hosted installs:** Cockpit does not wake the agent. The dispatch functions that call a runtime's endpoint are not in the release, so moving a task to `todo` starts nothing by itself. The agent checks for work and claims it over MCP with `task_claim`. The runtime row and its webhook secret are stored but nothing calls the endpoint until you supply your own dispatcher. See [Queues](/docs/cockpit/features/queues).
+> **Self-hosted installs:** waking agents starts off. Until you turn it on, moving a task to `todo` starts nothing by itself, and an agent finds its work with `task_claim`. See [Let chytr wake your agent](#let-chytr-wake-your-agent).
 
 An agent needs two different credentials if you want both directions:
 
@@ -2153,17 +2176,75 @@ On **Organization → Workforce → Agents**, create a runtime. Kinds:
 
 Give it a name and an endpoint URL. Paste the webhook secret once. A later edit that leaves the secret blank keeps the stored secret. Disable a runtime from the same screen when it should stop receiving work. `GET /cockpit/api/runtimes?all=1` includes disabled rows.
 
-**Instant task** on a runtime inserts a `todo` on that runtime's desk. On a self-hosted install nothing wakes the runtime. The agent finds the task the next time it calls `task_claim`.
+**Instant task** on a runtime inserts a `todo` on that runtime's desk. With agent wake-ups on, that wakes it. With them off, the agent finds the task the next time it calls `task_claim`.
+
+## Let chytr wake your agent
+
+From v0.1.9 a self-hosted install can wake an agent. When it is on, chytr calls the agent's address when a task assigned to it moves to Todo, when a [scheduled routine](/docs/cockpit/features/routines#schedules-on-a-self-hosted-install) is due, and when a [blocked task](#escalations) needs an answer. It ships off. Every wake uses your own Claude or Cursor plan.
+
+**An agent that runs in the cloud can only work on an install it can reach over the internet.** An install on `127.0.0.1` needs an agent on the same computer. chytr can still wake a cloud agent from there, but that agent cannot call back.
+
+### Set it up
+
+These steps use a Claude Code routine. An agent can help with step 1 and tell you what is missing at any time with `agent_setup_status`. Steps 2 to 4 need a person.
+
+1. **Add the agent.** Either an agent calls `agent_setup_propose` and you approve the card, or you fill in the form on **Organization → Workforce → Agents** and then add an instant routine for it under **Routines**, with the command `/desk-pickup`. The card does both.
+2. **Create the routine in Claude Code.** Use this prompt: `Follow the instructions in the message that starts you. Use the chytr MCP connection.` Connect your chytr MCP server to the routine with an [API key](/docs/cockpit/features/api-keys). Remove any other connection the agent does not need, above all one to another Cockpit: the tools have the same names there. Add an API trigger and generate its token. Claude shows the token once.
+3. **Save the address and token.** On **Agents**, choose **Edit** in the agent's row and paste the trigger address and the token. Never put the token in a chat, a task or a comment.
+4. **Turn on Agent wake-ups** on the same screen, and set your time zone there.
+5. **Try it.** Assign a small task to the agent and move it to Todo. **Last wake** shows whether the call worked.
+
+The API key needs `tasks:read`, `tasks:write`, `work:read`, `work:write`, `comments:read` and `comments:write`. Add `graph:write` for an agent that reads meeting notes. Leave `approvals:write` off, so the agent cannot approve its own work.
+
+For **Cursor Cloud**, save a Cursor key under Integrations and set a repository: for one agent on the Agents screen, or a default for all under Integrations. Without a repository the wake is refused and a card says so.
+
+### Switches and limits
+
+- **Agent wake-ups** is the master switch. Off means nothing is woken. It is the same switch as the job `ops-heartbeat-tick` on [Queues](/docs/cockpit/features/queues). An agent can ask for it with `background_job_propose`; a person approves.
+- **Disable** in an agent's row stops that one agent.
+- **Daily wake limit** is 20 per agent on a new install. Change it for all agents or for one. Empty means no limit. A call that failed counts too. Over the limit, work waits. The agent is woken after midnight in your time zone, or as soon as you raise the limit. One card tells you.
+
+What happened while the master switch was off is not made up later. To wake an agent for a task that was moved to Todo in that time, move the task to Backlog and back to Todo.
+
+### What the agent receives
+
+One message with the work item id, the task id, a claim code that works once, the agent's own id, and numbered steps. The agent needs nothing else from chytr. For an ordinary task the steps are:
+
+1. `work_clock_in` with the work item id. If it is refused, stop. If the agent id or the work item is unknown, the agent is connected to a different Cockpit and must stop.
+2. `task_pickup` with the work item id and the claim code. It returns the task and its comments.
+3. Do the task. If it takes longer than 20 minutes, call `work_heartbeat` every 15 minutes.
+4. `work_item_checkin` with `submitted` and what was delivered, or with `blocked` and one specific question.
+
+A test, a review, an escalation and a meeting note each come with their own steps.
+
+### When a wake fails
+
+One card per agent says what went wrong and what to do, for example that the token was refused. It closes after the next wake that works. The API trigger of Claude Code routines is a beta feature. If Anthropic changes it, wakes fail and the card shows Claude's answer.
+
+One unbroken run by a cloud agent against an install it can reach over the internet has not been tested.
+
+## Escalations
+
+When an agent checks in with `blocked`, its task moves to Stuck and the question goes to your **chief of staff agent**. That agent answers what it can and asks you the rest.
+
+A new install has no chief of staff agent. Choose one on **Escalations** (`/escalations`). Any registered agent can be it. Use a separate one from the agents that do the work, because an agent cannot escalate to itself.
+
+- **Until you choose one,** a blocked task stays blocked and a card shows you the question. Answer it in a comment on the task and move the task to Todo.
+- **When you choose one,** the blocked tasks that are waiting go to it.
+- **It is woken** within about 6 minutes, or at once for a priority 1 task. One wake can cover several questions.
+- **It can** answer (the task returns to Todo with the answer, and its agent is woken), ask you (you get a card), or cancel the task.
+
+The job **Escalation wake-ups** turns itself on when agent wake-ups are on, one wake has worked and a chief of staff agent is chosen. If you pause it, it stays paused. If waking the agent fails three times, a card tells you and the escalation stays open.
 
 ## How work arrives
 
 1. A task assigned to the runtime moves to `todo`.
-2. The agent checks for work with `task_claim`, on its own schedule. A self-hosted install has no dispatcher, so nothing calls the runtime's endpoint. With your own dispatcher in place, that call is what starts this step.
-3. The agent clocks in with `work_clock_in`. An agent that your own dispatcher handed a work item calls `task_pickup` with it.
+2. With agent wake-ups on, chytr calls the runtime and names the work item. With them off, the agent checks for work with `task_claim`, on its own schedule.
+3. The agent clocks in with `work_clock_in`. An agent that was woken calls `task_pickup` with its work item.
 4. `task_pickup` returns the task, the project comments, and acknowledges unread handoff comments.
 5. The agent heartbeats with `work_heartbeat`, logs with `work_log`, and finishes with `work_item_checkin`, which closes the work item. Cockpit decides the task's next status.
 
-`/work-items` shows the lease. **Queues** shows the tick, in-progress work, and queue depth. **Logs** shows tick history. **Routines** (`/settings/routines`) is where you enable a scheduled or instant job and bind it to a runtime. A disabled routine does not mint work. On a self-hosted install an enabled routine does not fire on a clock either. See [Queues](/docs/cockpit/features/queues).
+`/work-items` shows the lease. **Queues** shows the tick, in-progress work, and queue depth. **Logs** shows tick history. **Routines** (`/settings/routines`) is where you enable a scheduled or instant job and bind it to a runtime. A disabled routine does not mint work. On a self-hosted install a scheduled routine fires only while agent wake-ups are on. See [Queues](/docs/cockpit/features/queues).
 
 ## Close gate
 
@@ -2192,10 +2273,13 @@ Runtimes that share a job can message each other with the `agent_bus_*` tools (s
 
 ## MCP tools
 
-There is no MCP tool that registers a runtime. You create the runtime on this screen. The agent then calls:
+No MCP tool registers a runtime directly. An agent can ask with `agent_setup_propose`; a person approves. The agent calls:
 
 | Tool | Scope | Role |
 |---|---|---|
+| `setup_status` | `work:read` | What the whole install still needs, waking agents included |
+| `agent_setup_status` | `work:read` | What is set up for waking agents, and what is still missing |
+| `agent_setup_propose` | `approvals:write` | Ask a person to add an agent |
 | `work_clock_in` | `work:write` | Take the lease before starting work |
 | `task_claim` | `tasks:write` | Claim `todo` tasks for the runtime |
 | `task_pickup` | `tasks:write`, `comments:read` | Claim plus handoff comments |
@@ -2212,7 +2296,8 @@ The bus tools are `agent_bus_subscribe`, `agent_bus_list_agents`, `agent_bus_bro
 | `GET`, `POST` | `/cockpit/api/runtimes` | List or create. `?all=1` includes disabled |
 | `PATCH` | `/cockpit/api/runtimes/:id` | Update. A blank secret keeps the stored one |
 | `POST` | `/cockpit/api/runtimes/:id/disable` | Disable |
-| `POST` | `/cockpit/api/runtimes/:id/instant-task` | Insert a `todo` for the runtime. Nothing wakes it on a self-hosted install; the agent claims it with `task_claim` |
+| `POST` | `/cockpit/api/runtimes/:id/instant-task` | Insert a `todo` for the runtime. Wakes it when agent wake-ups are on |
+| `GET`, `PATCH` | `/cockpit/api/agent-wakes` | Master switch, time zone, hours, limits, repository per agent. Admin only |
 | `GET` | `/cockpit/api/runtimes/:id/sessions` | Sessions for the runtime |
 | `POST` | `/api/mcp` | MCP JSON-RPC. Bearer token |
 | `GET` | `/api/mcp` | OAuth metadata hint. Not a JSON-RPC call |
@@ -2228,7 +2313,7 @@ Row access is RLS by creator. Admins see all rows. Members see their own.
 
 ## Agent example
 
-Call `task_pickup` with the work item the runtime was given. On a self-hosted install, where nothing dispatches a work item, call `task_claim` for the runtime instead.
+Call `task_pickup` with the work item the runtime was given. An agent that was not woken calls `task_claim` for the runtime instead.
 
 ```json
 {
@@ -2528,6 +2613,8 @@ Contacts keep the people you work with on the company they belong to, so a name 
 Open **Contacts** (`/contacts`). The list and the drawer only call the session API. A signed-in person can create a contact. An agent proposes one with `approval_create` and waits. A single first name with no email and no account is not a confirmed person. Allowed fields are in [Entity fields](/docs/cockpit/reference/entity-fields). Send `full_name`, not `name`.
 
 `contact_intake` is the direct write for an intake payload that already has an email and a company. It is not a shortcut around a fuzzy name.
+
+When someone unsubscribes from your newsletter, their address bounces or they mark an issue as spam, the contact page shows a **Newsletter opt-out** with the date. It cannot be edited, and the person cannot be added to a newsletter list while it is there. Other campaigns do not check it. See the Newsletter setup page of the self-host docs.
 
 ## MCP tools
 
@@ -3028,17 +3115,30 @@ unlisted: false
 
 Routines bind recurring work to a schedule and a runtime without turning it into a workflow template.
 
-> **Self-hosted installs:** routines do not fire on a schedule and do not wake an agent. The scheduler and dispatch functions are not in the release. The routine rows and this screen exist, but nothing ticks them until you supply your own scheduler. Background jobs such as search indexing and sync are separate and do run. See [Queues](/docs/cockpit/features/queues#background-jobs-on-a-self-hosted-install).
+> **Self-hosted installs:** routines run when agent wake-ups are on. They start off. See [Schedules on a self-hosted install](#schedules-on-a-self-hosted-install).
 
 Open **Routines** (`/settings/routines`). A routine is a cron or instant job bound to a desk and a runtime. Enable it before it can mint work. A disabled routine does not. `/settings/jobs` redirects here.
 
 This screen is not [Workflows](/docs/cockpit/features/workflows). Templates instantiate tasks when they are applied. Routines are the other scheduler. `task_scheduled_create` attaches a cron to a task. It is not this registry.
 
-The screen only calls the session API. There is no MCP tool that creates or enables a routine. An admin session does that here. Agents receive the tasks the routine mints.
+The screen only calls the session API. Over MCP, `routine_upsert` creates or changes an instant routine (admin tokens only); scheduled ones are made with `task_scheduled_create` or on this screen. Agents receive the tasks the routine mints.
+
+## Schedules on a self-hosted install
+
+Turn on **Agent wake-ups** first; the steps are in [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent). Then every enabled schedule is checked once a minute.
+
+- **Time zone.** A schedule is a cron with five fields, read in the time zone you set on the Agents screen. It is UTC until you choose one. `0 9 * * 1-5` means 9:00 on weekdays on your clock.
+- **Clock changes.** When clocks go back, a time that happens twice runs once; an hourly schedule runs in both hours. When clocks go forward, a time that does not exist that day runs later by the hour that was skipped.
+- **Hours.** There is no hour limit until you set **Only these hours** on the Agents screen. A run outside those hours is skipped.
+- **An agent can make one** with `task_scheduled_create`. It starts off. The agent asks you to start it with `task_schedule_propose` and you approve the card. Each run creates a task in Todo for the agent you named. The project needs a default agent first; the first agent added from a card becomes that for its project.
+
+### When a run is missed
+
+If an enabled schedule does not run, you get one card with its name, the time and the reason: the scheduler had stopped, no agent was set, the project was closed, or the run came more than an hour late. A run that is up to an hour late still starts. The card closes by itself after the next good run, or when you switch the schedule or agent wake-ups off.
 
 ## MCP tools
 
-No MCP tool administers this registry. After a routine inserts a `todo`, the agent uses the task and work tools:
+`routine_upsert` writes instant routines. After a routine inserts a `todo`, the agent uses the task and work tools:
 
 | Tool | Scope | Role |
 |---|---|---|
@@ -3064,7 +3164,7 @@ Row access is RLS by creator. Admins see all rows. Members see their own.
 
 ## Agent example
 
-Do not look for a routine tool. Call `task_claim` for the runtime the routine is bound to.
+An agent that was woken follows the message it received. Without wake-ups, call `task_claim` for the runtime the routine is bound to.
 
 ```json
 {
@@ -3598,15 +3698,32 @@ Open **Integrations** (`/settings/integrations`). You can connect or disconnect 
 
 Secrets stay on the server. The screen never returns a refresh token to the browser after connect. The page only calls the session routes below. There is no MCP tool that connects a provider. What Cockpit does with a connected GitHub, such as merging a task's pull requests when it closes, is on [GitHub](/docs/cockpit/features/github).
 
+### Google
+
+Google covers Gmail and Calendar, read-only. The first sync starts within the hour. It imports email from the last 30 days, and events of the primary calendar from 30 days ago to a year ahead. After that it runs every hour.
+
+Open the arrow next to Google to see, for each account, when Gmail and Calendar last synced, how many items are waiting to be saved, and the last error. When Google has ended the sign-in, the account shows **Sign in again**. The same panel shows the redirect address to register with Google.
+
+On a self-hosted install you create your own Google app first. The steps are on the Google setup page of the self-host docs.
+
+### X
+
+X lets an install publish approved posts and lets agents read X. Nothing is posted without an approval from a signed-in person, and the job that posts starts off.
+
+Open the arrow next to X to connect an account and see whether posting is on, how many posts were used today, how many approved posts are waiting, and the last error. **Most posts per day** limits all X accounts together. It starts at 10, because X charges for each post. Only a signed-in admin can change it.
+
+On a self-hosted install you create your own X app first. The steps are on the X setup page of the self-host docs.
+
 ## MCP tools
 
-No MCP tool connects or revokes an integration. Agents call Cockpit with a personal access token from [API keys](/docs/cockpit/features/api-keys). That token is not a Google, GitHub, or X credential. Provider access stays on this screen.
+No MCP tool connects or revokes an integration. The tools that read X are in [MCP tools](/docs/cockpit/reference/mcp-tools#x). Agents call Cockpit with a personal access token from [API keys](/docs/cockpit/features/api-keys). That token is not a Google, GitHub, or X credential. Provider access stays on this screen.
 
 ## HTTP endpoints
 
 | Method | Path | Role |
 |---|---|---|
-| `GET` | `/cockpit/api/integrations` | Connection status for the workspace |
+| `GET` | `/cockpit/api/integrations` | Your connections, the sync state of your Google accounts, the state of scheduled X posts, and the redirect address |
+| `PATCH` | `/cockpit/api/integrations/x-posts` | Set the daily X post limit: `{ "daily_limit": 10 }` |
 | `POST` | `/cockpit/api/integrations/connect` | Start a provider connect |
 | `POST` | `/cockpit/api/integrations/revoke` | Disconnect a provider |
 | `GET`, `POST` | `/cockpit/api/integrations/cursor` | Read or save Cursor Cloud settings |
@@ -3635,8 +3752,33 @@ Expected result: active connections, without stored secrets. Each item names a `
 {
   "ok": true,
   "connections": [
-    { "provider": "google", "label": "Workspace" }
-  ]
+    { "id": "<connection id>", "provider": "google", "label": "Workspace" }
+  ],
+  "google": {
+    "job_on": true,
+    "accounts": [
+      {
+        "connection_id": "<connection id>",
+        "waiting": 0,
+        "failed": 0,
+        "failed_error": null,
+        "surfaces": {
+          "gmail": { "last_synced_at": "2026-12-30T19:00:00Z", "error": null, "error_code": null }
+        }
+      }
+    ]
+  },
+  "x_posts": {
+    "managed": true,
+    "job_on": true,
+    "daily_limit": 10,
+    "posts_today": 1,
+    "timezone": "UTC",
+    "scheduled": 2,
+    "last_post_at": "2026-12-30T19:00:00Z",
+    "last_error": null
+  },
+  "redirect_uri": "https://<your-project-ref>.supabase.co/functions/v1/oauth-integrations"
 }
 ```
 
@@ -3995,7 +4137,13 @@ The sync runs at the start of each hour and saves up to 25 notes per run, newest
 
 The same messages are stored with each run in the `routine_runs` table. A failed scheduled run also shows in `cron_status`.
 
-Saving a meeting does not create follow-up tasks. That needs an agent.
+Saving a meeting does not create follow-up tasks. An agent does that:
+
+1. Set up an agent and turn on [agent wake-ups](/docs/cockpit/features/agents#let-chytr-wake-your-agent). Its API key also needs `graph:write`.
+2. On the Agents screen, choose it under **Agent for meeting notes**.
+3. On [Queues](/docs/cockpit/features/queues), turn on **Meeting follow-ups** (`meeting-extract-drain`).
+
+Every new note then wakes that agent once, at most 10 notes every 10 minutes and within its daily limit. It reads the note and proposes follow-up tasks as cards. Nothing becomes a task until you approve it.
 
 ## MCP tools
 
@@ -4136,7 +4284,7 @@ unlisted: false
 
 Queues show whether work is waiting, running, or stuck, so you can repair the clock without reading a database.
 
-> **Self-hosted installs:** background jobs (search indexing, sync, workflow triggers) run from v0.1.8. See [below](#background-jobs-on-a-self-hosted-install). The agent scheduler is not in the release: the `ops-heartbeat` function, which wakes agents and ticks routines, is left out. So **Run tick now** fails, the master tick stays off, and routines do not start on a schedule until you supply your own scheduler.
+> **Self-hosted installs:** background jobs (search indexing, sync, workflow triggers) run from v0.1.8. See [below](#background-jobs-on-a-self-hosted-install). Waking agents and running routines starts off; see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent). Until then **Run tick now** answers that wake-ups are off.
 
 Open **Organization → Administration → Queues** (`/queue`). The panel is the tick snapshot: queue depth, in-progress leases, and recent ticks. From here you can repair the heartbeat cron (`bootstrap`) or dispatch a tick now (`run_now`). You can also enable or disable a job on the cron plane. Binding a routine to a runtime is saved through the jobs route.
 
@@ -4144,7 +4292,7 @@ The screen only calls the session API. Agents do not administer the tick. They c
 
 ## Background jobs on a self-hosted install
 
-The **System queues** table lists every background job with its schedule, its last run and whether it is on. 17 jobs start on. 8 start off, because they cost money, send email or need a choice from you first.
+The **System queues** table lists every background job with its schedule, its last run and whether it is on. 18 jobs start on. 13 start off, because they cost money, send email, post to X or need a choice from you first.
 
 The jobs that start off:
 
@@ -4157,9 +4305,14 @@ The jobs that start off:
 | `routine-decision-worker` | Runs the decision flows you switched on | A key for the model those flows use |
 | `routine-icp-scoring-worker` | Scores accounts against your ideal customer profiles | An xAI key and an active profile |
 | `goose-runner-tick` | Runs queued Goose threads | The Goose runner address and secret, and a model key |
-| `resend-publisher-tick` | Sends newsletter issues that were approved and are due | A Resend key and a verified sender |
+| `resend-publisher-tick` | Sends newsletter issues that a person approved and that are due | A Resend key, a From address, a test recipient, a postal address and a campaign with a Resend segment. See the Newsletter setup page of the self-host docs |
+| `newsletter-list-sync-tick` | Copies new members of a newsletter campaign to its Resend segment and takes off the ones you disqualify or remove. Sends no email | A Resend key and a campaign with a Resend segment |
+| `x-publisher-tick` | Publishes X posts that a person approved and that are due. Runs every 5 minutes | A connected X account with credits. See the X setup page of the self-host docs |
+| `ops-heartbeat-tick` | **Agent wake-ups**, the master switch: wakes agents and runs schedules | An agent with its address and token |
+| `escalation-dispatch-debounce` | Wakes the chief of staff agent for blocked tasks. Turns itself on when it can work | Agent wake-ups, one wake that worked, and a chief of staff agent |
+| `meeting-extract-drain` | Gives each new meeting note to an agent, which proposes follow-up tasks | Agent wake-ups and an agent chosen for meeting notes |
 
-All of them except the Notion sync can cost money or send email.
+All of them except the Notion sync can cost money, send email, post to X or hand addresses to Resend.
 
 - **Turn a job on or off:** open the row menu and choose **Resume** or **Pause**. If the change cannot be made, you see an error and the job stays as it was.
 - **Repair scheduled jobs** creates any job that is missing. It does not change which jobs are on. If setup has not run, it stops and names the command to run.
@@ -4340,7 +4493,7 @@ Human-only approval types cannot be approved here. See [Permissions and API keys
 
 Parameter lists are the fields callers actually send. Optional fields are included when they change behavior. Servers ignore unknown keys.
 
-> **Self-hosted installs:** some rows below say a tool wakes a runtime or an agent. That needs the dispatch functions, which are not in the release. On a self-hosted install nothing is woken: the agent checks for work and claims it with `task_claim`. See [Queues](/docs/cockpit/features/queues).
+> **Self-hosted installs:** some rows below say a tool wakes a runtime or an agent. That happens when agent wake-ups are on; they start off. Until then an agent checks for work with `task_claim`. See [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent).
 
 ## Search
 
@@ -4395,6 +4548,19 @@ Parameter lists are the fields callers actually send. Optional fields are includ
 | `campaign_products_list` | `campaigns:read` | Products linked to a campaign. | `campaign_id` |
 | `campaign_icp_set` | `campaigns:write` | Attach ICP profiles to a campaign. | `campaign_id`, `icp_ids`, `replace` |
 
+## Content
+
+For an admin's token. See [Content](/docs/cockpit/features/content) and the Newsletter setup page of the self-host docs.
+
+| Tool | Scope | Purpose | Key parameters |
+|---|---|---|---|
+| `content_item_draft` | `campaigns:write` | Draft one newsletter issue or X post. Sends nothing. Returns `missing`, the settings that still block sending. | `content_type` (`newsletter`, `x_post`), `title`, `body`, `campaign_id`, `send_to` (`me`, `list`), `body_format`, `text_body`, `connection_id`, `parent_item_id`, `post_kind`, `media_refs` |
+| `content_item_update` | `campaigns:write` | Change an item that was not sent. It goes back to drafted and needs a new approval. | `item_id` and the fields to change |
+| `content_item_request_approval` | `approvals:write` | Ask an admin to approve sending an item at a set time. Creates one pending `content_publish` card. An agent cannot approve it. | `item_id`, `scheduled_for`, `reason` |
+| `content_item_cancel` | `campaigns:write` | Cancel an item that was not sent and withdraw its card. | `item_id` |
+| `content_items_list` | `campaigns:read` | Items with status, send time, last error and latest card. With `item_id`, also the text and what blocks sending. Read-only. | `item_id`, `status`, `content_type`, `limit` |
+| `newsletter_setup_status` | `work:read` | What a newsletter still needs, whether a test was sent, and whether the two newsletter jobs are on. Never returns a setting's value. Read-only. | `campaign_id` |
+
 ## Approvals
 
 | Tool | Scope | Purpose | Key parameters |
@@ -4402,7 +4568,7 @@ Parameter lists are the fields callers actually send. Optional fields are includ
 | `approval_create` | `approvals:write` | Create a pending approval. Entity creates must send `on_approve` or `table` and `fields`. | `item_type`, `title`, `summary`, `table`, `fields`, `on_approve`, `metadata` |
 | `approval_list` | `approvals:read` | List approvals. | `limit`, `status` |
 | `approval_rank_set` | `approvals:write` | Set the priority order of pending approvals: a tier (`do_now`, `today`, `backlog`, `hold`), an optional rank and a one-line reason per card, plus the review date. Ordering only; it never decides a card. Decided cards are skipped. Requires `actor_runtime_id`. | `items` [`approval_id`, `tier`, `rank`, `reason`], `ready_as_of`, `note`, `clear` |
-| `approval_resolve` | `approvals:write` | Resolve an approval. A user session records that user as human. A PAT records the token as agent. A session cannot forge the agent identity. Human-only types can be approved only by an owner or admin. | `id`, `status` (`approved`, `rejected`, `deferred`), `decision_notes` |
+| `approval_resolve` | `approvals:write` | Resolve an approval. A user session records that user as human. A PAT records the token as agent. A session cannot forge the agent identity. Human-only types can be approved only by an owner or admin. A start card (`task_promote`) can be approved only by a person signed in to Cockpit, so this tool can reject or defer one but not approve it. | `id`, `status` (`approved`, `rejected`, `deferred`), `decision_notes` |
 
 ## Extraction
 
@@ -4468,8 +4634,9 @@ List, bulk, and metrics filter `owner_user_id` to the caller. A router card's `o
 | `task_scheduled_get` | `tasks:read` | Get one routine and its bound job. | `task_id` |
 | `task_scheduled_create` | `routines:write` | Create a scheduled task. Token only. Audited. | `project_id`, `title`, `schedule_cron`, `scheduled_workflow_template_id`, `assignee_type`, `assignee_id` |
 | `task_scheduled_update` | `routines:write` | Edit a scheduled task. Only keys you pass change. A cron change reaches the live job. Audited with before and after. | `task_id`, `title`, `description`, `schedule_cron`, `priority`, `project_id`, `scheduled_action`, `scheduled_workflow_template_id`, `scheduled_context_project_id`, `assignee_type`, `assignee_id`, `domain` |
+| `task_schedule_propose` | `approvals:write` | Ask an admin to start a scheduled task. Creates one pending `task_schedule_enable` card. The schedule stays off until an admin approves it, and an agent cannot approve it. If the schedule changes first, ask again. | `task_id`, `reason` |
 | `task_scheduled_disable` | `routines:write` | Stop a scheduled task and its job so nothing more is minted. Audited. | `task_id` |
-| `task_scheduled_enable` | `routines:write` | Enable a scheduled task and its job binding. Token only. Audited. | `task_id` |
+| `task_scheduled_enable` | `routines:write` | Enable a scheduled task and its job binding. On a self-hosted install an agent is refused: use `task_schedule_propose`. Token only. Audited. | `task_id` |
 | `task_scheduled_delete` | `routines:write` | Soft-delete a scheduled task. Disables the job and cancels the task. Audited. | `task_id` |
 | `routine_upsert` | `routines:write` | Create or update an instant routine, the binding that wakes a runtime when a task on its desk moves to `todo`. Only the fields you pass change. A new routine starts disabled unless `enabled` is set. Scheduled routines are refused; use `task_scheduled_create` and `task_scheduled_update`. Admin only. Audited. | `name`, `command`, `primary_runtime_id`, `project_id`, `enabled`, `prompt`, `task_defaults`, `note` |
 | `task_get` | `tasks:read` | Get one task with readiness, dependency edges, and parent. | `task` |
@@ -4531,6 +4698,9 @@ Runtime principals use PAT scope `goose:ask` to enqueue read-only internal reque
 | `work_clock_out` | `work:write` | Release a work item that has no task. | `work_item_id`, `status` (`done`, `failed`, `skipped`), `result`, `error` |
 | `work_status` | `work:read` | Read by exactly one selector. | `work_item_id`, or `kind` plus `ref`, or `run_id` |
 | `dispatch_health` | `work:read` | Recent dispatch results per agent runtime, with an error class (`auth`, `billing`, `network`, `timeout`, and others) and a healthy flag. Read-only. | `runtime_id`, `since_hours`, `limit_per_runtime`, `only_failing` |
+| `setup_status` | `work:read` | What the install still needs, part by part: `state` (`not_set_up`, `waiting_on_you`, `ready_to_test`, `on`, `failing`), `next_step`, `who`, and links to the screen and the setup guide. Also the scopes your key lacks for setup. Never returns a key. Read-only. | none |
+| `agent_setup_status` | `work:read` | How waking agents is set up: the master switch, each agent with its address, whether a token is saved, its pickup routine, daily limit and last wake, the schedule's time zone and hours, the chief of staff agent, and `next_steps`. Read-only. | none |
+| `agent_setup_propose` | `approvals:write` | Ask an admin to add an agent that can be woken. Creates one pending `agent_setup` card. Approving it adds the agent and its pickup routine. An agent cannot approve it, and it takes no token. | `name`, `kind`, `reason`, `endpoint_url`, `repo_url`, `project_id`, `daily_wake_limit` |
 | `background_jobs_list` | `work:read` | The background jobs of the install: what each does, on or off, schedule, last run, what it needs, and whether it costs money or sends anything. Read-only. | none |
 | `meeting_sync_check` | `work:read` | Count the Notion meeting notes a sync would save, and save none of them. When the setup is incomplete it returns `ok: false` and names the missing setting. The job `notion-sync-poll` cannot be turned on until a check has passed. | none |
 | `background_job_propose` | `approvals:write` | Ask an admin to turn on one background job. Creates one pending `background_job_enable` card. Nothing changes until an admin approves it, and an agent cannot approve it. | `jobname`, `reason` |
@@ -4566,6 +4736,22 @@ Runtime principals use PAT scope `goose:ask` to enqueue read-only internal reque
 | `marketing_asset_get` | `files:read` | One asset and its versions. | `asset_id` |
 | `marketing_media_publish` | `marketing:media:write` | Copy a committed file into the marketing-media bucket the social publishers read. Overwrites by default. | `file_id`, `dest_path`, `overwrite` |
 | `marketing_asset_set_current` | `files:write` | Point the asset at a version. | `asset_id`, `version` |
+
+## X
+
+These tools are on a second MCP server, `/functions/v1/mcp-x` on the project URL, not on `/api/mcp`. The same token works when it has the scope. Setup is on the X setup page of the self-host docs. Every tool except the first two takes `connection_id` or `label`; leave both out when only one account is connected.
+
+| Tool | Scope | Purpose | Key parameters |
+|---|---|---|---|
+| `x_connections_list` | `marketing:x:read` | The connected X accounts. Does not call X. | none |
+| `x_engagement_summary` | `marketing:x:read` | Metrics of the 10 newest posts of each account. | none |
+| `x_search_recent` | `marketing:x:read` | Search posts of the last 7 days. | `query`, `max_results`, `start_time`, `end_time`, `next_token` |
+| `x_user_timeline` | `marketing:x:read` | Posts of the connected account. | `max_results`, `pagination_token` |
+| `x_user_mentions` | `marketing:x:read` | Posts that mention the connected account. | `max_results`, `pagination_token` |
+| `x_tweet_lookup` | `marketing:x:read` | Posts by id. | `tweet_ids`, `tweet_id` |
+| `x_user_lookup` | `marketing:x:read` | One user by username. | `username` |
+| `x_bookmarks` | `marketing:x:read` | The account's bookmarks. | `max_results`, `pagination_token` |
+| `x_liked_tweets` | `marketing:x:read` | Posts the account liked. | `max_results`, `pagination_token` |
 
 ## Workflows
 
@@ -4801,7 +4987,8 @@ Tools with an empty `required_scopes` list (`entity_get`, `entity_state_get`) st
 | Actor | Can approve |
 |---|---|
 | Person in Cockpit whose session owns the card, or `is_admin()` | That card, including human-only types. A workspace role is not `is_admin()` |
-| Agent token with `approvals:write`, via `approval_resolve` or `extraction_review` | Types that are not human-only. The call stamps the actor as `agent` |
+| Agent token with `approvals:write`, via `approval_resolve` or `extraction_review` | Types that are not human-only, except start cards (`task_promote`). The call stamps the actor as `agent` |
+| App connected over OAuth, acting for a user | What that user can approve, except start cards (`task_promote`) |
 
 Human-only types: `graph_entity_merge`, `graph_entity_rename`, `graph_entity_create`, `graph_entity_alias`, `merge_proposal`, `stage2_identity`, `product_create`, `product_rename`, `engagement_outcome_achieve`, `workflow_cross_desk_grant`.
 
@@ -5060,6 +5247,8 @@ Products: `GET` and `POST /products`, `GET` and `PATCH /products/:id`.
 
 Campaign products: `GET` and `POST /campaigns/:id/products`, `DELETE /campaigns/:id/products/:productId`.
 
+Campaign sending list: `GET`, `POST` and `PATCH /campaigns/:id/sending-list`, `POST /campaigns/:id/sending-list/check`.
+
 Project actions under `/projects/:id`: `GET` and `PATCH` the row, `GET …/child-counts`, and `POST` `convert`, `delete`, `merge`, `owner`, and `undo-delete`.
 
 Cases: `GET` and `POST /cases`, `GET` and `PATCH /cases/:id`, outcomes on `/cases/:id/outcomes`.
@@ -5081,6 +5270,7 @@ Cases: `GET` and `POST /cases`, `GET` and `PATCH /cases/:id`, outcomes on `/case
 | `GET` | `/cockpit/api/runtimes/binding-options` | Runtimes you can bind a job to |
 | `GET`, `POST` | `/cockpit/api/ops/jobs` | Routines. `/cockpit/api/ops/routines` is the same handlers |
 | `GET` | `/cockpit/api/queue` | Queue and tick snapshot |
+| `GET`, `PATCH` | `/cockpit/api/agent-wakes` | Agent wake-ups: master switch, schedule clock, limits. Admin only |
 | `POST` | `/cockpit/api/queue/bind` | Set or clear a job's primary runtime |
 | `POST` | `/cockpit/api/queue/heartbeat` | `bootstrap` or `run_now` |
 | `GET`, `POST` | `/cockpit/api/tokens` | List tokens, or issue one. Plaintext is in the create response only |

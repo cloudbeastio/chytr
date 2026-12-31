@@ -82,7 +82,7 @@ On Vercel, set the root directory to `apps/cockpit` and set the variables above 
 
 3. In your local copy of `supabase/config.toml`, add `"http://127.0.0.1:3100/**"` to `additional_redirect_urls`, then run `supabase stop` and `supabase start`. Invite links need this. Signing in with the code works without it.
 
-Use the new port wherever these pages say 3000, including the MCP address: `http://127.0.0.1:3100/api/mcp`. If you connect a provider such as Google, also set the function secret `OAUTH_UI_RETURN_ORIGINS` to the exact origin you open in the browser. Without it, the provider does not send you back to Cockpit.
+Use the new port wherever these pages say 3000, including the MCP address: `http://127.0.0.1:3100/api/mcp`. If you connect a provider such as [Google](/docs/cockpit/self-host/google), also set the function secret `OAUTH_UI_RETURN_ORIGINS` to the exact origin you open in the browser. Without it, the provider does not send you back to Cockpit.
 
 ## Auth URLs
 

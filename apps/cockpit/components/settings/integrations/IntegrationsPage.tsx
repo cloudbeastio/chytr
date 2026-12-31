@@ -19,30 +19,35 @@ import {
   OAUTH_SIGNING,
   PROVIDERS,
   TAB_NAMES,
+  connectErrorText,
   connectionLabel,
   fieldStatusLine,
+  googleSyncLines,
   isAnthropicKey,
   matchesQuery,
   matchesTab,
   providerState,
   purposeLine,
   randomSyncKey,
+  xPostLines,
   type ChytrStatus,
   type Connection,
   type CursorStatus,
   type FieldDef,
   type FieldState,
+  type GoogleSyncStatus,
   type IntegrationData,
   type ProviderDef,
   type ProviderState,
   type SlotStatus,
   type Tab,
+  type XPostsStatus,
 } from "@/lib/integrations/providerCatalog";
 
 type Mode = "add" | "manage" | "setup";
 type Notice = { kind: "ok" | "err"; text: string } | null;
 
-const EMPTY: IntegrationData = { slots: [], connections: [], cursor: null, chytr: null };
+const EMPTY: IntegrationData = { slots: [], connections: [], google: null, xPosts: null, redirectUri: null, cursor: null, chytr: null };
 
 const SEARCH_PLACEHOLDER = [
   "Find an integration to add or manage",
@@ -96,6 +101,7 @@ export function IntegrationsPage() {
   const [editKey, setEditKey] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [label, setLabel] = useState("");
+  const [xLimit, setXLimit] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<Connection | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [revealed, setRevealed] = useState<{ key: string; value: string } | null>(null);
@@ -106,7 +112,7 @@ export function IntegrationsPage() {
   const load = useCallback(async (): Promise<IntegrationData> => {
     const errors: string[] = [];
     const [conn, cred, cur, chy] = await Promise.all([
-      apiGet<{ connections: Connection[] }>("/cockpit/api/integrations").catch((e) => {
+      apiGet<{ connections: Connection[]; google?: GoogleSyncStatus | null; x_posts?: XPostsStatus | null; redirect_uri?: string | null }>("/cockpit/api/integrations").catch((e) => {
         errors.push(`Accounts: ${errText(e)}`);
         return null;
       }),
@@ -130,6 +136,9 @@ export function IntegrationsPage() {
     }
     const next: IntegrationData = {
       connections: conn?.connections ?? [],
+      google: conn?.google ?? null,
+      xPosts: conn?.x_posts ?? null,
+      redirectUri: conn?.redirect_uri ?? null,
       slots: cred?.slots ?? [],
       cursor: cur,
       chytr: chy,
@@ -154,7 +163,7 @@ export function IntegrationsPage() {
     if (okParam === "1") setNotice({ kind: "ok", text: `${name ? `${name} · ` : ""}Account connected` });
     else if (okParam === "install" && provider === "github")
       setNotice({ kind: "ok", text: "GitHub App installed on the org. Use Add account on GitHub to authorize wiki writes for your user." });
-    else if (errParam) setNotice({ kind: "err", text: `${name ? `${name} · ` : ""}Connection failed: ${errParam}` });
+    else if (errParam) setNotice({ kind: "err", text: `${name ? `${name} · ` : ""}Connection failed: ${connectErrorText(errParam)}` });
     if (typeof window !== "undefined") window.history.replaceState(null, "", window.location.pathname);
   }, [search]);
 
@@ -168,6 +177,7 @@ export function IntegrationsPage() {
     setEditKey(null);
     setDrafts({});
     setLabel("");
+    setXLimit(null);
     setRemoveTarget(null);
     setConfirmClear(false);
     setRevealed(null);
@@ -293,20 +303,20 @@ export function IntegrationsPage() {
     }
   }
 
-  async function connect(p: ProviderDef) {
+  async function connect(p: ProviderDef, accountLabel = label) {
     if (!p.oauth) return;
     setBusy(true);
     setPanelMsg(null);
     try {
       const res = await apiSend<{ authorize_url: string }>("/cockpit/api/integrations/connect", "POST", {
         provider: p.oauth,
-        label: label.trim() || undefined,
+        label: accountLabel.trim() || undefined,
         returnTo: `${window.location.origin}/settings/integrations`,
       });
       if (!res.authorize_url) throw new Error("no authorize_url");
       window.location.href = res.authorize_url;
     } catch (e) {
-      setPanelMsg({ kind: "err", text: errText(e) });
+      setPanelMsg({ kind: "err", text: connectErrorText(errText(e)) });
       setBusy(false);
     }
   }
@@ -323,6 +333,65 @@ export function IntegrationsPage() {
       setBusy(false);
       setRemoveTarget(null);
     }
+  }
+
+  async function saveXLimit(p: ProviderState, value: string) {
+    setBusy(true);
+    setPanelMsg(null);
+    try {
+      await apiSend("/cockpit/api/integrations/x-posts", "PATCH", { daily_limit: Number(value) });
+      await finish(p.def, "Daily post limit saved", true);
+      setXLimit(null);
+    } catch (e) {
+      setPanelMsg({ kind: "err", text: errText(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function xPostsPanel(p: ProviderState) {
+    const x = data.xPosts;
+    if (!x?.managed) return null;
+    const saved = x.daily_limit === null ? "" : String(x.daily_limit);
+    const value = xLimit ?? saved;
+    return (
+      <>
+        <div className="int2-mini">Scheduled posts</div>
+        <div className="int2-fact">
+          <span>
+            Posting
+            {xPostLines(x).map((l) => (
+              <small key={l.text} className={l.bad ? "int2-bad" : undefined}>
+                {l.text}
+              </small>
+            ))}
+          </span>
+        </div>
+        <label className="int2-lbl">
+          Most posts per day
+          <small>All X accounts together. Each reply in a thread and each repost counts. X charges for every post. 0 stops posting.</small>
+          <input
+            type="number"
+            min={0}
+            max={9999}
+            step={1}
+            value={value}
+            data-testid="x-daily-limit"
+            onChange={(e) => setXLimit(e.target.value)}
+          />
+        </label>
+        <div className="int2-end">
+          <button
+            type="button"
+            className="int2-solid"
+            disabled={busy || value === saved || !/^\d{1,4}$/.test(value)}
+            onClick={() => void saveXLimit(p, value)}
+          >
+            {busy ? "Saving…" : "Save limit"}
+          </button>
+        </div>
+      </>
+    );
   }
 
   async function chytrAction(kind: "test" | "backfill") {
@@ -570,17 +639,30 @@ export function IntegrationsPage() {
                   </span>
                 </div>
               ) : (
-                p.accounts.map((c) => (
+                p.accounts.map((c) => {
+                  const lines = d.id === "google" ? googleSyncLines(data.google, c.id) : [];
+                  return (
                   <div className="int2-fact" key={c.id}>
                     <span>
                       {connectionLabel(c)}
                       {c.created_at ? <small>Since {new Date(c.created_at).toLocaleDateString()}</small> : null}
+                      {lines.map((l) => (
+                        <small key={l.text} className={l.bad ? "int2-bad" : undefined}>
+                          {l.text}
+                        </small>
+                      ))}
                     </span>
+                    {lines.some((l) => l.signIn) ? (
+                      <button type="button" className="int2-link" disabled={busy} onClick={() => void connect(d, c.label ?? "")}>
+                        Sign in again
+                      </button>
+                    ) : null}
                     <button type="button" className="int2-link" disabled={busy} onClick={() => setRemoveTarget(c)}>
                       Disconnect
                     </button>
                   </div>
-                ))
+                  );
+                })
               )}
               <button
                 type="button"
@@ -594,7 +676,18 @@ export function IntegrationsPage() {
               </button>
             </>
           ) : null}
+          {d.id === "x" ? xPostsPanel(p) : null}
           <div className="int2-mini">{d.oauth ? "App credentials" : "Configuration"}</div>
+          {d.oauth && data.redirectUri ? (
+            <div className="int2-fact">
+              <span>
+                Redirect address<small>Register exactly this address with {d.name}: {data.redirectUri}</small>
+              </span>
+              <button type="button" className="int2-link" onClick={() => void navigator.clipboard?.writeText(data.redirectUri ?? "")}>
+                Copy
+              </button>
+            </div>
+          ) : null}
           {p.fields.map((f) => (
             <div className="int2-fact" key={fkey(f.def)}>
               <span>

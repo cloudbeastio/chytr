@@ -148,6 +148,14 @@ export const CHECKIN_TOOLS = {
         out.next = { ...next, merge };
       }
 
+      // T#######: blocked with no chief of staff agent set. The task waits and a person has the card.
+      if (next && next.action === "escalated" && !next.escalation_id) {
+        out.next = {
+          action: "waiting_for_person",
+          message: "No chief of staff agent is set, so a person was asked. The task stays blocked until they answer. End the session.",
+        };
+      }
+
       // e. chytr session_end ingest is NOT done here: chytrIngest lives in index.ts (importing it would be
       // circular). The RPC returns chyt_id/claimed_by so the dispatcher side can mirror it.
       return out;

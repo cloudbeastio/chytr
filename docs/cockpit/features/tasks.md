@@ -14,7 +14,7 @@ unlisted: false
 
 Tasks are the unit of work on a board, so a person and an agent share one status line and one close rule.
 
-Open **Work** in the rail, or **Tasks** on the old sidebar (`/tasks`). Statuses are `backlog`, `todo`, `doing`, `qa` (shown as QA), `review`, `stuck`, `done`, and `cancelled`. A submitted task with a QA runtime set goes to QA first, then to `review`, then to the operator's close card. A task belongs to a desk (a project) and can be assigned to a person or a runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, moving a task to `todo` does not wake the agent, because the dispatch functions are not in the release. The agent checks for work and claims it over MCP with `task_claim`. See [Queues](/docs/cockpit/features/queues). The board only calls the session API: it lists and patches, and the stage changes go through the same transitions the MCP tools use.
+Open **Work** in the rail, or **Tasks** on the old sidebar (`/tasks`). Statuses are `backlog`, `todo`, `doing`, `qa` (shown as QA), `review`, `stuck`, `done`, and `cancelled`. A submitted task with a QA runtime set goes to QA first, then to `review`, then to the operator's close card. A task belongs to a desk (a project) and can be assigned to a person or a runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, waking agents starts off, so the agent checks for work and claims it over MCP with `task_claim`. To have it woken, see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent). The board only calls the session API: it lists and patches, and the stage changes go through the same transitions the MCP tools use.
 
 `human_approval_to_close` is the close gate. On means a person must accept a close card. Off, the default, means the assignee can finish it. Set the flag when you create the task. Words in the description do not change it.
 
@@ -45,7 +45,7 @@ Each link has two conditions. Both are on unless you turn them off:
 
 `require_predecessor_merged` is checked only when `require_predecessor_done` is on. If `require_predecessor_done` is off, the link does not hold the task back.
 
-When the earlier task closes, Cockpit checks the tasks that wait for it. A task with nothing left to wait for moves from `backlog` to `todo` if a person already approved its start. If nobody has, it stays in `backlog` and a start card arrives in the Inbox. A subtask is the exception: it starts without that approval.
+When the earlier task closes, Cockpit checks the tasks that wait for it. A task with nothing left to wait for moves from `backlog` to `todo` if a person already approved its start. If nobody has, it stays in `backlog` and a start card arrives in the Inbox. For a subtask, approval of its parent, or of any task above the parent, counts too. An agent can add a subtask under a parent that is already approved, and that subtask starts without a card. Workflow steps and escalations need no approval.
 
 Cockpit makes this check once, when the earlier task becomes `done`. If a merge is recorded after that, the next task stays in `backlog` until a person moves it.
 

@@ -233,6 +233,7 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   graph_entity_merge: "Entity merge",
   graph_entity_link: "Entity link",
   project_create: "New project",
+  content_publish: "Send content",
   pr_merge: "PR merge",
 };
 
@@ -521,4 +522,74 @@ export function escalationsLink(isAdmin: boolean): { href: string; label: string
   return isAdmin
     ? { href: "/escalations", label: "All escalations" }
     : { href: "/tasks?view=blocked", label: "Blocked work" };
+}
+
+// ------------------------------------------------ T####### Your open tasks
+
+export type HomeOpenTaskRow = {
+  key: string;
+  taskId: string;
+  /** Line one: "T####### Home: Your open tasks". */
+  taskLine: string;
+  /** Line two: "Todo · Due Jan 5, 2027" / "Overdue, was due …" / "No due date". */
+  meta: string;
+};
+
+const OPEN_STATUS_LABELS: Record<string, string> = {
+  backlog: "Backlog",
+  todo: "Todo",
+  doing: "Doing",
+  qa: "QA",
+  stuck: "Stuck",
+  review: "Review",
+};
+
+/** "Jan 5, 2027" in PT; empty string for a missing/bad timestamp. Due dates
+ * are stored as end of day PT, so formatting in UTC would show a day late. */
+export function formatPtDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "";
+  return d.toLocaleDateString("en-US", {
+    timeZone: HOME_TZ,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/** "Due Jan 5, 2027", "Overdue, was due Jan 5, 2027" or "No due date". */
+export function dueLabel(iso: string | null | undefined, now: Date): string {
+  const date = formatPtDate(iso);
+  if (!date) return "No due date";
+  return Date.parse(iso as string) < now.getTime() ? `Overdue, was due ${date}` : `Due ${date}`;
+}
+
+/**
+ * my_open_tasks items -> Home rows, in the RPC's order (due date ascending,
+ * no due date last), at most `limit`. Items with no task id are dropped.
+ */
+export function homeOpenTaskRows(
+  items: Record<string, unknown>[],
+  now: Date,
+  limit: number = HOME_LIST_LIMIT,
+): HomeOpenTaskRow[] {
+  const rows: HomeOpenTaskRow[] = [];
+  for (const item of items) {
+    const taskId = str(item.task_id);
+    if (!taskId) continue;
+    const shortId = str(item.task_short_id);
+    const title = str(item.task_title);
+    const status = str(item.status);
+    const statusLabel = status ? (OPEN_STATUS_LABELS[status] ?? status) : null;
+    const due = dueLabel(str(item.due_date), now);
+    rows.push({
+      key: taskId,
+      taskId,
+      taskLine: [shortId, title ?? (shortId ? null : "Task")].filter(Boolean).join(" "),
+      meta: [statusLabel, due].filter(Boolean).join(" · "),
+    });
+    if (rows.length >= limit) break;
+  }
+  return rows;
 }

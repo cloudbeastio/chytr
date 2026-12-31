@@ -58,7 +58,7 @@ export const PERMITTED_ACTIONS = [
 ] as const;
 export type PermittedAction = (typeof PERMITTED_ACTIONS)[number];
 
-export const TASK_VIEW_IDS = ["all", "mine", "blocked", "needs_me"] as const;
+export const TASK_VIEW_IDS = ["all", "mine", "blocked", "needs_me", "upcoming"] as const;
 export type TaskViewId = (typeof TASK_VIEW_IDS)[number];
 
 export const HISTORY_KINDS = [

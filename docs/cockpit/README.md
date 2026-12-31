@@ -27,6 +27,10 @@ Read these in order.
 - [First user](self-host/first-user.md): How the first owner is supposed to be created, and what is still missing.
 - [Upgrading](self-host/upgrading.md): Intended upgrade order for the database, Edge Functions, and the app.
 - [Changelog](self-host/changelog.md): What each release added, changed and fixed, its known issues, and what to do when you upgrade.
+- [Google setup](self-host/google.md): Connect Gmail and Calendar to a self-hosted install with your own Google app.
+- [Newsletter setup](self-host/newsletter.md): Send a newsletter from a self-hosted install with your own Resend account.
+- [X setup](self-host/x.md): Connect an X account to a self-hosted install, schedule approved posts, and let agents read X.
+- [Setup guide for agents](self-host/setup-guide.md): How your own agent sets up a new install with you, part by part, and tests each part.
 
 ## Home
 

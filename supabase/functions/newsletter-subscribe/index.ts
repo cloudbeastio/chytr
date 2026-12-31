@@ -8,7 +8,8 @@
 // RPC (find-or-create contact as needs-review, upsert member of the default newsletter
 // campaign with consent in metadata.newsletter) → on a NEW subscription: add to the campaign's
 // Resend segment + send the welcome email → stamp resend_contact_id / welcome_sent_at.
-// Resend failures never fail the signup; they are stamped on the member for the batch review.
+// Resend failures never fail the signup; they are stamped on the member for the batch review, and the
+// newsletter-list-sync job tries the segment again (T#######). A bounced or complained address is not added.
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 import { getIntegrationSecret } from "../_shared/integrationSecret.ts";

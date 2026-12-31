@@ -3,10 +3,13 @@
 // Pure helpers (normalizeEmail, screenEmailLocal, verifySvixSignature) are dependency-free so
 // they are unit-testable under plain Node (tests/newsletter-resend.test.mjs).
 
-// The footer (sender name, postal address, "subscribed at" site) comes from Settings > Organization,
+// The footer (sender name, postal address, website) comes from Settings > Organization,
 // i.e. the public.workspaces row (T#######, the operator 2026-12-25). There is no built-in default: a send
 // with no legal name or postal address is refused.
-const RESEND_API = "https://api.resend.com";
+// RESEND_API_BASE_URL points every call at a stand-in Resend for a test on a local stack
+// (scripts/oss/smoke/resend-stand-in.mjs). Unset in every deployed project.
+const RESEND_API = ((globalThis as { Deno?: { env: { get(n: string): string | undefined } } }).Deno?.env.get("RESEND_API_BASE_URL") ?? "")
+  .trim().replace(/\/+$/, "") || "https://api.resend.com";
 
 export function normalizeEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -154,7 +157,11 @@ export async function resendFetch(cfg: { apiKey: string }, path: string, init: R
   });
 }
 
-/** Create (or re-subscribe) a Resend contact and add it to the segment. Returns contact id. */
+/**
+ * Create (or RE-SUBSCRIBE) a Resend contact and add it to the segment. Returns contact id.
+ * Only for someone who signed up themselves: it clears an earlier unsubscribe. People added by hand go
+ * through newsletterListSync.ts (T#######).
+ */
 export async function upsertResendContact(
   cfg: { apiKey: string },
   email: string,
@@ -243,9 +250,8 @@ export function footerAddress(org: NewsletterOrg): string {
 }
 
 export function subscribedLine(org: NewsletterOrg): string {
-  return org.site
-    ? `You're getting this because you subscribed at ${org.site}.`
-    : "You're getting this because you subscribed to this newsletter.";
+  // True for people who signed up and for people added by hand (T#######).
+  return `You're getting this because you're on the ${org.name} newsletter list${org.site ? ` (${org.site})` : ""}.`;
 }
 
 export function escHtml(s: string): string {
@@ -337,10 +343,15 @@ ${markdownToHtml(bodyMd)}
 export async function sendEmail(
   cfg: ResendConfig,
   msg: { to: string[]; subject: string; text: string; html: string },
+  idempotencyKey?: string,
 ): Promise<string | null> {
   const payload: Record<string, unknown> = { from: cfg.from, ...msg };
   if (cfg.replyTo) payload.reply_to = cfg.replyTo;
-  const res = await resendFetch(cfg, "/emails", { method: "POST", body: JSON.stringify(payload) });
+  const res = await resendFetch(cfg, "/emails", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {},
+  });
   if (!res.ok) throw new ResendError(res.status, await res.text(), "send");
   const data = (await res.json().catch(() => ({}))) as { id?: string };
   return data.id ?? null;

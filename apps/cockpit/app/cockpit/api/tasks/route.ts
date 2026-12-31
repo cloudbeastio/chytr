@@ -67,6 +67,36 @@ async function loadBoardWindow(
   return batches.flat();
 }
 
+/** T####### — the Upcoming view's window: every open stage plus backlog,
+ * hidden rows included, closed stages left out. Backlog is paged (task_list
+ * caps a page at 500) up to UPCOMING_BACKLOG_MAX rows. No migration: the same
+ * task_list RPC the board uses. */
+const UPCOMING_BACKLOG_MAX = 3000;
+async function loadUpcomingWindow(
+  sb: Parameters<typeof listTasks>[0],
+  filters: BoardFilters,
+) {
+  const f = { ...filters, includeHidden: true };
+  const open = await Promise.all(
+    OPEN_STATUSES.map((status) =>
+      listTasks(sb, { ...f, status, excludeBacklog: true, limit: OPEN_LIMIT }),
+    ),
+  );
+  const backlog: Awaited<ReturnType<typeof listTasks>> = [];
+  for (let offset = 0; offset < UPCOMING_BACKLOG_MAX; offset += OPEN_LIMIT) {
+    const page = await listTasks(sb, {
+      ...f,
+      status: "backlog",
+      excludeBacklog: false,
+      offset,
+      limit: OPEN_LIMIT,
+    });
+    backlog.push(...page);
+    if (page.length < OPEN_LIMIT) break;
+  }
+  return [...open.flat(), ...backlog];
+}
+
 // Auth reads the session cookie, but the route also fronts a live board that
 // must never serve a stale filtered snapshot from an intermediate cache — see
 // T####### (server-side filter + Refresh button).
@@ -87,12 +117,17 @@ export const dynamic = "force-dynamic";
  * window, which now always excludes backlog rows (`excludeBacklog: true`)
  * and returns a `backlogCount` alongside `tasks` so the board can render a
  * collapsed Backlog column badge without loading its cards. `includeHidden=1`
- * includes rows whose `hidden_until` is still in the future in either mode. */
+ * includes rows whose `hidden_until` is still in the future in either mode.
+ *
+ * T#######: `upcoming=1` returns every open stage plus backlog with hidden rows
+ * included (no closed stages, no backlogCount) for the Tasks "Upcoming" view,
+ * which groups them by due day client-side. */
 export async function GET(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const url = new URL(request.url);
   const isBacklogPage = url.searchParams.get("backlog") === "1";
+  const isUpcoming = url.searchParams.get("upcoming") === "1";
   const includeHidden = url.searchParams.get("includeHidden") === "1";
   try {
     const commonFilters = {
@@ -105,7 +140,9 @@ export async function GET(request: Request) {
       includeHidden,
     };
 
-    const rawTasks = isBacklogPage
+    const rawTasks = isUpcoming
+      ? await loadUpcomingWindow(auth.sb, commonFilters)
+      : isBacklogPage
       ? await listTasks(auth.sb, {
           ...commonFilters,
           status: "backlog",
@@ -122,7 +159,7 @@ export async function GET(request: Request) {
           })
         : await loadBoardWindow(auth.sb, commonFilters, url.searchParams.get("limit"));
 
-    const backlogCount = isBacklogPage
+    const backlogCount = isBacklogPage || isUpcoming
       ? null
       : await getBacklogCount(auth.sb, commonFilters);
 

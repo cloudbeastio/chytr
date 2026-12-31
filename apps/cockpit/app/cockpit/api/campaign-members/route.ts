@@ -23,8 +23,9 @@ import {
  * Returns `results[]` (per contact: added | already_member |
  * blocked_relationship | sdr_rejected | error, with a stable `code` and a
  * plain `message`), `summary`, and `sending_list_note` when the campaign
- * feeds a Resend segment. Existing members are never updated, nothing is sent
- * and no Resend / Smartlead call is made. `override_contact_ids` must be a
+ * feeds a Resend segment: the database queues new members for it (T#######).
+ * Existing members are never updated, nothing is sent and this route makes no
+ * Resend / Smartlead call. `override_contact_ids` must be a
  * subset of `contact_ids` — the UI sends only the names the operator
  * confirmed with "Add anyway".
  */

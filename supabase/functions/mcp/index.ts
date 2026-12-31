@@ -24,7 +24,10 @@ import { attachPendingMessages, piggybackArgs, shouldPiggyback } from "../_share
 import { TASK_REASSIGN_TOOLS } from "./taskReassignTools.ts";
 import { ROUTINE_TOOLS } from "./routineTools.ts";
 import { MCP_GAPS_BATCH1_TOOLS } from "./mcpGapsBatch1Tools.ts"; // T#######
+import { AGENT_SETUP_TOOLS } from "./agentSetupTools.ts"; // T#######
+import { SETUP_STATUS_TOOLS, setupOrigin } from "./setupStatusTools.ts"; // T#######
 import { BACKGROUND_JOBS_TOOLS } from "./backgroundJobsTools.ts"; // T#######
+import { CONTENT_TOOLS } from "./contentTools.ts"; // T#######
 import { MCP_GAPS_BATCH2_TOOLS } from "./mcpGapsBatch2Tools.ts"; // T####### batch 2
 import { withApprovalStamp, withCompact } from "./responseShaping.ts"; // T#######
 import { TOKEN_BIND_TOOLS } from "./tokenBindTools.ts"; // T#######
@@ -50,6 +53,7 @@ import {
   requireTypedCreateShape,
 } from "./approvalEntityCreate.ts";
 import { resolveCampaignMemberOwner } from "./campaignMemberOwner.ts";
+import { contactIntakeRpcArgs } from "./contactIntake.ts";
 import type { SdrDedupeResult } from "../_shared/sdrMemberDedupe.ts";
 import { ENTITY_CONTEXT_QUERY_TOOLS } from "./entityContextQueryTools.ts";
 import { MEETING_DESK_TOOLS } from "./meetingDeskTools.ts";
@@ -108,6 +112,8 @@ type ToolCtx = {
    * session bound earlier) | work_item (dispatched work item). Null = no runtime (a user write).
    */
   actorSource?: ActorSource | null;
+  /** Address of the app that relayed this call, for links to its screens. "" when unknown (T#######). */
+  appOrigin?: string;
 };
 
 type ToolDef = {
@@ -1363,7 +1369,13 @@ const TOOLS: Record<string, ToolDef> = {
   },
   contact_intake: {
     scopes: ["contacts:write", "accounts:write"],
-    description: "Create contact + account intake via contact_intake_create RPC.",
+    description:
+      "Create (or reuse — deduped on email per owner) a contact + account via contact_intake_create. " +
+      "Works for agent runtimes on a PAT (T#######): the owner is the token's owner, never a tool arg. " +
+      "Returns {contact_id, account_id, reused, member_id, member_attached}. Pass member_id (campaign_members.id, " +
+      "e.g. from campaign_members_list) to attach the contact to that existing member row while its contact_id is " +
+      "null; the member's account is used for a new contact. A member that already has a different contact is " +
+      "refused, never overwritten. campaign_id without member_id adds a new member as before.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1371,18 +1383,16 @@ const TOOLS: Record<string, ToolDef> = {
         company_name: { type: "string" },
         full_name: { type: "string" },
         campaign_id: { type: "string" },
+        member_id: {
+          type: "string",
+          description: "T####### — existing campaign_members.id to attach this contact to (only while its contact_id is null).",
+        },
         metadata: { type: "object" },
       },
       required: ["email", "company_name"],
     },
-    async run({ sb, args, authUserId: _authUserId, requestStartedMs: _requestStartedMs, serviceSb: _serviceSb, bearerForEdge: _b }) {
-      const { data, error } = await sb.rpc("contact_intake_create", {
-        p_email: String(args.email ?? ""),
-        p_company_name: String(args.company_name ?? ""),
-        p_full_name: args.full_name != null ? String(args.full_name) : null,
-        p_campaign_id: args.campaign_id != null ? String(args.campaign_id) : null,
-        p_metadata: (args.metadata as object) ?? {},
-      });
+    async run({ sb, args, patOwnerUserId, authUserId }) {
+      const { data, error } = await sb.rpc("contact_intake_create", contactIntakeRpcArgs(args, patOwnerUserId, authUserId));
       if (error) throw error;
       return data;
     },
@@ -1788,7 +1798,8 @@ const TOOLS: Record<string, ToolDef> = {
       "(contact_id or account_id) when the row id isn't already known (e.g. from " +
       "campaign_members_list). member_status must be one of targeted|contacted|engaged|" +
       "qualified|booked|converted|disqualified; status_changed_at is stamped only when " +
-      "member_status actually changes.",
+      "member_status actually changes. T#######: set_contact_id attaches a contact to a row whose " +
+      "contact_id is null (resolve the row by member_id); a non-null contact_id is never overwritten.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1807,6 +1818,12 @@ const TOOLS: Record<string, ToolDef> = {
             "contact_gap, ...) — never replaces the object. A permanent opt-out/hard-no is " +
             "member_status=disqualified with no suppress_until; a temporary suppression " +
             "(sops/sdr §Temporary suppression) also sets suppress_kind='temporary' + suppress_until.",
+        },
+        set_contact_id: {
+          type: "string",
+          description:
+            "T####### — contacts.id to SET on the row while its contact_id is null. The same contact again is a " +
+            "no-op; a different existing contact_id is refused (never overwritten). contact_id stays a row finder.",
         },
         actor: { type: "string", description: "Who/what is writing; defaults to the token identity." },
         src: { type: "string", default: "agent", description: "Provenance source stamped into metadata.sdr." },
@@ -1830,8 +1847,9 @@ const TOOLS: Record<string, ToolDef> = {
         if (!row) throw new Error("campaign_member_update: no matching campaign_members row");
         memberId = (row as { id: string }).id;
       }
-      if (args.member_status == null && args.metadata_sdr == null) {
-        throw new Error("campaign_member_update: member_status or metadata_sdr required");
+      const setContactId = args.set_contact_id != null ? String(args.set_contact_id).trim() : "";
+      if (args.member_status == null && args.metadata_sdr == null && !setContactId) {
+        throw new Error("campaign_member_update: member_status, metadata_sdr or set_contact_id required");
       }
       const actor = args.actor != null && String(args.actor).trim().length
         ? String(args.actor).trim()
@@ -1844,6 +1862,7 @@ const TOOLS: Record<string, ToolDef> = {
         p_metadata_sdr: (args.metadata_sdr as object) ?? null,
         p_actor: actor,
         p_src: src,
+        p_contact_id: setContactId || null,
       });
       if (error) throw error;
       return data;
@@ -2106,6 +2125,8 @@ const TOOLS: Record<string, ToolDef> = {
       "auth.uid() / human — resolve_approval ignores the passed actor. A PAT (service role, no " +
       "session) keeps the passed agent. Human-only classes (public.approval_human_only_classes) " +
       "can be approved only by is_owner() or is_admin(). A member cannot approve their own card. A PAT is refused. " +
+      "A task start card (task_promote) can be approved only by a person signed in to Cockpit: this tool can " +
+      "reject or defer one, not approve it, on a PAT and on an OAuth session. " +
       "A card that is already decided returns {resolved:false, reason:'already_decided'} rather " +
       "than raising — a decided row is terminal.",
     inputSchema: {
@@ -4836,7 +4857,10 @@ const TOOLS: Record<string, ToolDef> = {
   ...(DECISION_GRAPH_TOOLS as unknown as Record<string, ToolDef>),
   // MCP access gaps batch 1 (T#######): bulk cancel/complete, dispatch_health, cron_status
   ...(MCP_GAPS_BATCH1_TOOLS as unknown as Record<string, ToolDef>),
+  ...(AGENT_SETUP_TOOLS as unknown as Record<string, ToolDef>), // T#######
+  ...(SETUP_STATUS_TOOLS as unknown as Record<string, ToolDef>), // T#######
   ...(BACKGROUND_JOBS_TOOLS as unknown as Record<string, ToolDef>),
+  ...(CONTENT_TOOLS as unknown as Record<string, ToolDef>),
   // MCP access gaps batch 2 (T#######): workflow_template_step_update, routine_upsert, runtime_token_health
   ...(MCP_GAPS_BATCH2_TOOLS as unknown as Record<string, ToolDef>),
 };
@@ -5124,6 +5148,7 @@ Deno.serve(async (req) => {
           actorRuntimeId: actor.id,
           actorRuntimeName: actor.name,
           actorSource: actor.source,
+          appOrigin: setupOrigin(req.headers.get("x-cockpit-origin"), Deno.env.get("COCKPIT_APP_URL")),
         });
       } catch (e) {
         toolRunFailed = true;

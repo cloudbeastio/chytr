@@ -2,6 +2,7 @@
  * Typed seam over cb-main RPCs. Cockpit Next + (later) chytr share this contract.
  * Uses the caller's Supabase session JWT — not a PAT.
  */
+import type { GoogleSyncStatus, XPostsStatus } from "@/lib/integrations/providerCatalog";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { approvalDashBucket, type DashApprovalStatus } from "@/lib/approvalDashStatus";
 import { enrichApprovalRelated } from "@/lib/approvalRelated";
@@ -1526,6 +1527,20 @@ export type ProviderConnection = {
   created_at?: string;
 };
 
+/** Sync state of the signed-in person's Google accounts (T#######). */
+export async function googleSyncStatus(sb: Sb): Promise<GoogleSyncStatus> {
+  const { data, error } = await sb.rpc("google_sync_status");
+  if (error) throw new Error(errMsg(error, "google_sync_status failed"));
+  return data as GoogleSyncStatus;
+}
+
+/** Scheduled X posts: job, daily limit, posts today, last error (T#######). */
+export async function xPostsStatus(sb: Sb): Promise<XPostsStatus> {
+  const { data, error } = await sb.rpc("cockpit_x_posts_get");
+  if (error) throw new Error(errMsg(error, "cockpit_x_posts_get failed"));
+  return data as XPostsStatus;
+}
+
 export async function listProviderConnections(
   sb: Sb,
 ): Promise<ProviderConnection[]> {
@@ -1554,7 +1569,8 @@ export async function oauthIntegrations(
       apikey: anon,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(body),
+    // api_url: on a local stack the function cannot know the address a browser reaches it on.
+    body: JSON.stringify({ ...body, api_url: base }),
   });
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {

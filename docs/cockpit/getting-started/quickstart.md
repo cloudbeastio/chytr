@@ -32,7 +32,7 @@ Open **Work** in the rail (`/tasks`):
 3. Leave **Human approval to close** off if you want the assignee to finish it. Turn it on if a person must accept the close.
 4. Save. The card starts in **Backlog**.
 
-Drag it to **Todo** when an agent should pick it up. An agent can only claim it once it is in `todo` and a runtime is assigned. Moving it there does not wake the agent on a self-hosted install. The agent checks for work and claims it with `task_claim`. See [Queues](/docs/cockpit/features/queues).
+Drag it to **Todo** when an agent should pick it up. An agent can only claim it once it is in `todo` and a runtime is assigned. On a self-hosted install, waking agents starts off, so the agent checks for work and claims it with `task_claim`. To have it woken instead, see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent).
 
 ## 3. Open the approval queue
 
@@ -44,7 +44,7 @@ Approving a create card inserts the record. Rejecting it does not. Approving a t
 
 Go to **Organization → Administration → API Keys** (`/settings/keys`). Create a personal access token for the agent, pick the sets and extra scopes for that token, and copy the `cbpat_…` value. It is shown once. That token is the agent credential. A signed-in user's API token is meant to inherit the user's permission set. That inheritance is planned and off by default. See [Permissions and API keys](/docs/cockpit/reference/permissions).
 
-Point the agent at `https://cockpit.example.com/api/mcp` with `Authorization: Bearer <token>`. The tool list is in [MCP tools](/docs/cockpit/reference/mcp-tools). Register the agent itself under **Organization → Workforce → Agents** so tasks can be assigned to it. Cockpit does not wake it on a self-hosted install. See [Connecting agents](/docs/cockpit/features/agents).
+Point the agent at `https://cockpit.example.com/api/mcp` with `Authorization: Bearer <token>`. The tool list is in [MCP tools](/docs/cockpit/reference/mcp-tools). Register the agent itself under **Organization → Workforce → Agents** so tasks can be assigned to it. Waking it starts off on a self-hosted install. See [Connecting agents](/docs/cockpit/features/agents).
 
 ## 5. Look something up
 

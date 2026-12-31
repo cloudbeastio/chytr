@@ -153,10 +153,24 @@ function splitRow(line: string): string[] {
   return trimmed.split("|").map((cell) => cell.trim());
 }
 
+/** The id GitHub gives the same heading, so `page#section` links work in both places. */
+function headingId(text: string, seen: Map<string, number>): string {
+  const base = text
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+    .trim()
+    .replace(/\s/g, "-");
+  const n = seen.get(base) ?? 0;
+  seen.set(base, n + 1);
+  return n === 0 ? base : `${base}-${n}`;
+}
+
 /** GitHub-flavored subset used by the public docs. HTML in the source is escaped. */
 export function renderDocMarkdown(markdown: string): string {
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   const html: string[] = [];
+  const seen = new Map<string, number>();
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
@@ -178,7 +192,7 @@ export function renderDocMarkdown(markdown: string): string {
     const heading = /^(#{1,4})\s+(.+)$/.exec(line);
     if (heading) {
       const level = heading[1].length;
-      html.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+      html.push(`<h${level} id="${headingId(heading[2], seen)}">${inline(heading[2])}</h${level}>`);
       i += 1;
       continue;
     }
