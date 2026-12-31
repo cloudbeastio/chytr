@@ -34,7 +34,7 @@ This project is in **pre-release**. Only the latest release line receives securi
 
 | Version | Supported |
 |---|---|
-| `v0.1.8` (latest release) | Yes |
+| `v0.1.9` (latest release) | Yes |
 | Anything older, or a modified fork | No |
 
 Releases are published as fresh snapshots. To pick up a fix, upgrade to the latest release
@@ -104,6 +104,16 @@ is updated when a fix ships; fixed issues move to "Fixed in this release" below.
   the service role and revoke them. Planned for a later release.
 
 ## Fixed in this release
+
+### API roles held table permissions the product had removed
+
+Installs of v0.1.4 to v0.1.8 gave `anon` and `authenticated` Supabase's default permissions,
+`TRUNCATE` included, on 97 tables, 34 views and 4 sequences where Cockpit revokes them, such as
+`integration_secrets`. Row-level security hid the rows but does not apply to `TRUNCATE`. The
+Supabase REST API has no `TRUNCATE`, so using it needs another way to run SQL as one of those
+roles. One view, `deliverables_health_v`, runs as its owner and could be read with the anonymous
+key: file counts, total size and the names of the largest file families. The upgrade removes all
+of these permissions, and the install and upgrade checks fail if one comes back.
 
 ### `task_complete` and `task_request_close` did not check who is closing the task
 

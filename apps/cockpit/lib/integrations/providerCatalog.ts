@@ -33,6 +33,28 @@ export type Connection = {
   created_at?: string;
 };
 
+export type GoogleSurface = {
+  last_checked_at: string | null;
+  last_synced_at: string | null;
+  /** A page token is saved: the window is not listed to the end yet. */
+  listing: boolean;
+  error: string | null;
+  error_code: string | null;
+};
+
+/** `google_sync_status()`: the caller's own Google accounts. */
+export type GoogleSyncStatus = {
+  /** The google-sync-poll job is switched on. */
+  job_on: boolean;
+  accounts: {
+    connection_id: string;
+    waiting: number;
+    failed: number;
+    failed_error: string | null;
+    surfaces: { gmail?: GoogleSurface; calendar?: GoogleSurface };
+  }[];
+};
+
 export type CursorStatus = {
   ok?: boolean;
   has_api_key?: boolean;
@@ -56,8 +78,25 @@ export type ChytrStatus = {
 export type IntegrationData = {
   slots: SlotStatus[];
   connections: Connection[];
+  google: GoogleSyncStatus | null;
+  xPosts: XPostsStatus | null;
+  /** The address to register with Google, X or GitHub. */
+  redirectUri: string | null;
   cursor: CursorStatus | null;
   chytr: ChytrStatus | null;
+};
+
+/** `x_posts_status()`: scheduled posting for the whole install. */
+export type XPostsStatus = {
+  /** False on a database whose posting job and limit are not set from this screen. */
+  managed: boolean;
+  job_on: boolean;
+  daily_limit: number | null;
+  posts_today: number;
+  timezone: string;
+  scheduled: number;
+  last_post_at: string | null;
+  last_error: { item_id: string; title: string | null; at: string; error: string | null } | null;
 };
 
 /** Where a field's value lives and which route writes it. */
@@ -107,11 +146,11 @@ export const PROVIDERS: ProviderDef[] = [
     id: "google",
     name: "Google",
     group: "Workspace",
-    purpose: "Gmail, Calendar and Drive",
+    purpose: "Gmail and Calendar",
     oauth: "google",
     action: "Add account",
     glyph: "G",
-    info: "Choose a Google account and grant read-only access to Gmail, Calendar and Drive. Existing accounts stay connected.",
+    info: "Choose a Google account and grant read-only access to Gmail and Calendar. Tick both boxes on Google's screen. The first sync starts within the hour and imports the last 30 days of email, and events from 30 days ago to a year ahead.",
     fields: [slot("google", "client_id", "OAuth client ID", false), slot("google", "client_secret", "OAuth client secret")],
   },
   {
@@ -232,7 +271,7 @@ export const PROVIDERS: ProviderDef[] = [
     oauth: "x",
     action: "Add account",
     glyph: "X",
-    info: "Choose the X profile you want to authorize for posting. Give it a label to distinguish personal and brand accounts.",
+    info: "Choose the X profile to post from and read. Give it a label to distinguish personal and brand accounts.",
     fields: [slot("x", "client_id", "Client ID", false), slot("x", "client_secret", "Client secret")],
   },
   {
@@ -286,6 +325,91 @@ export const OAUTH_SIGNING: ProviderDef = {
   info: "This shared platform setting protects account authorization. It is separate from the provider list.",
   fields: [slot("integrations", "oauth_state_secret", "State signing secret")],
 };
+
+/** What each sign-in failure means and what to do. Codes come from oauth-integrations and the callback route. */
+const CONNECT_ERRORS: Record<string, string> = {
+  oauth: "The sign-in was cancelled or refused on the provider's page.",
+  token: "The provider refused the client ID and secret, or the redirect address does not match. Check both, then try again.",
+  noref: "The provider gave no long-lived access. Remove this app from your account there, then connect again.",
+  noemail: "The provider did not share an email address.",
+  no_browser_binding: "The sign-in came back in another browser or at another address. Open Cockpit at the address you started from, then try again.",
+  browser_mismatch: "The sign-in came back in another browser. Start again here.",
+  session: "Your Cockpit session ended during the sign-in. Sign in, then try again.",
+  session_mismatch: "Someone else is signed in to Cockpit now. Start again.",
+  state_replayed: "This sign-in was already used. Start again.",
+  "state expired": "The sign-in took longer than 10 minutes. Start again.",
+  return_to_required: "This Cockpit address is not on the allowed list. Set the function secret OAUTH_UI_RETURN_ORIGINS to it.",
+  server_misconfig_google_client: "Save the OAuth client ID and secret first.",
+  server_misconfig_x_client: "Save the client ID and secret first.",
+  "missing INTEGRATIONS_OAUTH_STATE_SECRET (min 16 chars)":
+    "OAuth signing is not set up. Under Shared settings on this page, open OAuth signing and choose Generate.",
+};
+
+export function connectErrorText(code: string): string {
+  return CONNECT_ERRORS[code] ?? code;
+}
+
+const GOOGLE_ERRORS: Record<string, string> = {
+  signin: "Google ended this sign-in. Sign in again.",
+  scope: "Access was not granted. Sign in again and tick both boxes on Google's screen.",
+  api_disabled: "The API is switched off in your Google Cloud project. Enable the Gmail API and the Google Calendar API there.",
+  client: "Google refused the client ID or secret. Check both.",
+};
+
+export type SyncLine = { text: string; bad: boolean; signIn: boolean };
+
+/** One line per fact about scheduled X posts, worst first. */
+export function xPostLines(
+  x: XPostsStatus | null,
+  when: (iso: string) => string = (iso) => new Date(iso).toLocaleString(),
+): SyncLine[] {
+  if (!x?.managed) return [];
+  const out: SyncLine[] = [];
+  const line = (text: string, bad = false) => out.push({ text, bad, signIn: false });
+  if (x.last_error) line(`"${x.last_error.title ?? "A post"}" was not posted (${when(x.last_error.at)}): ${x.last_error.error ?? "unknown error"}`, true);
+  if (!x.job_on) line("Posting is switched off. Turn on x-publisher-tick under Queues.", x.scheduled > 0);
+  if (x.daily_limit !== null) line(`${x.posts_today} of ${x.daily_limit} posts used today (${x.timezone})`, x.posts_today >= x.daily_limit);
+  if (x.scheduled > 0) line(`${x.scheduled} approved post${x.scheduled === 1 ? "" : "s"} waiting for ${x.scheduled === 1 ? "its" : "their"} time`);
+  if (x.last_post_at) line(`Last post ${when(x.last_post_at)}`);
+  return out;
+}
+
+/** One line per fact about a connected Google account's sync, worst first. */
+export function googleSyncLines(
+  g: GoogleSyncStatus | null,
+  connectionId: string,
+  when: (iso: string) => string = (iso) => new Date(iso).toLocaleString(),
+): SyncLine[] {
+  const a = g?.accounts.find((x) => x.connection_id === connectionId);
+  if (!g || !a) return [];
+  const out: SyncLine[] = [];
+  if (!g.job_on) out.push({ text: "Google sync is switched off. Turn on google-sync-poll under Queues.", bad: true, signIn: false });
+  const surfaces = [["Gmail", a.surfaces.gmail], ["Calendar", a.surfaces.calendar]] as const;
+  const [gm, cal] = [surfaces[0][1], surfaces[1][1]];
+  const same = !!gm?.error_code && gm.error_code === cal?.error_code && gm.error === cal?.error;
+  for (const [name, s] of surfaces) {
+    if (!s?.error_code || (same && name === "Calendar")) continue;
+    const code = s.error_code;
+    out.push({
+      text: `${same ? "Sync" : name} failed: ${GOOGLE_ERRORS[code] ?? s.error ?? "unknown error"}`,
+      bad: true,
+      signIn: code === "signin" || code === "scope",
+    });
+  }
+  for (const [name, s] of surfaces) {
+    if (s?.last_synced_at) out.push({ text: `${name} last synced ${when(s.last_synced_at)}`, bad: false, signIn: false });
+  }
+  const first = !gm?.last_synced_at && !cal?.last_synced_at;
+  if (first && !out.length) out.push({ text: "The first sync starts within the hour.", bad: false, signIn: false });
+  if (a.waiting > 0) out.push({ text: `${a.waiting.toLocaleString()} item${a.waiting === 1 ? "" : "s"} waiting to be saved`, bad: false, signIn: false });
+  if (a.failed > 0)
+    out.push({
+      text: `${a.failed.toLocaleString()} item${a.failed === 1 ? "" : "s"} could not be saved in the last 7 days: ${a.failed_error ?? "unknown error"}`,
+      bad: true,
+      signIn: false,
+    });
+  return out;
+}
 
 export type FieldState = {
   def: FieldDef;
@@ -381,7 +505,11 @@ export function providerState(def: ProviderDef, data: IntegrationData): Provider
   let status: string;
   if (def.oauth) {
     status =
-      accounts.length === 1 ? accountName(accounts[0]) : accounts.length ? `${accounts.length} accounts` : "Not connected";
+      def.id === "google" && accounts.some((c) => googleSyncLines(data.google, c.id).some((l) => l.signIn))
+        ? "Sign in again"
+        : def.id === "google" && accounts.some((c) => googleSyncLines(data.google, c.id).some((l) => l.bad))
+          ? "Sync needs attention"
+          : accounts.length === 1 ? accountName(accounts[0]) : accounts.length ? `${accounts.length} accounts` : "Not connected";
   } else if (!active) {
     status = "Not configured";
   } else if (def.id === "chytr" && data.chytr?.active) {

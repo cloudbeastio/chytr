@@ -145,6 +145,10 @@ A single `task_id` is refused with `task_ids required`. The card appears in **In
 
 The seed supplies `ld`, `cb`, and `shared`, the `projects_creation_gate` actor, the `mcp` actors that agent-opened approval cards are written as, the actor a meeting check-in writes its follow-up cards as, and that default project.
 
+## Next: let your agent do the rest with you
+
+Once your agent is connected, tell it: `Call setup_status and follow the setup guide.` It takes you through Gmail, Notion, waking agents and the rest, one part at a time. See [Setup guide for agents](/docs/cockpit/self-host/setup-guide). The key needs the scopes listed there.
+
 ## Next: bring in your meetings
 
 Meeting sync from Notion starts off. Now that the install has a first admin, you can turn it on: save your Notion key, choose the database, check how many notes would be saved, then confirm. The steps are in [Turn on meeting sync](/docs/cockpit/self-host/database#turn-on-meeting-sync).

@@ -18,6 +18,8 @@ Open **Contacts** (`/contacts`). The list and the drawer only call the session A
 
 `contact_intake` is the direct write for an intake payload that already has an email and a company. It is not a shortcut around a fuzzy name.
 
+When someone unsubscribes from your newsletter, their address bounces or they mark an issue as spam, the contact page shows a **Newsletter opt-out** with the date. It cannot be edited, and the person cannot be added to a newsletter list while it is there. Other campaigns do not check it. See the Newsletter setup page of the self-host docs.
+
 ## MCP tools
 
 | Tool | Scope | Role |

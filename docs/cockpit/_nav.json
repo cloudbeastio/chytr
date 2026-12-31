@@ -76,6 +76,34 @@
           "order": 6,
           "status": "published",
           "unlisted": true
+        },
+        {
+          "slug": "google",
+          "title": "Google setup",
+          "order": 7,
+          "status": "published",
+          "unlisted": true
+        },
+        {
+          "slug": "newsletter",
+          "title": "Newsletter setup",
+          "order": 8,
+          "status": "published",
+          "unlisted": true
+        },
+        {
+          "slug": "x",
+          "title": "X setup",
+          "order": 9,
+          "status": "published",
+          "unlisted": true
+        },
+        {
+          "slug": "setup-guide",
+          "title": "Setup guide for agents",
+          "order": 10,
+          "status": "published",
+          "unlisted": true
         }
       ]
     },

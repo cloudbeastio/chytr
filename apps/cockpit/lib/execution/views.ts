@@ -24,6 +24,9 @@ export function filterSummariesForView(
 ): ExecSummary[] {
   switch (view) {
     case "all":
+    // T#######: Upcoming is a list grouped by due day (lib/execution/upcoming.ts),
+    // not a summary filter — every row it loaded stays in.
+    case "upcoming":
       return summaries;
     case "mine":
       return summaries.filter(

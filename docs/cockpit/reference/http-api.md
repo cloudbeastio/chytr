@@ -102,6 +102,8 @@ Products: `GET` and `POST /products`, `GET` and `PATCH /products/:id`.
 
 Campaign products: `GET` and `POST /campaigns/:id/products`, `DELETE /campaigns/:id/products/:productId`.
 
+Campaign sending list: `GET`, `POST` and `PATCH /campaigns/:id/sending-list`, `POST /campaigns/:id/sending-list/check`.
+
 Project actions under `/projects/:id`: `GET` and `PATCH` the row, `GET …/child-counts`, and `POST` `convert`, `delete`, `merge`, `owner`, and `undo-delete`.
 
 Cases: `GET` and `POST /cases`, `GET` and `PATCH /cases/:id`, outcomes on `/cases/:id/outcomes`.
@@ -123,6 +125,7 @@ Cases: `GET` and `POST /cases`, `GET` and `PATCH /cases/:id`, outcomes on `/case
 | `GET` | `/cockpit/api/runtimes/binding-options` | Runtimes you can bind a job to |
 | `GET`, `POST` | `/cockpit/api/ops/jobs` | Routines. `/cockpit/api/ops/routines` is the same handlers |
 | `GET` | `/cockpit/api/queue` | Queue and tick snapshot |
+| `GET`, `PATCH` | `/cockpit/api/agent-wakes` | Agent wake-ups: master switch, schedule clock, limits. Admin only |
 | `POST` | `/cockpit/api/queue/bind` | Set or clear a job's primary runtime |
 | `POST` | `/cockpit/api/queue/heartbeat` | `bootstrap` or `run_now` |
 | `GET`, `POST` | `/cockpit/api/tokens` | List tokens, or issue one. Plaintext is in the create response only |

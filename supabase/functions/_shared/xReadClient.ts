@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 import { getXAccessToken, loadXAppCreds, XApiError, type XAccess } from "./xClient.ts";
-
-export const X_API = "https://api.x.com/2";
+import { X_API } from "./xApi.ts";
 
 const GET_TIMEOUT_MS = 20_000;
 
@@ -107,6 +106,17 @@ export async function resolveXConnection(
   sb: SupabaseClient,
   opts: { connection_id?: string; label?: string; userId: string },
 ): Promise<XConnectionRow> {
+  // No account named: use the only one there is, or say which ones to choose from.
+  if (!opts.connection_id && !opts.label?.trim()) {
+    const all = await listConnections(sb, opts.userId);
+    if (all.length === 1) return all[0];
+    if (all.length === 0) {
+      throw new Error("x_not_connected: no X account is connected. A person connects one under Integrations.");
+    }
+    const names = all.map((c) => `@${c.account_email}${c.label ? ` (label "${c.label}")` : ""}: ${c.id}`).join("; ");
+    throw new Error(`x_account_required: ${all.length} X accounts are connected. Ask which one to use, then pass its label or connection_id. ${names}`);
+  }
+
   let q = sb
     .from("user_provider_connections")
     .select("id, user_id, provider, account_email, label, metadata, scopes, created_at")
@@ -116,10 +126,8 @@ export async function resolveXConnection(
 
   if (opts.connection_id) {
     q = q.eq("id", opts.connection_id);
-  } else if (opts.label) {
-    q = q.ilike("label", opts.label.trim());
   } else {
-    throw new Error("connection_id_or_label_required");
+    q = q.ilike("label", opts.label!.trim());
   }
 
   const { data, error } = await q.limit(1).maybeSingle();

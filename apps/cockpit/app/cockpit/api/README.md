@@ -19,6 +19,8 @@ Base path: **`/cockpit/api/*`** (`app/cockpit/api/`).
 | GET/POST | `/cockpit/api/comments` | List / create (+ related links) |
 | PATCH | `/cockpit/api/comments/:id` | Ack / applied / dismiss |
 | GET | `/cockpit/api/campaigns` | Campaigns |
+| GET, POST, PATCH | `/cockpit/api/campaigns/:id/sending-list` | Members and the Resend segment (T#######) |
+| POST | `/cockpit/api/campaigns/:id/sending-list/check` | Compare with the segment, read-only in Resend |
 | GET | `/cockpit/api/sales` | Deals |
 | GET | `/cockpit/api/projects` | Projects |
 | GET | `/cockpit/api/accounts` | CRM accounts |

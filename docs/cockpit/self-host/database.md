@@ -36,11 +36,13 @@ The baseline needs the extensions listed in [Requirements](/docs/cockpit/self-ho
 
 ## Local stack
 
+Before the first `supabase start`, add the sign-in code to the email: create the template file and the `config.toml` lines in [Sign-in email must carry the code](/docs/cockpit/self-host/app#sign-in-email-must-carry-the-code). Without them nobody can sign in, and adding them later needs a restart.
+
 From the repo root, `supabase start` applies every file in `supabase/migrations` (the baseline, then the release files), then serves Auth, REST, and Edge Functions. It prints the API URL and the local keys. Put those in `apps/cockpit/.env.local`. A local run does not use `supabase link`, `supabase db push`, or `supabase functions deploy`. `functions deploy` needs a linked hosted project. The hosted link path above is still unrehearsed.
 
 `supabase start` on a current CLI prints the keys as **Publishable** and **Secret**. Publishable is the value for `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Secret is the value for `SUPABASE_SERVICE_ROLE_KEY` and for the service-role calls in [First user](/docs/cockpit/self-host/first-user).
 
-If another local Supabase project is already running on the machine, `supabase start` stops with `Bind for 0.0.0.0:54322 failed: port is already allocated`. Either stop that project (`supabase stop --project-id <its id>`) or give this one its own ports in your local copy of `supabase/config.toml` (`port` under `[api]`, `[db]`, `[studio]`, `[inbucket]` and `[analytics]`, plus `shadow_port` under `[db]`). The shipped file has no `[inbucket]` and no `[analytics]` section, so add each with `enabled = true` and a `port`. The defaults they replace are 54321 (API), 54322 (database), 54323 (Studio), 54324 (mail catcher) and 54327 (analytics); a start that gets past the database port can still stop on 54327.
+If another local Supabase project is already running on the machine, `supabase start` stops with `Bind for 0.0.0.0:54322 failed: port is already allocated`. Either stop that project (`supabase stop --project-id <its id>`) or give this one its own `project_id` (the first setting in the file, any short name) and its own ports in your local copy of `supabase/config.toml` (`port` under `[api]`, `[db]`, `[studio]`, `[inbucket]` and `[analytics]`, plus `shadow_port` under `[db]`). The shipped file has no `[inbucket]` and no `[analytics]` section, so add each with `enabled = true` and a `port`. The defaults they replace are 54321 (API), 54322 (database), 54323 (Studio), 54324 (mail catcher) and 54327 (analytics); a start that gets past the database port can still stop on 54327.
 
 Then use your ports wherever these pages use a default. Every `curl` example that names `http://127.0.0.1:54321` means the API URL that `supabase start` printed, the `psql` examples use the database port, and the sign-in email is at the mail catcher (Mailpit) URL from the same output. These settings do not change the app's own URL, `http://127.0.0.1:3000`. If port 3000 is taken too, see [If port 3000 is taken](/docs/cockpit/self-host/app#if-port-3000-is-taken).
 
@@ -75,9 +77,9 @@ Setup stores two values in Supabase Vault:
 - `project_url`: the address the database calls Edge Functions on. On a local stack this is `http://api.supabase.internal:8000`, the API's name inside the stack's Docker network. Set `JOBS_PROJECT_URL` to use another address.
 - `edge_cron_secret`: a random value that proves to a function that a job called it. The database makes it. It is never printed.
 
-17 jobs start on: search indexing (every minute), ingestion, workflow triggers, the flow worker, Google sync, the lease and message sweeps, and clean-up. None of them calls a paid model or sends anything. Google sync does nothing until a Google account is connected.
+18 jobs start on: search indexing (every minute), ingestion, workflow triggers, the flow worker, Google sync, the lease and message sweeps, the missed routine check, and clean-up. None of them calls a paid model or sends anything. Google sync does nothing until a Google account is connected: [Google setup](/docs/cockpit/self-host/google).
 
-8 jobs start off. Turn one on when you have what it needs. All of them except the Notion sync can cost money or send email. The Notion sync needs a short setup first: [Turn on meeting sync](#turn-on-meeting-sync).
+13 jobs start off. Turn one on when you have what it needs. All of them except the Notion sync can cost money, send email, post to X or hand addresses to Resend. The Notion sync needs a short setup first: [Turn on meeting sync](#turn-on-meeting-sync). So does the newsletter: [Newsletter setup](/docs/cockpit/self-host/newsletter). And X posts: [X setup](/docs/cockpit/self-host/x).
 
 The list, and how to turn one on or let an agent ask you to, is in [Queues](/docs/cockpit/features/queues#background-jobs-on-a-self-hosted-install).
 
@@ -105,11 +107,11 @@ Sign-in and the task board use Supabase Auth and PostgREST RPCs. They do not req
 | Agents over MCP | `mcp` (the app proxies `/api/mcp` to it) |
 | OAuth consent for MCP clients | `auth-pages` |
 | Provider connect in Settings | `oauth-integrations` |
-| Scheduled agent dispatch | Not in this release. The scheduler functions (`ops-heartbeat`, `ops-dispatch`) are not part of the export, so routines do not fire on a clock. See the note below |
+| Waking agents and running their schedules | In the release from v0.1.9, switched off. It needs `ops-dispatch` and `ops-heartbeat` deployed, and the background jobs set up. An agent that runs in the cloud can only work on an install it can reach over the internet; an install on `127.0.0.1` needs an agent on the same computer. See [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent) |
 | Mail, calendar, and meeting sync | the sync functions for the providers you connect |
 | Search embeddings | `rag-worker` and the `search` function |
 
-**Scheduled agent dispatch is not included.** The function that ticks routines and the function that wakes a runtime on a schedule are operator fleet code and are left out of this tree. Routine rows exist in the schema, but nothing ticks them. The [background jobs](#background-jobs) are separate and do run. A task still reaches an agent when the agent polls or claims it over MCP. See [Queues](/docs/cockpit/features/queues).
+**Waking agents starts off.** `ops-dispatch` calls an agent's address and `ops-heartbeat` runs the schedules. Both are deployed with the other functions and do nothing until an admin turns on agent wake-ups. The other [background jobs](#background-jobs) do not depend on them.
 
 The intended deploy is every function under `supabase/functions`:
 

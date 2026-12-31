@@ -20,10 +20,26 @@ Read the **Upgrade** part of the [Changelog](/docs/cockpit/self-host/changelog) 
 
 ```bash
 git fetch --tags
-git checkout v0.1.8
+git checkout v0.1.9
 node scripts/upgrade.mjs --dry-run
 node scripts/upgrade.mjs
 ```
+
+### If the checkout stops on your own changes
+
+You edited `supabase/config.toml` when you installed: the email template at least, maybe the ports and `project_id`. When a release changes that file too, as v0.1.9 does, `git checkout` stops with `Your local changes to the following files would be overwritten by checkout`. Keep a copy, take the new file, and put your edits back by hand:
+
+```bash
+cp supabase/config.toml ../my-config.toml
+git checkout -- supabase/config.toml
+git checkout v0.1.9
+```
+
+Do this before you run `upgrade.mjs`. Without your `project_id` and ports, it does not find your stack and refuses. Do not copy your old file over the new one: the new Edge Functions are declared in it. `git stash` and `git stash pop` end in a merge conflict here.
+
+If `apps/cockpit/package-lock.json` is named in the message, `npm install` rewrote it. Run `git checkout -- apps/cockpit/package-lock.json`.
+
+### What the command is for
 
 This command is for a local stack (`supabase start`) and for a hosted project you created only to try something and can lose. It is not for a production install. A person upgrades production with the manual steps in the next section.
 
@@ -94,7 +110,7 @@ Step 3 means a release tag:
 
 ```bash
 git fetch --tags
-git checkout v0.1.8
+git checkout v0.1.9
 ```
 
 ## How schema changes reach your database
@@ -128,7 +144,20 @@ There is no tested step that moves an existing owner to the fixed id. Install v0
 
 It also ships the background jobs. Before v0.1.8 an install had none: nothing indexed notes for search, synced an account or fired a workflow trigger. The migration adds the list; `node scripts/upgrade.mjs` or `node scripts/setup.mjs --jobs-only` creates the jobs. 17 start on. 8 start off because they cost money, send email or need a choice from you. See [Background jobs](/docs/cockpit/self-host/database#background-jobs). If you already added a job with one of the same names, its on/off state and schedule stay and its command is replaced. Work queued before the upgrade is processed once the jobs start.
 
-An agent task that nobody claims is now marked stuck after 7 days instead of 4 hours, because nothing wakes agents on a new install yet. Change `checkin.pending_escalate_hours` in `app_settings` to use another time.
+An agent task that nobody claims is now marked stuck after 7 days instead of 4 hours, because waking agents starts off. Change `checkin.pending_escalate_hours` in `app_settings` to use another time.
+
+## From v0.1.8 to v0.1.9
+
+`supabase db push` applies one file, the one whose name ends in `_release_v0_1_9.sql`. It changes when a waiting subtask starts: a person must have approved the subtask, its parent, or a task above the parent. A subtask that waits under a parent nobody approved now stays in `backlog` and sends a start card to the Inbox when the earlier task finishes. The file changes no rows, and nothing already in `todo` moves.
+
+The same file makes start cards person-only. An agent that approves a `task_promote` card through `approval_resolve` is refused after the upgrade. Approve those cards in Cockpit.
+
+It also removes table permissions that `anon` and `authenticated` should not have had since v0.1.4, on `integration_secrets` and 134 other tables, views and sequences. The app does not use them. Code of your own that reads those tables with the anonymous key or a signed-in session can get `permission denied`. To check the result, run this; it returns no rows after the upgrade:
+
+```sql
+select grantee, privilege_type from information_schema.role_table_grants
+where table_schema = 'public' and table_name = 'integration_secrets' and grantee in ('anon', 'authenticated');
+```
 
 ## Rules that match the repo
 

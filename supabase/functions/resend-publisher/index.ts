@@ -1,8 +1,11 @@
 // resend-publisher (T#######, the operator 2026-12-16): the newsletter twin of x-publisher.
 //
 // Claims marketing_content_items WHERE content_type='newsletter' AND status='scheduled'
-// AND scheduled_for <= now(). An item only reaches 'scheduled' after the operator approves it in
-// Cockpit (same gate as social posts) — this function never approves anything.
+// AND scheduled_for <= now(). An item only reaches 'scheduled' after a person approves it in
+// Cockpit — this function never approves anything. For items on the approval path (T#######) the
+// database refuses the claim without an approved card, and content_item_send_check is asked again
+// right before the send: it names whatever is missing.
+// metadata.newsletter.send_to = 'me' sends one email to resend.test_recipient and no broadcast.
 //
 // Per item: resolve campaign (item.campaign_id, else the Cockpit default) → its Resend
 // segment → send a test copy to resend.test_recipient → create the Resend Broadcast
@@ -62,13 +65,18 @@ async function claim(sb: SupabaseClient): Promise<Item[]> {
   if (error) throw new Error(`claim_select_failed: ${error.message}`);
   const out: Item[] = [];
   for (const c of (data ?? []) as Item[]) {
-    const { data: upd } = await sb
+    const { data: upd, error: updErr } = await sb
       .from("marketing_content_items")
       .update({ status: "publishing", updated_at: new Date().toISOString() })
       .eq("id", c.id)
       .eq("status", "scheduled")
       .select("id")
       .maybeSingle();
+    if (updErr) {
+      console.error(JSON.stringify({ evt: "newsletter_claim_refused", id: c.id, err: updErr.message }));
+      // Nobody approved it (an item scheduled before approvals existed): show why instead of trying forever.
+      if (updErr.message.includes("content_not_approved")) await fail(sb, c, updErr.message, true);
+    }
     if (upd) out.push(c);
   }
   return out;
@@ -95,6 +103,9 @@ async function fail(sb: SupabaseClient, item: Item, msg: string, fatal: boolean)
 }
 
 async function publish(sb: SupabaseClient, item: Item): Promise<string> {
+  const { data: check, error: checkErr } = await sb.rpc("content_item_send_check", { p_item_id: item.id });
+  if (checkErr) throw new Error(`send_check_failed: ${checkErr.message}`);
+  if (check?.ok !== true) throw Object.assign(new Error(check?.message ?? "not_ready"), { fatal: true });
   if (!item.title?.trim()) throw Object.assign(new Error("missing_subject"), { fatal: true });
   if (!item.content_body?.trim()) throw Object.assign(new Error("missing_body"), { fatal: true });
   const setup = await loadNewsletterSetup(sb, getIntegrationSecret, item.campaign_id);
@@ -106,15 +117,18 @@ async function publish(sb: SupabaseClient, item: Item): Promise<string> {
   const state = nl(item.metadata);
   const { html, text } = renderNewsletterBody(item.content_body, state, setup.org);
 
+  const onlyMe = state.send_to === "me";
+  if (onlyMe && !setup.testRecipient) throw Object.assign(new Error("resend_not_configured:test_recipient"), { fatal: true });
   if (setup.testRecipient && !state.test_sent_at) {
-    await sendEmail(setup.cfg, {
+    const testId = await sendEmail(setup.cfg, {
       to: [setup.testRecipient],
       subject: `[TEST] ${item.title}`,
       html: html.replaceAll(RESEND_UNSUBSCRIBE_TOKEN, "#"),
       text: text.replaceAll(RESEND_UNSUBSCRIBE_TOKEN, "(unsubscribe link)"),
-    });
-    await saveMeta(sb, item, { test_sent_at: new Date().toISOString() });
+    }, `newsletter-test-${item.id}`);
+    await saveMeta(sb, item, { test_sent_at: new Date().toISOString(), test_email_id: testId });
   }
+  if (onlyMe) return String(nl(item.metadata).test_email_id ?? "test");
 
   let broadcastId = (nl(item.metadata).broadcast_id as string | undefined) ?? null;
   if (!broadcastId) {

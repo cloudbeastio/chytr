@@ -12,6 +12,7 @@ import { NameButton } from "@/components/ui/NameButton";
 import { RowActions } from "@/components/ui/RowActions";
 import { apiGet, apiSend } from "@/lib/api/client";
 import { describeCronPt } from "@/lib/cbmainOps";
+import { useScheduleZone } from "@/lib/useScheduleZone";
 import {
   fmtAge,
   notifyOpsJobsChanged,
@@ -35,8 +36,8 @@ const JOB_COLS = [
   { key: "actions", label: "" },
 ];
 
-function jobWhen(job: OpsJobA): string {
-  if (job.schedule_cron) return describeCronPt(job.schedule_cron);
+function jobWhen(job: OpsJobA, zone: string | null): string {
+  if (job.schedule_cron) return describeCronPt(job.schedule_cron, zone);
   if (job.trigger_mode === "instant") return "event / per unit";
   return "every tick";
 }
@@ -62,6 +63,7 @@ function lastRunChip(status: string | null): string {
 
 export function JobsSettings() {
   const drawer = useEntityDrawerOptional();
+  const zone = useScheduleZone();
   const [data, setData] = useState<OpsJobsData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -397,7 +399,7 @@ export function JobsSettings() {
                     </td>
                     <td title={j.schedule_cron || trigger}>
                       <span className="chip">{trigger}</span>{" "}
-                      <span className="settings-hint">{jobWhen(j)}</span>
+                      <span className="settings-hint">{jobWhen(j, zone)}</span>
                     </td>
                     <td title={j.last_run_at || ""}>
                       {j.last_run_status ? (

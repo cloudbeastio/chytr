@@ -11,6 +11,9 @@ export const HOME_BRIEF_SECTION_KEYS = [
   "goose_verified",
   "since_last_visit",
   "escalations",
+  // T####### — "Your open tasks". An older payload without it parses to an
+  // empty section, which Home hides.
+  "my_open_tasks",
 ] as const;
 
 export type HomeBriefSectionKey = (typeof HOME_BRIEF_SECTION_KEYS)[number];
@@ -26,6 +29,11 @@ export type HomeBriefSection = {
    * none (an older `home_brief_read`, or another section).
    */
   status_counts?: HomeBriefStatusCounts | null;
+  /**
+   * T####### — my_open_tasks only: the viewer's own open tasks by current
+   * status, every matching task. null when the payload has none.
+   */
+  open_counts?: HomeBriefOpenCounts | null;
 };
 
 /** T####### — the summary line's order and labels. */
@@ -71,6 +79,53 @@ export function statusCountsLine(
   return line.some((c) => c.count > 0) ? line : null;
 }
 
+/**
+ * T####### — "Your open tasks" counts line: its own keys (Backlog, no Done),
+ * separate from the Since your last visit line above.
+ */
+export const HOME_OPEN_COUNT_KEYS = [
+  ["backlog", "Backlog"],
+  ["todo", "Todo"],
+  ["doing", "Doing"],
+  ["qa", "QA"],
+  ["stuck", "Stuck"],
+  ["review", "Review"],
+] as const;
+
+export type HomeOpenCountKey = (typeof HOME_OPEN_COUNT_KEYS)[number][0];
+
+export type HomeBriefOpenCounts = Record<HomeOpenCountKey, number>;
+
+function countOf(v: unknown): number {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : 0;
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/** Reads `open_counts`; a missing or malformed value reads as null, a missing key as 0. */
+export function parseOpenCounts(raw: unknown): HomeBriefOpenCounts | null {
+  const o = asRecord(raw);
+  if (!o) return null;
+  const out = {} as HomeBriefOpenCounts;
+  for (const [key] of HOME_OPEN_COUNT_KEYS) out[key] = countOf(o[key]);
+  return out;
+}
+
+/**
+ * The open-tasks counts line: every status in order, zeros included; null
+ * when there are no counts or the viewer has no open tasks at all.
+ */
+export function openCountsLine(
+  counts: HomeBriefOpenCounts | null | undefined,
+): { key: HomeOpenCountKey; label: string; count: number }[] | null {
+  if (!counts) return null;
+  const line = HOME_OPEN_COUNT_KEYS.map(([key, label]) => ({
+    key,
+    label,
+    count: counts[key] ?? 0,
+  }));
+  return line.some((c) => c.count > 0) ? line : null;
+}
+
 export type HomeBriefPayload = {
   sections: Record<HomeBriefSectionKey, HomeBriefSection>;
   computed_at: string | null;
@@ -101,7 +156,8 @@ function parseSection(raw: unknown): HomeBriefSection {
     typeof o?.computed_at === "string" ? o.computed_at : null;
   const unavailable = o?.unavailable === true;
   const status_counts = parseStatusCounts(o?.status_counts);
-  return { items, source_ids, computed_at, unavailable, status_counts };
+  const open_counts = parseOpenCounts(o?.open_counts);
+  return { items, source_ids, computed_at, unavailable, status_counts, open_counts };
 }
 
 export function parseHomeBriefPayload(raw: unknown): HomeBriefPayload | null {

@@ -107,7 +107,8 @@ Tools with an empty `required_scopes` list (`entity_get`, `entity_state_get`) st
 | Actor | Can approve |
 |---|---|
 | Person in Cockpit whose session owns the card, or `is_admin()` | That card, including human-only types. A workspace role is not `is_admin()` |
-| Agent token with `approvals:write`, via `approval_resolve` or `extraction_review` | Types that are not human-only. The call stamps the actor as `agent` |
+| Agent token with `approvals:write`, via `approval_resolve` or `extraction_review` | Types that are not human-only, except start cards (`task_promote`). The call stamps the actor as `agent` |
+| App connected over OAuth, acting for a user | What that user can approve, except start cards (`task_promote`) |
 
 Human-only types: `graph_entity_merge`, `graph_entity_rename`, `graph_entity_create`, `graph_entity_alias`, `merge_proposal`, `stage2_identity`, `product_create`, `product_rename`, `engagement_outcome_achieve`, `workflow_cross_desk_grant`.
 

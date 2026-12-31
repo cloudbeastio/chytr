@@ -108,6 +108,9 @@ verify_jwt = false
 [functions.skill-sync]
 verify_jwt = false
 
+[functions.x-publisher]
+verify_jwt = false
+
 [functions.cb-activity-classifier]
 verify_jwt = false
 
@@ -144,6 +147,12 @@ verify_jwt = false
 [functions.cockpit-api]
 verify_jwt = false
 
+[functions.ops-dispatch]
+verify_jwt = false
+
+[functions.ops-heartbeat]
+verify_jwt = false
+
 [functions.record-update]
 verify_jwt = false
 
@@ -176,6 +185,9 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.backfill-orchestrator]
+verify_jwt = false
+
+[functions.mcp-x]
 verify_jwt = false
 
 [functions.github-webhook]
@@ -222,4 +234,8 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.resend-publisher]
+verify_jwt = false
+
+# T#######: requireCronOrService (pg_cron newsletter-list-sync-tick)
+[functions.newsletter-list-sync]
 verify_jwt = false

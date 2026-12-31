@@ -5,6 +5,7 @@ import { EntityRef } from "@/components/EntityRef";
 import { Modal } from "@/components/Modal";
 import { RelatedPanel } from "@/components/RelatedPanel";
 import { describeCronPt } from "@/lib/cbmainOps";
+import { useScheduleZone } from "@/lib/useScheduleZone";
 import { fmtAge, type OpsJobA } from "@/lib/opsJobs";
 
 function lockPageScroll() {
@@ -41,6 +42,7 @@ export function JobDetailDrawer({
   /** Skip chrome — EntityDrawer already owns backdrop / close. */
   embedded?: boolean;
 }) {
+  const zone = useScheduleZone();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -81,7 +83,7 @@ export function JobDetailDrawer({
   );
 
   const when = job.schedule_cron
-    ? describeCronPt(job.schedule_cron)
+    ? describeCronPt(job.schedule_cron, zone)
     : job.trigger_mode === "instant"
       ? "event / per unit"
       : "every tick";

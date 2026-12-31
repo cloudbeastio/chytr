@@ -343,6 +343,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.int2-fact small.int2-bad {
+  color: var(--i-crit);
+}
 .int2-feedback {
   padding: 10px 12px;
   margin-top: 14px;
@@ -427,6 +430,12 @@
   .int2-tools {
     grid-column: 2;
     grid-row: 1 / 3;
+  }
+  .int2-fact {
+    flex-wrap: wrap;
+  }
+  .int2-fact span {
+    flex: 1 1 200px;
   }
   .int2-config {
     margin-left: 0;

@@ -2,7 +2,103 @@
 
 What changed in each release, newest first. Read the **Upgrade** part of every release between yours and the one you are moving to, then follow [Upgrading](docs/cockpit/self-host/upgrading.md). It names every database change, anything destructive, new settings or keys, and new background jobs.
 
-## v0.1.8
+## v0.1.9
+
+### Added
+
+- chytr can wake your agents. With **Agent wake-ups** on, it calls an agent when a task moves to Todo, when a schedule is due and when a blocked task needs an answer. It works with Claude Code routines, Cursor Cloud and Cursor Automations. It ships off; the steps are on the Connecting agents page.
+- Limits for wakes. A master switch, a switch per agent and a daily wake limit, 20 per agent on a new install. Over the limit, work waits and one card tells you.
+- Schedules run on your clock. Set a time zone, and hours if you want them, on the Agents screen. There is no hour limit by default.
+- One card when a scheduled routine misses its run, with the reason. It closes after the next good run.
+- A chief of staff agent for blocked tasks. Choose it on the Escalations screen. It answers what it can and asks you the rest.
+- Meeting follow-ups. An agent you choose reads each new meeting note and proposes follow-up tasks as cards.
+- Guided setup. Your own agent can set up a new install with you. The MCP tool `setup_status` shows, part by part, what is missing, who does the next step and the link to the screen. The setup guide in the self-host docs says what the agent does and what you do. Keys never go through the agent.
+- An agent can ask you to start a schedule with `task_schedule_propose`. You approve the card. `task_scheduled_enable` now refuses an agent.
+- Two more MCP tools for setup. `agent_setup_status` shows what is still missing. `agent_setup_propose` asks you to add an agent; only a signed-in admin can approve it, not an agent connected over OAuth.
+- The message a woken agent receives holds every step it needs, so it needs no instructions from anywhere else.
+- Scheduled X posts. An agent drafts a post or a thread, you approve it, and it goes out at its set time. Nothing is posted without an approval from a signed-in person. The job starts off.
+- A daily limit for X posts, 10 on a new install, under Integrations. Over the limit, posts wait and one card tells you.
+- Nine MCP tools that search X and read your timeline, mentions and bookmarks. They are on a second MCP server, `mcp-x`, and cannot post.
+- An X setup page in the self-host docs, with the steps, what X charges and what each error means.
+- A Google setup page in the self-host docs, with every step for connecting Gmail and Calendar, including which type of Google app to create.
+- Integrations shows, for each Google account, when Gmail and Calendar last synced, how many items are waiting, the last error, and a **Sign in again** button when Google ended the sign-in.
+- Integrations shows the exact redirect address to register with Google, X or GitHub.
+- Newsletters. An agent can draft an issue and ask you to approve it for a set time; a job sends it through your own Resend account. Only a signed-in admin can approve, and an issue nobody approved cannot be sent. The first one goes to your own address only. A half-finished setup is refused and names what is missing. The steps are on the new Newsletter setup page.
+- MCP tools for content: `content_item_draft`, `content_item_update`, `content_item_request_approval`, `content_item_cancel`, `content_items_list` and `newsletter_setup_status`. X posts use the same tools and the same approval.
+- A sending list on the campaign page. New members of a campaign with a Resend segment are copied to that segment, however they were added. The page shows who is on the list, waiting, skipped or failed, with the reason, and can compare itself with Resend.
+- Newsletter opt-outs on the contact. An unsubscribe, a bounce or a spam complaint is recorded on the campaign member and shown on the contact page, for people added by hand too. That person cannot be added to a newsletter list again.
+- An **Upcoming** view on the Work screen, next to All, Mine, Blocked and Needs me. It lists open tasks by due day for today and the next 14 days, with overdue tasks and tasks without a due date in folded groups. Backlog tasks and hidden tasks are included.
+- A **Your open tasks** section on Home, under Decisions: how many of your tasks are in each stage, and the first five by due date.
+
+### Changed
+
+- The newsletter footer says "you're on the newsletter list" instead of "you subscribed", so it is true for people you added by hand.
+- A website sign-up from an address that bounced or complained is no longer added to the list.
+- A Cursor Cloud agent starts in the repository you set for it, or in your default one. Without either, the wake is refused with a clear message.
+- The answer to a blocked task wakes its agent once.
+- A newly connected Google account imports the last 30 days of email, and calendar events from 30 days ago to a year ahead. It used to ask for the whole mailbox, two years of past events and every future repeat of a recurring event.
+- Connecting Google asks for Gmail and Calendar only. It used to ask for Google Drive too, and nothing used it.
+- On a new install, waiting emails and events are saved every minute instead of every 5 minutes.
+
+### Fixed
+
+- Links to a section of a docs page inside the app now jump to that section.
+- The card that turns on a background job and the card that adds an agent say what approving does. They used to say that nothing happens.
+- A website sign-up reaches the Resend segment even when Resend did not answer at that moment. It used to stay off the list, also when the person signed up again.
+- An unsubscribe that Resend reports after a bounce no longer replaces the bounce.
+- Checking in a task as blocked no longer fails when no chief of staff agent is set. The task stays blocked and a card shows you the question. Earlier releases came with an agent id that did not exist, so every blocked check-in returned an error.
+- An escalation is no longer marked as sent when the call to the agent failed. It is tried three times, then a card tells you.
+- Connecting Google works on a local stack without setting a redirect address by hand, and when you open the app at `127.0.0.1` instead of `localhost`.
+- Connecting right after you save or replace a key uses the new key. It used to report a missing key for up to a minute.
+- Calendar sync recovers when Google expires its sync token. It used to retry the expired token forever.
+- A failed Google sync is recorded and shown. It used to be written only to the function log.
+- A waiting subtask no longer starts by itself when nobody approved it. When the earlier task finishes, the subtask moves to Todo only if a person approved the subtask, its parent, or a task above the parent. Otherwise it stays in the backlog and a start card arrives in the Inbox. Workflow steps and escalations still start by themselves.
+- An agent can no longer mark a task as approved by writing to its metadata. `task_update` refuses the keys Cockpit uses for this with `reserved_metadata_key`.
+- Only a signed-in person can approve a task start card. An agent that tries, with an access token or through an app connected over OAuth, is refused. The card stays pending and the task stays in the backlog. An agent can still reject or defer a card.
+- Only a signed-in admin can approve the card that turns on a background job, agent wake-ups included. In v0.1.8 an agent that an admin had connected over OAuth counted as that admin and could approve its own card. It is now refused and the job stays off. An agent can still reject the card.
+- The same rule covers the on/off switch on the Queues screen and the Agent wake-ups form on the Agents screen. An agent connected over OAuth by an admin can no longer use either one by calling the database directly.
+- The `anon` and `authenticated` database roles hold only the table permissions they need. In v0.1.4 to v0.1.8 they also held Supabase's default permissions on 97 tables, 34 views and 4 sequences where Cockpit had removed them, `integration_secrets` among them. Row-level security still hid the rows, and key values are in Supabase Vault, but row-level security does not stop `TRUNCATE`.
+- The view `deliverables_health_v` can no longer be read without signing in. It returned file counts, total size and the names of the largest file families, not the files.
+- The MCP tool `contact_intake` works for an agent that uses an API key. It used to answer `not authenticated`. It reuses a contact with the same email address, and it can attach the contact to a campaign member that has none.
+
+### Known issues
+
+- The newsletter, sign-ups and the sending list were tested against a stand-in for Resend on a clean local install, not against live Resend. Nothing was sent for real from a new install.
+- A newsletter item that is interrupted while it is being sent stays `publishing` and is not tried again.
+- When you change a contact's email address, the old address stays on the Resend segment.
+- An agent can add a subtask under a parent you already approved, and that subtask starts without a card.
+- An agent that runs in the cloud can only work on an install it can reach over the internet. An install on `127.0.0.1` needs an agent on the same computer.
+- One unbroken run by a cloud agent against an install it can reach over the internet has not been tested.
+- An agent whose key has `routines:write` can change the time of a schedule you already started, without a new card. The daily wake limit still applies.
+- `setup_status` does not see provider keys you set as function secrets, only the ones saved on Integrations.
+- The API trigger of Claude Code routines is a beta feature. If it changes, wakes fail and the card shows Claude's answer.
+- A task moved to Todo while agent wake-ups are off is not woken when you turn them on. Move it to Backlog and back to Todo.
+- Notion meeting sync starts off. It saves meetings; turning them into follow-up tasks needs an agent.
+- Gmail and Calendar sync has not been run with a real Google account. It was tested on a clean local install against a stand-in for Google's servers.
+- Posting to X was tested against a stand-in for X's servers on a clean local install. It has not been tested against live X on a new install, and no real post was made.
+- Synced emails and calendar events are saved but not in search. They get their quality label just after they are saved, and indexing does not look again.
+- Meetings become searchable only after they have a quality label. The job that writes the label starts off because it calls a paid model. Notes are indexed without it.
+- A contact and an account created in the same meeting check-in are not linked to each other after you approve both.
+- The hosted Supabase path (`supabase link`, `supabase db push`, `supabase functions deploy`) has not been tested. Only a local stack has.
+- The Upcoming view and the due dates under Your open tasks use US Pacific time, not the time zone you set on the Agents screen.
+
+### Upgrade
+
+- **Your `supabase/config.toml`:** this release changes the file, and you edited it when you installed, so `git checkout v0.1.9` stops. Follow "If the checkout stops on your own changes" on the Upgrading page first.
+- **Database:** one new file, ending in `_release_v0_1_9.sql`. Nothing destructive. It adds one table for wakes, two for the newsletter list, columns to the agent, routine, contact and content tables, replaces functions, among them the one that decides whether a waiting task may start and the one that checks who approves a card, adds one that tells a signed-in person from an agent, adds a function that reports the Google sync state, adds the functions behind `setup_status`, adds one card type, for starting a schedule, adds the functions that limit and hand out X posts, updates three rows in the list of background jobs, and removes table permissions from `anon` and `authenticated`.
+- **Your own code:** if you added code that reads or writes these tables with the anonymous key or a signed-in session, it can now get `permission denied`. Use the app, the MCP server or the service role on a server. If you granted `anon` or `authenticated` extra permissions on a Cockpit table yourself, grant them again after the upgrade.
+- **Subtasks that are waiting:** a subtask under a parent nobody approved needs a start card when the earlier task finishes. Nothing already in Todo moves.
+- **Schedules:** if an agent of yours starts schedules with `task_scheduled_enable`, that stops working after this upgrade. It asks with `task_schedule_propose` and you approve. Schedules that are already on stay on.
+- **Start cards:** if an agent of yours approves start cards today, that stops working after this upgrade. Approve them in Cockpit.
+- **Newsletter campaigns:** the upgrade copies nobody to Resend. People who are members already show as "Not on the sending list". Add them on the campaign page. An opt-out already recorded on a member is copied to the contact.
+- **Content you scheduled yourself:** a newsletter or X post that was set to `scheduled` in the database without an approval card is not sent after the upgrade. Ask for approval with `content_item_request_approval`.
+- **Edge Functions:** five are new, `ops-dispatch`, `ops-heartbeat`, `newsletter-list-sync`, `x-publisher` and `mcp-x`. Deploy them with the others.
+- **Chief of staff agent:** if you never chose one, the made-up id from earlier releases is removed. A choice you made is kept.
+- **New settings or keys:** no keys. New settings in `app_settings`: `agent_schedule.timezone` (UTC until you change it), `agent_schedule.window` (empty, no hour limit), `agent_wakes.daily_limit` (20) and `meeting_extract.runtime_id` (empty), set on the Agents screen, and `x_posts.daily_limit` (10), set under Integrations, X. Before you turn on agent wake-ups, check the time zone: your existing schedules are read in it.
+- **Google accounts:** an account you already connected stays connected and imports nothing again.
+- **Background jobs:** 6 are new. The missed routine check starts on; it calls no model and sends no email. 5 start off: agent wake-ups, escalation wake-ups, meeting follow-ups, X posts and the newsletter list, which hands members' addresses to Resend. Each wake uses your own Claude or Cursor plan. X charges you for each post. The ingestion job keeps the schedule it has, every 5 minutes on an install made with v0.1.8.
+
+## v0.1.8 (2026-12-30)
 
 ### Added
 
@@ -16,13 +112,16 @@ What changed in each release, newest first. Read the **Upgrade** part of every r
 
 - An agent task that nobody claims is marked stuck after 7 days instead of 4 hours, because the background jobs do not wake agents. An agent picks up a task only when it checks for work.
 - When the list of keys an install can store is empty, Integrations says so and tells you to apply the latest migrations.
+- The repair button on Queues is now labelled "Repair scheduled jobs". It used to say "Repair heartbeat cron".
 
 ### Fixed
 
 - A meeting sync that cannot save a note reports a failed run. It used to report success, for example on an install with no first admin.
 - Meeting sync names what is missing: the key, the database, a column or the first admin.
+- Meeting sync reads the meeting title from the title column of your Notion database, whatever that column is called. It used to read only a column named "Meeting name".
 - Follow-up tasks from meetings start at the day the install got its first admin. The date used to be fixed at 2026-01-01, so older notes would have been queued.
 - Saving a key on Integrations works on a new install. Every earlier release shipped an empty list of keys, so saving failed with a server error and stored nothing.
+- Saving a malformed PEM private key on Integrations, one without its BEGIN line, tells you to paste the full key, including the BEGIN and END lines. It used to fail with a server error that said only `invalid_pem`.
 - The switches on Queues and Routines work. They returned an error on every install.
 - The repair button on Queues creates the missing jobs or returns an error. It used to report success and do nothing.
 - Claude Code connects through the app's `/api/mcp` address. It used to fail with a 502 error. The Edge Function address still works, so a client that already uses it needs no change.

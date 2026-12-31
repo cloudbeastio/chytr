@@ -1,13 +1,12 @@
 // X media upload helpers (v2 endpoints, /2/media/upload).
-// Free tier permits media uploads under media.write scope.
+// Needs the media.write scope.
 //
 // Image (≤5MB): single-shot.
 // GIF/Video: chunked INIT → APPEND → FINALIZE → poll STATUS.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 
-export const X_MEDIA_UPLOAD = "https://api.x.com/2/media/upload";
-export const X_MEDIA_METADATA = "https://api.x.com/2/media/metadata";
+import { X_MEDIA_METADATA, X_MEDIA_UPLOAD } from "./xApi.ts";
 
 const FETCH_TIMEOUT_MS = 30_000;
 const STATUS_POLL_TIMEOUT_MS = 90_000;
@@ -15,7 +14,7 @@ const STATUS_POLL_INTERVAL_MS = 2_000;
 const APPEND_CHUNK_BYTES = 1 * 1024 * 1024;
 
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-const VIDEO_MAX_BYTES = 15 * 1024 * 1024; // free-tier safe ceiling
+const VIDEO_MAX_BYTES = 15 * 1024 * 1024; // kept in memory while it uploads
 const STORAGE_BUCKET = "marketing-media";
 
 export type MediaRef = {

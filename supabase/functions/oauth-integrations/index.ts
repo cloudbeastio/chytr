@@ -11,11 +11,14 @@ import {
   revokeGithubGrant,
   scopesFromTokenResponse,
 } from "../_shared/githubOAuth.ts";
-import { deployConfig, getIntegrationSecret, loadAppCredsResolverFirst } from "../_shared/integrationSecret.ts";
+import { GOOGLE_AUTH, GOOGLE_REVOKE, GOOGLE_TOKEN, GOOGLE_USERINFO } from "../_shared/googleApi.ts";
+import { X_AUTH, X_REVOKE, X_TOKEN, X_USERS_ME } from "../_shared/xApi.ts";
+import { _clearIntegrationSecretCache, deployConfig, getIntegrationSecret, loadAppCredsResolverFirst } from "../_shared/integrationSecret.ts";
 import {
   checkBinding,
   cockpitCallbackUrl,
   consumeNonce,
+  loopbackOrigin,
   newStateNonce,
   sha256Hex,
 } from "../_shared/oauthStateBinding.ts";
@@ -42,26 +45,20 @@ const INTEGRATION_FN_PATH = "/functions/v1/oauth-integrations";
 
 type ProviderId = "google" | "x" | "github";
 
-const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
-const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
-const GOOGLE_REVOKE = "https://oauth2.googleapis.com/revoke";
 const GOOGLE_DEFAULT_SCOPES = [
   "openid",
   "email",
   "profile",
   "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/calendar.readonly",
-  "https://www.googleapis.com/auth/drive.readonly",
 ].join(" ");
 
-const X_AUTH = "https://x.com/i/oauth2/authorize";
-const X_TOKEN = "https://api.x.com/2/oauth2/token";
-const X_REVOKE = "https://api.x.com/2/oauth2/revoke";
-const X_USERS_ME = "https://api.x.com/2/users/me";
 const X_DEFAULT_SCOPES = [
   "tweet.read",
   "tweet.write",
   "users.read",
+  "bookmark.read", // x_bookmarks
+  "like.read", // x_liked_tweets
   "offline.access",
   "media.write",
 ].join(" ");
@@ -76,6 +73,8 @@ type StatePayload = {
   rt?: string;
   /** M8: single-use browser-binding nonce (raw; sha256 stored in oauth_state_nonces). */
   n?: string;
+  /** The redirect address sent to the provider. The code exchange has to repeat it exactly. */
+  ru?: string;
 };
 
 function serviceClient() {
@@ -116,14 +115,17 @@ function b64urlDecodeString(s: string): string {
   return atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
 }
 
-function publicFnUrlPath(): string {
-  const u = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
-  if (!u) throw new Error("missing SUPABASE_URL");
-  return u + INTEGRATION_FN_PATH;
-}
-
-function redirectUri(): string {
-  return (Deno.env.get("OAUTH_INTEGRATIONS_REDIRECT_URI") ?? "").trim() || publicFnUrlPath();
+/**
+ * The address the provider sends the browser back to; it has to be registered with the provider exactly.
+ * On a local stack SUPABASE_URL is the API's name inside Docker, which no browser can open, so the app
+ * passes the address it uses. That is accepted only for a loopback host, and only on such a stack.
+ */
+function redirectUri(apiUrl?: unknown): string {
+  const fixed = (Deno.env.get("OAUTH_INTEGRATIONS_REDIRECT_URI") ?? "").trim();
+  if (fixed) return fixed;
+  const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
+  if (!base) throw new Error("missing SUPABASE_URL");
+  return ((base.startsWith("http:") && loopbackOrigin(apiUrl)) || base) + INTEGRATION_FN_PATH;
 }
 
 /** Resolve an integration secret (workspace Vault -> legacy -> env) via the service client. */
@@ -154,6 +156,7 @@ function allowedReturnOrigins(): string[] {
     : [];
   const defaults = [
     "http://localhost:3000",
+    "http://127.0.0.1:3000",
     deployConfig("COCKPIT_ORIGIN", "https://cockpit.example.com"),
   ];
   return [...new Set([...defaults, ...fromEnv])];
@@ -269,6 +272,8 @@ async function challenge(verifier: string): Promise<string> {
 async function loadProviderApp(
   provider: ProviderId,
 ): Promise<{ client_id: string; client_secret: string }> {
+  // A person is signing in, often seconds after saving or replacing a key. Read what is stored now.
+  _clearIntegrationSecretCache();
   if (provider === "google") {
     const cid = ((await resolveSecret("google", "client_id")) ?? "").trim();
     const cs = ((await resolveSecret("google", "client_secret")) ?? "").trim();
@@ -350,7 +355,9 @@ async function handleStart(req: Request, preBody?: Record<string, unknown>): Pro
       return jsonResponse({ error: "state_store_failed" }, req, { status: 500 });
     }
 
+    const rUri = redirectUri(b["api_url"]);
     const payload: StatePayload = {
+      ru: rUri,
       u: user.id,
       p: provider,
       exp,
@@ -360,7 +367,6 @@ async function handleStart(req: Request, preBody?: Record<string, unknown>): Pro
       n: nonce,
     };
     const st = await signState(payload);
-    const rUri = redirectUri();
 
     if (provider === "google") {
       const params = new URLSearchParams({
@@ -404,6 +410,16 @@ async function handleStart(req: Request, preBody?: Record<string, unknown>): Pro
     console.error("[oauth-integrations] start", msg);
     return jsonResponse({ error: msg }, req, { status: 500 });
   }
+}
+
+/** op=info: the redirect address to register with a provider, for the Integrations screen. */
+async function handleInfo(b: Record<string, unknown>, req: Request): Promise<Response> {
+  const jw = bearer(req);
+  if (!jw) return jsonResponse({ error: "missing_bearer" }, req, { status: 401 });
+  if (isOAuthClientToken(jw)) return jsonResponse(OAUTH_CLIENT_TOKEN_REJECTED, req, { status: 403 });
+  const { data: { user }, error } = await userClient(jw).auth.getUser();
+  if (error || !user) return jsonResponse({ error: "invalid_session" }, req, { status: 401 });
+  return jsonResponse({ ok: true, redirect_uri: redirectUri(b["api_url"]) }, req);
 }
 
 // -------------------- callback --------------------
@@ -488,7 +504,7 @@ async function exchangeAndStore(
 ): Promise<ExchangeResult> {
   const provider = payload.p;
   const app = await loadProviderApp(provider);
-  const rUri = redirectUri();
+  const rUri = payload.ru ?? redirectUri();
 
   let tokenJson: {
     access_token?: string;
@@ -539,7 +555,7 @@ async function exchangeAndStore(
     }
     let email = tokenJson.id_token ? parseIdTokenEmail(tokenJson.id_token) : "";
     if (!email && tokenJson.access_token) {
-      const uir = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+      const uir = await fetch(GOOGLE_USERINFO, {
         headers: { Authorization: `Bearer ${tokenJson.access_token}` },
         signal: aborter.signal,
       });
@@ -903,6 +919,7 @@ Deno.serve(async (req) => {
     if (op === "revoke") return handleRevoke(b, req);
     if (op === "set_app_credentials") return handleSetAppCredentials(b, req);
     if (op === "complete") return handleComplete(b, req);
+    if (op === "info") return handleInfo(b, req);
     return handleStart(req, b);
   }
   return jsonResponse({ error: "use_post_to_start" }, req, { status: 405 });

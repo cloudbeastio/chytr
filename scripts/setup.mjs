@@ -327,6 +327,9 @@ async function main() {
   process.stdout.write(`setup: done. First admin and owner: ${email}\n`);
   process.stdout.write(`setup: user id: ${OWNER_ID}\n`);
   process.stdout.write("setup: sign in at /login with that address and the one-time code from the email.\n");
+  process.stdout.write(
+    "setup: agents: nothing wakes an agent yet. After you sign in, add one under Agents, choose your chief of staff agent on the Escalations screen (it answers blocked tasks), then turn on agent wake-ups.\n",
+  );
 }
 
 main().catch((e) => {

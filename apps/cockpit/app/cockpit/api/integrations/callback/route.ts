@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { oauthIntegrations } from "@/lib/cbmain";
 import { requireAdmin } from "@/lib/api/http";
 import { sessionAccessToken } from "@/lib/api/sessionToken";
@@ -21,11 +20,12 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const secure = isSecureRequest(request.url, request.headers.get("x-forwarded-proto"));
   const back = (params: Record<string, string>) => {
-    const to = new URL("/settings/integrations", url.origin);
-    for (const [k, v] of Object.entries(params)) to.searchParams.set(k, v);
-    const res = NextResponse.redirect(to, 302);
-    res.headers.append("Set-Cookie", clearNonceCookieHeader(secure));
-    return res;
+    // Relative on purpose: under `next start` request.url says localhost whatever address the browser uses,
+    // and a person who opened 127.0.0.1 would land signed out on another host.
+    return new Response(null, {
+      status: 302,
+      headers: { Location: `/settings/integrations?${new URLSearchParams(params)}`, "Set-Cookie": clearNonceCookieHeader(secure) },
+    });
   };
 
   const nonce = readNonceCookie(request.headers.get("cookie"));

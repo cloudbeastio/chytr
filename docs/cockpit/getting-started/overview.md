@@ -50,7 +50,7 @@ Sign-in lands on `/home` when the New UI and the fuller Home are both on for the
 | Administration | Integrations, API Keys, Organization settings, Goose, Domains, Email rules, Approval types, KG Health, Meeting Pipeline, Notifications, Queues, Logs |
 | Workspace | Org Structure, Projects, Timeline, Comments, Chat, Deck |
 
-Escalations (`/escalations`, admins): set the default escalation agent and the escalation timers, and view and resolve open escalation tickets.
+Escalations (`/escalations`, admins): choose the chief of staff agent, which gets the questions of blocked agents, set the escalation timers, and view and resolve open escalation tickets.
 
 Workflow Triggers (`/settings/workflow-triggers`): build triggers that fire on database events. A new trigger starts in shadow mode, which records matches and runs nothing until you take it live.
 

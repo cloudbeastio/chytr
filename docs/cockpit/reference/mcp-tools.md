@@ -18,7 +18,7 @@ Human-only approval types cannot be approved here. See [Permissions and API keys
 
 Parameter lists are the fields callers actually send. Optional fields are included when they change behavior. Servers ignore unknown keys.
 
-> **Self-hosted installs:** some rows below say a tool wakes a runtime or an agent. That needs the dispatch functions, which are not in the release. On a self-hosted install nothing is woken: the agent checks for work and claims it with `task_claim`. See [Queues](/docs/cockpit/features/queues).
+> **Self-hosted installs:** some rows below say a tool wakes a runtime or an agent. That happens when agent wake-ups are on; they start off. Until then an agent checks for work with `task_claim`. See [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent).
 
 ## Search
 
@@ -73,6 +73,19 @@ Parameter lists are the fields callers actually send. Optional fields are includ
 | `campaign_products_list` | `campaigns:read` | Products linked to a campaign. | `campaign_id` |
 | `campaign_icp_set` | `campaigns:write` | Attach ICP profiles to a campaign. | `campaign_id`, `icp_ids`, `replace` |
 
+## Content
+
+For an admin's token. See [Content](/docs/cockpit/features/content) and the Newsletter setup page of the self-host docs.
+
+| Tool | Scope | Purpose | Key parameters |
+|---|---|---|---|
+| `content_item_draft` | `campaigns:write` | Draft one newsletter issue or X post. Sends nothing. Returns `missing`, the settings that still block sending. | `content_type` (`newsletter`, `x_post`), `title`, `body`, `campaign_id`, `send_to` (`me`, `list`), `body_format`, `text_body`, `connection_id`, `parent_item_id`, `post_kind`, `media_refs` |
+| `content_item_update` | `campaigns:write` | Change an item that was not sent. It goes back to drafted and needs a new approval. | `item_id` and the fields to change |
+| `content_item_request_approval` | `approvals:write` | Ask an admin to approve sending an item at a set time. Creates one pending `content_publish` card. An agent cannot approve it. | `item_id`, `scheduled_for`, `reason` |
+| `content_item_cancel` | `campaigns:write` | Cancel an item that was not sent and withdraw its card. | `item_id` |
+| `content_items_list` | `campaigns:read` | Items with status, send time, last error and latest card. With `item_id`, also the text and what blocks sending. Read-only. | `item_id`, `status`, `content_type`, `limit` |
+| `newsletter_setup_status` | `work:read` | What a newsletter still needs, whether a test was sent, and whether the two newsletter jobs are on. Never returns a setting's value. Read-only. | `campaign_id` |
+
 ## Approvals
 
 | Tool | Scope | Purpose | Key parameters |
@@ -80,7 +93,7 @@ Parameter lists are the fields callers actually send. Optional fields are includ
 | `approval_create` | `approvals:write` | Create a pending approval. Entity creates must send `on_approve` or `table` and `fields`. | `item_type`, `title`, `summary`, `table`, `fields`, `on_approve`, `metadata` |
 | `approval_list` | `approvals:read` | List approvals. | `limit`, `status` |
 | `approval_rank_set` | `approvals:write` | Set the priority order of pending approvals: a tier (`do_now`, `today`, `backlog`, `hold`), an optional rank and a one-line reason per card, plus the review date. Ordering only; it never decides a card. Decided cards are skipped. Requires `actor_runtime_id`. | `items` [`approval_id`, `tier`, `rank`, `reason`], `ready_as_of`, `note`, `clear` |
-| `approval_resolve` | `approvals:write` | Resolve an approval. A user session records that user as human. A PAT records the token as agent. A session cannot forge the agent identity. Human-only types can be approved only by an owner or admin. | `id`, `status` (`approved`, `rejected`, `deferred`), `decision_notes` |
+| `approval_resolve` | `approvals:write` | Resolve an approval. A user session records that user as human. A PAT records the token as agent. A session cannot forge the agent identity. Human-only types can be approved only by an owner or admin. A start card (`task_promote`) can be approved only by a person signed in to Cockpit, so this tool can reject or defer one but not approve it. | `id`, `status` (`approved`, `rejected`, `deferred`), `decision_notes` |
 
 ## Extraction
 
@@ -146,8 +159,9 @@ List, bulk, and metrics filter `owner_user_id` to the caller. A router card's `o
 | `task_scheduled_get` | `tasks:read` | Get one routine and its bound job. | `task_id` |
 | `task_scheduled_create` | `routines:write` | Create a scheduled task. Token only. Audited. | `project_id`, `title`, `schedule_cron`, `scheduled_workflow_template_id`, `assignee_type`, `assignee_id` |
 | `task_scheduled_update` | `routines:write` | Edit a scheduled task. Only keys you pass change. A cron change reaches the live job. Audited with before and after. | `task_id`, `title`, `description`, `schedule_cron`, `priority`, `project_id`, `scheduled_action`, `scheduled_workflow_template_id`, `scheduled_context_project_id`, `assignee_type`, `assignee_id`, `domain` |
+| `task_schedule_propose` | `approvals:write` | Ask an admin to start a scheduled task. Creates one pending `task_schedule_enable` card. The schedule stays off until an admin approves it, and an agent cannot approve it. If the schedule changes first, ask again. | `task_id`, `reason` |
 | `task_scheduled_disable` | `routines:write` | Stop a scheduled task and its job so nothing more is minted. Audited. | `task_id` |
-| `task_scheduled_enable` | `routines:write` | Enable a scheduled task and its job binding. Token only. Audited. | `task_id` |
+| `task_scheduled_enable` | `routines:write` | Enable a scheduled task and its job binding. On a self-hosted install an agent is refused: use `task_schedule_propose`. Token only. Audited. | `task_id` |
 | `task_scheduled_delete` | `routines:write` | Soft-delete a scheduled task. Disables the job and cancels the task. Audited. | `task_id` |
 | `routine_upsert` | `routines:write` | Create or update an instant routine, the binding that wakes a runtime when a task on its desk moves to `todo`. Only the fields you pass change. A new routine starts disabled unless `enabled` is set. Scheduled routines are refused; use `task_scheduled_create` and `task_scheduled_update`. Admin only. Audited. | `name`, `command`, `primary_runtime_id`, `project_id`, `enabled`, `prompt`, `task_defaults`, `note` |
 | `task_get` | `tasks:read` | Get one task with readiness, dependency edges, and parent. | `task` |
@@ -209,6 +223,9 @@ Runtime principals use PAT scope `goose:ask` to enqueue read-only internal reque
 | `work_clock_out` | `work:write` | Release a work item that has no task. | `work_item_id`, `status` (`done`, `failed`, `skipped`), `result`, `error` |
 | `work_status` | `work:read` | Read by exactly one selector. | `work_item_id`, or `kind` plus `ref`, or `run_id` |
 | `dispatch_health` | `work:read` | Recent dispatch results per agent runtime, with an error class (`auth`, `billing`, `network`, `timeout`, and others) and a healthy flag. Read-only. | `runtime_id`, `since_hours`, `limit_per_runtime`, `only_failing` |
+| `setup_status` | `work:read` | What the install still needs, part by part: `state` (`not_set_up`, `waiting_on_you`, `ready_to_test`, `on`, `failing`), `next_step`, `who`, and links to the screen and the setup guide. Also the scopes your key lacks for setup. Never returns a key. Read-only. | none |
+| `agent_setup_status` | `work:read` | How waking agents is set up: the master switch, each agent with its address, whether a token is saved, its pickup routine, daily limit and last wake, the schedule's time zone and hours, the chief of staff agent, and `next_steps`. Read-only. | none |
+| `agent_setup_propose` | `approvals:write` | Ask an admin to add an agent that can be woken. Creates one pending `agent_setup` card. Approving it adds the agent and its pickup routine. An agent cannot approve it, and it takes no token. | `name`, `kind`, `reason`, `endpoint_url`, `repo_url`, `project_id`, `daily_wake_limit` |
 | `background_jobs_list` | `work:read` | The background jobs of the install: what each does, on or off, schedule, last run, what it needs, and whether it costs money or sends anything. Read-only. | none |
 | `meeting_sync_check` | `work:read` | Count the Notion meeting notes a sync would save, and save none of them. When the setup is incomplete it returns `ok: false` and names the missing setting. The job `notion-sync-poll` cannot be turned on until a check has passed. | none |
 | `background_job_propose` | `approvals:write` | Ask an admin to turn on one background job. Creates one pending `background_job_enable` card. Nothing changes until an admin approves it, and an agent cannot approve it. | `jobname`, `reason` |
@@ -244,6 +261,22 @@ Runtime principals use PAT scope `goose:ask` to enqueue read-only internal reque
 | `marketing_asset_get` | `files:read` | One asset and its versions. | `asset_id` |
 | `marketing_media_publish` | `marketing:media:write` | Copy a committed file into the marketing-media bucket the social publishers read. Overwrites by default. | `file_id`, `dest_path`, `overwrite` |
 | `marketing_asset_set_current` | `files:write` | Point the asset at a version. | `asset_id`, `version` |
+
+## X
+
+These tools are on a second MCP server, `/functions/v1/mcp-x` on the project URL, not on `/api/mcp`. The same token works when it has the scope. Setup is on the X setup page of the self-host docs. Every tool except the first two takes `connection_id` or `label`; leave both out when only one account is connected.
+
+| Tool | Scope | Purpose | Key parameters |
+|---|---|---|---|
+| `x_connections_list` | `marketing:x:read` | The connected X accounts. Does not call X. | none |
+| `x_engagement_summary` | `marketing:x:read` | Metrics of the 10 newest posts of each account. | none |
+| `x_search_recent` | `marketing:x:read` | Search posts of the last 7 days. | `query`, `max_results`, `start_time`, `end_time`, `next_token` |
+| `x_user_timeline` | `marketing:x:read` | Posts of the connected account. | `max_results`, `pagination_token` |
+| `x_user_mentions` | `marketing:x:read` | Posts that mention the connected account. | `max_results`, `pagination_token` |
+| `x_tweet_lookup` | `marketing:x:read` | Posts by id. | `tweet_ids`, `tweet_id` |
+| `x_user_lookup` | `marketing:x:read` | One user by username. | `username` |
+| `x_bookmarks` | `marketing:x:read` | The account's bookmarks. | `max_results`, `pagination_token` |
+| `x_liked_tweets` | `marketing:x:read` | Posts the account liked. | `max_results`, `pagination_token` |
 
 ## Workflows
 

@@ -1,11 +1,10 @@
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 import { deriveAccountName, isFreeEmailDomain } from "./domainUtils.ts";
 import { checkEntityNameMatch, writeMergeProposal } from "./entityResolutionHelper.ts";
+import { GMAIL_BASE, GOOGLE_TOKEN } from "./googleApi.ts";
 import { getIntegrationSecret } from "./integrationSecret.ts";
 
-const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
 const EXCHANGE_TIMEOUT_MS = 25_000;
-const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 export async function findOrCreateCorporateAccount(
   sb: SupabaseClient,

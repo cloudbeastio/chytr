@@ -1004,7 +1004,8 @@ const DOW_LABELS: Record<string, string> = {
  * Falls back to the raw cron when the shape isn't recognized. Effective firing is
  * additionally gated by the Edge heartbeat's PT tick grid.
  */
-export function describeCronPt(cron: string | null | undefined): string {
+/** `zone`: a self-hosted install reads its crons in this time zone, so nothing is converted. */
+export function describeCronPt(cron: string | null | undefined, zone?: string | null): string {
   if (!cron) return "—";
   const parts = cron.trim().split(/\s+/);
   if (parts.length !== 5) return cron;
@@ -1022,6 +1023,7 @@ export function describeCronPt(cron: string | null | undefined): string {
     return dow === "*" ? base : `${base}, ${dowLabel || dow}`;
   }
   if (/^\d+$/.test(hour)) {
+    if (zone) return `${dowLabel || dow} ${hour.padStart(2, "0")}:${String(m).padStart(2, "0")} ${zone}`;
     const at = utcHourToPt(parseInt(hour, 10), m);
     return `${dowLabel || dow} ${at} PT`;
   }
@@ -1051,13 +1053,13 @@ const ENTITY_CFG: Record<
   contact: {
     table: "contacts",
     select:
-      "id,slug,full_name,first_name,last_name,email,title,location,linkedin_url,account_id,summary,lifecycle_stage,relationship,relationship_note,relationship_set_by,relationship_set_at,updated_at,created_at,extraction_metadata,canonical_contact_id,canonical_link_kind",
+      "id,slug,full_name,first_name,last_name,email,title,location,linkedin_url,account_id,summary,lifecycle_stage,relationship,relationship_note,relationship_set_by,relationship_set_at,newsletter_opt_out,newsletter_opt_out_at,newsletter_opt_out_source,updated_at,created_at,extraction_metadata,canonical_contact_id,canonical_link_kind",
     nameCol: "full_name",
   },
   contacts: {
     table: "contacts",
     select:
-      "id,slug,full_name,first_name,last_name,email,title,location,linkedin_url,account_id,summary,lifecycle_stage,relationship,relationship_note,relationship_set_by,relationship_set_at,updated_at,created_at,extraction_metadata,canonical_contact_id,canonical_link_kind",
+      "id,slug,full_name,first_name,last_name,email,title,location,linkedin_url,account_id,summary,lifecycle_stage,relationship,relationship_note,relationship_set_by,relationship_set_at,newsletter_opt_out,newsletter_opt_out_at,newsletter_opt_out_source,updated_at,created_at,extraction_metadata,canonical_contact_id,canonical_link_kind",
     nameCol: "full_name",
   },
   account: {

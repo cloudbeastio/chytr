@@ -7,6 +7,7 @@ import { HomeBriefEscalationsSection } from "./HomeBriefEscalationsSection";
 import { HomeBriefGoalsAtRiskSection } from "./HomeBriefGoalsAtRiskSection";
 import { HomeBriefGooseVerifiedSection } from "./HomeBriefGooseVerifiedSection";
 import { HomeBriefMeetingsSection } from "./HomeBriefMeetingsSection";
+import { HomeBriefMyOpenTasksSection } from "./HomeBriefMyOpenTasksSection";
 import { HomeBriefSinceVisitSection } from "./HomeBriefSinceVisitSection";
 import { HomeVisitMarker } from "./HomeVisitMarker";
 import styles from "./GooseHome.module.css";
@@ -52,6 +53,8 @@ export function HomeBrief({
           RPC payload for older pages but is not drawn. */}
 
       <HomeBriefDecisionsSection section={sections.decisions_ready} />
+      {/* T#######: directly under Decisions, above Since your last visit. */}
+      <HomeBriefMyOpenTasksSection section={sections.my_open_tasks} nowIso={nowIso} />
       <HomeBriefMeetingsSection section={sections.meetings} />
       <HomeBriefGoalsAtRiskSection section={sections.goals_at_risk} />
       <HomeBriefGooseVerifiedSection section={sections.goose_verified} />

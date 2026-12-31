@@ -63,7 +63,13 @@ The sync runs at the start of each hour and saves up to 25 notes per run, newest
 
 The same messages are stored with each run in the `routine_runs` table. A failed scheduled run also shows in `cron_status`.
 
-Saving a meeting does not create follow-up tasks. That needs an agent.
+Saving a meeting does not create follow-up tasks. An agent does that:
+
+1. Set up an agent and turn on [agent wake-ups](/docs/cockpit/features/agents#let-chytr-wake-your-agent). Its API key also needs `graph:write`.
+2. On the Agents screen, choose it under **Agent for meeting notes**.
+3. On [Queues](/docs/cockpit/features/queues), turn on **Meeting follow-ups** (`meeting-extract-drain`).
+
+Every new note then wakes that agent once, at most 10 notes every 10 minutes and within its daily limit. It reads the note and proposes follow-up tasks as cards. Nothing becomes a task until you approve it.
 
 ## MCP tools
 

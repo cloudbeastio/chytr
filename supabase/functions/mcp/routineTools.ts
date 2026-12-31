@@ -144,7 +144,7 @@ export const ROUTINE_TOOLS: Record<string, RoutineToolDef> = {
   task_scheduled_create: {
     scopes: [ROUTINES_WRITE_SCOPE],
     description:
-      "Create a routine (scheduled task; held in backlog until task_scheduled_enable). Pass id to update an existing one in full (prefer task_scheduled_update for partial edits; logged as an update with before-state). Requires routines:write. Audited in the same transaction.",
+      "Create a routine (scheduled task; held in backlog until it is started: on a self-hosted install a person approves the card from task_schedule_propose, elsewhere task_scheduled_enable). Pass id to update an existing one in full (prefer task_scheduled_update for partial edits; logged as an update with before-state). Requires routines:write. Audited in the same transaction.",
     inputSchema: {
       type: "object",
       properties: {
@@ -271,7 +271,7 @@ export const ROUTINE_TOOLS: Record<string, RoutineToolDef> = {
   task_scheduled_enable: {
     scopes: [ROUTINES_WRITE_SCOPE],
     description:
-      "Enable a routine and bind its ops.routines row (rpc: fire, null runtime). Requires routines:write. Audited in the same transaction.",
+      "Enable a routine and bind its ops.routines row (rpc: fire, null runtime). On a self-hosted install an agent is refused: use task_schedule_propose, a person approves. Requires routines:write. Audited in the same transaction.",
     inputSchema: {
       type: "object",
       properties: { task_id: { type: "string" } },

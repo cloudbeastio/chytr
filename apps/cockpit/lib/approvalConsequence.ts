@@ -159,10 +159,42 @@ function approvalConsequenceBase(a: Approval): Omit<ApprovalConsequence, "backlo
         approve: `link ${entityName(a)}`,
         reject: `do not link`,
       };
+    case "content_publish": {
+      // T#######: approving sends email or posts in public, so say when.
+      const at = asRecord(a.item_snapshot)?.scheduled_for;
+      const d = typeof at === "string" ? new Date(at) : null;
+      const when = d && !Number.isNaN(d.getTime()) ? ` at ${d.toLocaleString()}` : " at the time on this card";
+      return {
+        approve: `send it${when}. It cannot be taken back once it is sent`,
+        reject: "do not send it. It goes back to being a draft",
+        backlog: "dismiss this card. The item goes back to being a draft",
+      };
+    }
     case "stage2_identity":
       return {
         approve: `add alias from this card`,
         reject: `do not add alias`,
+      };
+    // These change something on approve; the default text below would deny it (T#######).
+    case "content_publish":
+      return {
+        approve: "send or post this at the time on the card",
+        reject: "do not send it",
+      };
+    case "task_schedule_enable":
+      return {
+        approve: "start this schedule",
+        reject: "leave it off",
+      };
+    case "background_job_enable":
+      return {
+        approve: "turn this job on",
+        reject: "leave it off",
+      };
+    case "agent_setup":
+      return {
+        approve: "add this agent and its pickup routine",
+        reject: "do not add it",
       };
     default:
       return {

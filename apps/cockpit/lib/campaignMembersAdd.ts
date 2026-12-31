@@ -9,8 +9,9 @@
  *  - It never updates an existing membership. A re-add hits the unique index
  *    and is reported as `already_member` with the current status, so a
  *    disqualified / unsubscribed member stays that way.
- *  - It sends nothing and calls no Resend / Smartlead API. A campaign with
- *    `metadata.resend.segment_id` gets a "not on the sending list yet" note.
+ *  - It sends nothing and calls no Resend / Smartlead API. For a campaign with
+ *    `metadata.resend.segment_id` a database trigger queues each new member and
+ *    the newsletter-list-sync job copies them to the segment (T#######).
  *  - It writes through the caller's session client, so RLS applies and the DB
  *    triggers (`campaign_members_relationship_guard_biu`,
  *    `campaign_members_sdr_candidate_guard_bi`) still decide.
@@ -161,7 +162,7 @@ export function hasResendSegment(
 }
 
 export const SENDING_LIST_NOTE =
-  "Added to the campaign only. They are not on the email sending list yet, and nothing was sent.";
+  "New members are copied to the email sending list in the next minutes. Anyone who opted out or has no usable email is skipped. The campaign page shows where each person stands. Nothing was sent.";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

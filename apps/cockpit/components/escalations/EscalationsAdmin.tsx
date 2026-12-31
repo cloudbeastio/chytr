@@ -192,11 +192,18 @@ export function EscalationsAdmin() {
       {ok ? <p className="ok-banner">{ok}</p> : null}
 
       <section className="settings-card">
-        <h2>Default CoS / escalation agent</h2>
+        <h2>Chief of staff agent (CoS)</h2>
         <p className="muted">
           Maps to <code className="mono">app_settings.escalation.cos_runtime_id</code> (
           <code className="mono">public.escalation_cos_runtime_id()</code>).
         </p>
+        {config && !config.cos_runtime_id ? (
+          <p className="warn-banner">
+            No chief of staff agent is set. When an agent is blocked, its task waits for you. Choose an
+            agent here and it answers blocked tasks first; it also gets the ones that are waiting now.
+            {enabledRuntimes.length === 0 ? <> Add an agent under <Link href="/settings/agents">Agents</Link> first.</> : null}
+          </p>
+        ) : null}
         <label className="field">
           <span>Runtime</span>
           <select

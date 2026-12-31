@@ -20,6 +20,7 @@ import {
 import {
   applyEntityLinks, getEntityLinks, parseEntityLinkArgs, planIsEmpty, verifyEntitiesExist,
 } from "./taskEntityLinks.ts";
+import { reservedTaskMetadataKeys } from "./taskMetadataGuard.ts";
 import { shapeTaskWorkItems } from "./taskWorkItems.ts";
 
 export type TaskDependencyToolCtx = {
@@ -164,7 +165,7 @@ export const TASK_DEPENDENCY_TOOLS: Record<string, TaskDependencyToolDef> = {
     description:
       "Update mutable task fields (T#######). Only keys you pass change; omitted keys are untouched. " +
       "Fields: title, description, priority (1-5), due_date (YYYY-MM-DD = EOD PT or ISO-8601; null clears), " +
-      "hidden_until, project_id, metadata (SHALLOW-MERGED into existing metadata; a null value deletes that key), " +
+      "hidden_until, project_id, metadata (SHALLOW-MERGED into existing metadata; a null value deletes that key; promotion / dependency_park / start_authority_park are refused), " +
       "parent_task_id (uuid/short_id; null/\"\" clears; loops rejected by the DB), and entity links: " +
       "account_id / deal_id / campaign_id (single; null clears) and contact_ids (replaces the contact set; [] clears), " +
       "or the generic related_entities [{entity_type, entity_id}] array. " +
@@ -294,6 +295,10 @@ export const TASK_DEPENDENCY_TOOLS: Record<string, TaskDependencyToolDef> = {
       if ("metadata" in a) {
         if (a.metadata === null || typeof a.metadata !== "object" || Array.isArray(a.metadata)) {
           throw new Error("metadata must be an object");
+        }
+        const reserved = reservedTaskMetadataKeys(a.metadata);
+        if (reserved.length) {
+          return { ok: false, error: "reserved_metadata_key", detail: `metadata key(s) written only by Cockpit: ${reserved.join(", ")}. To ask for a start approval use task_request_promote.` };
         }
         for (const [k, v] of Object.entries(a.metadata as Record<string, unknown>)) {
           if (v === null) delete nextMeta[k]; else nextMeta[k] = v;
