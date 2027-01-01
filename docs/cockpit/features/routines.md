@@ -1,7 +1,7 @@
 ---
 title: Routines
 description: Scheduled and instant jobs bound to a runtime, separate from workflow templates.
-keywords: routines, jobs, cron, runtimes, schedules, ops jobs
+keywords: routines, jobs, cron, runtimes, schedules, routine_upsert, ops jobs
 section: features
 order: 29
 status: published
@@ -35,14 +35,42 @@ Turn on **Agent wake-ups** first; the steps are in [Connecting agents](/docs/coc
 
 If an enabled schedule does not run, you get one card with its name, the time and the reason: the scheduler had stopped, no agent was set, the project was closed, or the run came more than an hour late. A run that is up to an hour late still starts. The card closes by itself after the next good run, or when you switch the schedule or agent wake-ups off.
 
+## Instant routines from an agent
+
+An instant routine wakes an agent when a task on its desk moves to `todo`. You rarely need to make one: adding an agent on the Agents screen creates its routine, with a name that starts with `desk-pickup-`.
+
+An agent can create or change one with `routine_upsert`. It needs an admin's token with `routines:write`.
+
+- **To create:** `name` (lowercase letters, digits, `-` and `_`) and `command`. Without a command the call is refused.
+- **Optional:** `project_id` (the desk), `primary_runtime_id` (the agent), `prompt`, `enabled` and limits.
+- **It starts disabled** unless you pass `enabled: true`.
+- **To change:** call it again with the same `name`. Only the fields you pass change.
+- **No schedule:** a call with `schedule_cron` is refused with `not_instant`. Use `task_scheduled_create` for that.
+
+The tool lets you enable a routine that has no agent. Nothing is woken until you set `primary_runtime_id`.
+
+```json
+{
+  "tool": "routine_upsert",
+  "arguments": {
+    "name": "desk-pickup-research",
+    "command": "/desk-pickup",
+    "project_id": "<project id>",
+    "primary_runtime_id": "<agent id>",
+    "enabled": true
+  }
+}
+```
+
 ## MCP tools
 
-`routine_upsert` writes instant routines. After a routine inserts a `todo`, the agent uses the task and work tools:
+After a routine inserts a `todo`, the agent uses the task and work tools:
 
 | Tool | Scope | Role |
 |---|---|---|
 | `task_claim` | `tasks:write` | Claim the `todo` the routine minted |
 | `task_pickup` | `tasks:write`, `comments:read` | Claim plus the handoff comments |
+| `routine_upsert` | `routines:write` | Create or change an instant routine. Admin tokens only |
 | `task_scheduled_create` | `routines:write` | A different object: a cron on a task. Token only |
 | `task_scheduled_enable` | `routines:write` | Enable that scheduled task. Token only |
 
@@ -57,7 +85,7 @@ If an enabled schedule does not run, you get one card with its name, the time an
 
 ## Permissions
 
-Changing a routine requires an admin session. A personal access token cannot administer this screen. Task pickup still uses `tasks:write` from one permission-set layer. `routines:write` is token-only and applies to scheduled tasks, not to this registry. The older `schedules:write` scope no longer gates any scheduled-task tool.
+Changing a routine requires an admin session. A personal access token cannot call this screen's routes. Task pickup still uses `tasks:write` from one permission-set layer. `routines:write` is token-only. It covers scheduled tasks and, for an admin's token, instant routines through `routine_upsert`. The older `schedules:write` scope no longer gates any scheduled-task tool.
 
 Row access is RLS by creator. Admins see all rows. Members see their own.
 

@@ -11,6 +11,7 @@ import {
   readFourDestinationsFlag,
 } from "@/lib/homeData";
 import { HOME_VISIT_USER_PREF_KEY } from "@/lib/homeVisit";
+import { loadCockpitTimeZone } from "@/lib/cockpitTimeZone";
 import { isWorkspaceAdmin } from "@/lib/auth/workspaceAdmin";
 import {
   dateEyebrow,
@@ -56,6 +57,7 @@ export default async function HomePage() {
   if (!newUi) redirect("/dash");
 
   const now = new Date();
+  const timeZonePromise = loadCockpitTimeZone(sb);
   const name = firstNameFor(user.email, user.user_metadata as Record<string, unknown> | null);
   const meta = user.user_metadata as Record<string, unknown> | undefined;
   const quickAccess = (
@@ -77,6 +79,7 @@ export default async function HomePage() {
       isWorkspaceAdmin(sb, user.id).catch(() => false),
     ]);
     if (briefLoad.ok) {
+      const timeZone = await timeZonePromise;
       const sinceVisitTitle =
         briefLoad.since === null ? "Last 24 hours" : "Since your last visit";
       const readyCount = briefLoad.brief.sections.decisions_ready.items.length;
@@ -87,11 +90,12 @@ export default async function HomePage() {
       const escalationTaskLabels = await loadHomeTaskLabels(sb, labelIds);
       return (
         <HomeBrief
-          eyebrow={dateEyebrow(now)}
-          greeting={greetingLine(name, hourInTz(now))}
+          eyebrow={dateEyebrow(now, timeZone)}
+          greeting={greetingLine(name, hourInTz(now, timeZone))}
           subline={decisionsLine(readyCount)}
           brief={briefLoad.brief}
           nowIso={now.toISOString()}
+          timeZone={timeZone}
           quickAccess={quickAccess}
           goal={goal}
           postmortem={postmortem}
@@ -103,7 +107,8 @@ export default async function HomePage() {
     }
   }
 
-  const [goal, needs, since] = await Promise.all([
+  const [timeZone, goal, needs, since] = await Promise.all([
+    timeZonePromise,
     loadHomeGoals(sb, meta?.[HOME_GOALS_USER_PREF_KEY]),
     loadNeedsYou(sb, 5),
     loadSinceYouLeft(sb, user.id, now, 5),
@@ -111,8 +116,8 @@ export default async function HomePage() {
 
   return (
     <GooseHome
-      eyebrow={dateEyebrow(now)}
-      greeting={greetingLine(name, hourInTz(now))}
+      eyebrow={dateEyebrow(now, timeZone)}
+      greeting={greetingLine(name, hourInTz(now, timeZone))}
       subline={needs.error ? "Couldn't load your decisions." : decisionsLine(needs.ready_count)}
       goal={goal}
       needs={needs}

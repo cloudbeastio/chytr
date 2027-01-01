@@ -1,7 +1,7 @@
 /**
  * T####### — the Tasks "Upcoming" view: open tasks grouped by the day they are
- * due, in the desk's working time zone (America/Los_Angeles). Pure — no React,
- * no fetch — so the day grouping and the PT boundary are unit-tested.
+ * due, in the time zone the tasks route sends (lib/cockpitTimeZone.ts, T#######).
+ * Pure — no React, no fetch — so the day grouping and its boundary are unit-tested.
  *
  * A `due_date` is a timestamptz. A task due 11 PM PT on Jan 6 is stored as
  * 07:00Z on Jan 7; bucketing by the UTC date would put it on the wrong day, so
@@ -126,7 +126,7 @@ export type UpcomingDay<T> = { key: string; label: string; tasks: T[] };
 
 export type UpcomingGroups<T> = {
   todayKey: string;
-  /** Due before today (PT). Collapsed by default. */
+  /** Due before today. Collapsed by default. */
   overdue: T[];
   /** Today, Tomorrow, then each day through today + daysAhead — always all of them. */
   days: UpcomingDay<T>[];
@@ -137,7 +137,7 @@ export type UpcomingGroups<T> = {
 };
 
 /**
- * Group open tasks by PT due day. Done / cancelled, archived and
+ * Group open tasks by due day in `timeZone`. Done / cancelled, archived and
  * scheduled-routine tasks are dropped; hidden tasks are KEPT (the view marks
  * them). Within a group, rows sort by due instant then title.
  */

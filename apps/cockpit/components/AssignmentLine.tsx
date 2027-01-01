@@ -29,7 +29,7 @@
  * honour it is exactly the thing this line exists to stop.
  */
 
-import type { CardAssignment, DispatchRoute, Task } from "@/lib/types";
+import { OWNER_USER_ID, type CardAssignment, type DispatchRoute, type Task } from "@/lib/types";
 
 export type AssignmentLineProps = {
   /** `approvals.metadata.assignment`, if the producer set one. */
@@ -74,7 +74,12 @@ export function AssignmentLine({
     (task?.assignee_type === "agent_runtime"
       ? route?.runtime_name || assignment?.assignee_label
       : assignment?.assignee_label) ||
-    (isAgent ? "an agent runtime" : "the operator");
+    "an agent runtime";
+  // The person deciding the card owns these tasks: say "your board", not the label the card was minted
+  // with. A task given to somebody else still names them.
+  const personId = task?.assignee_id ?? assignment?.assignee_id;
+  const otherPerson =
+    personId && personId !== OWNER_USER_ID ? assignment?.assignee_label : null;
 
   // Nothing worth saying: no task, no assignment block.
   if (!task && !assignment) return null;
@@ -94,8 +99,15 @@ export function AssignmentLine({
           ●
         </span>
         <span>
-          Approving puts this on <strong>{who}</strong>&rsquo;s board — nothing is
-          dispatched.
+          Approving puts this on{" "}
+          {otherPerson ? (
+            <>
+              <strong>{otherPerson}</strong>&rsquo;s
+            </>
+          ) : (
+            <strong>your</strong>
+          )}{" "}
+          board. Nothing is dispatched.
         </span>
       </div>
     );

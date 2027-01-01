@@ -3,6 +3,7 @@
  * Delivery band companion to projects-with-open-tasks.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { OWNER_LABEL } from "@/lib/actorLabel";
 import { listAgentRuntimes } from "@/lib/cbmain";
 import type { DashCountItems } from "@/lib/cockpitDash";
 import { OWNER_USER_ID } from "@/lib/types";
@@ -16,7 +17,7 @@ export type DashOpenTasksByAssignee = {
 };
 
 function labelUser(assigneeId: string): string {
-  if (assigneeId === OWNER_USER_ID) return "the operator";
+  if (assigneeId === OWNER_USER_ID) return OWNER_LABEL;
   return `User ${assigneeId.slice(0, 8)}`;
 }
 

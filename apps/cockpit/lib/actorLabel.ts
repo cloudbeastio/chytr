@@ -10,6 +10,9 @@
 
 export const JOE_USER_ID_FOR_LABELS = "00000000-0000-0000-0000-000000000001";
 
+/** How the install owner reads in a list. The chytr export ships "Owner" (scripts/oss/manifest.json, textRules). */
+export const OWNER_LABEL = "Owner";
+
 export type RuntimeNameSource =
   | ReadonlyMap<string, string>
   | ReadonlyArray<{ id: string; name: string }>;
@@ -43,7 +46,7 @@ export function formatPtTimestamp(iso: string | null | undefined): string {
 /** Label for the user a row falls back to when no runtime was declared. */
 export function userLabel(userId: string | null | undefined): string {
   if (!userId) return "Unknown user";
-  if (userId === JOE_USER_ID_FOR_LABELS) return "the operator";
+  if (userId === JOE_USER_ID_FOR_LABELS) return OWNER_LABEL;
   if (UUID_RE.test(userId)) return `User ${userId.slice(0, 8)}`;
   return userId; // a free-text actor (e.g. "actor:meeting-ingest-note") reads as itself
 }

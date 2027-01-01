@@ -160,7 +160,7 @@ export function IcpProfilesBoard() {
       });
       setDraftResult(
         `Draft v${res.icp_profile.version} created — approval pending in /approvals. ` +
-          "It stays inert until the operator approves the activation.",
+          "It stays inert until you approve the activation.",
       );
       await load();
     } catch (e) {
@@ -179,7 +179,7 @@ export function IcpProfilesBoard() {
             Ideal Customer Profile definitions — marketing and SDR campaigns
             both draw from this set. Showing the active version of each slug;
             open History for the full version trail. Editing proposes a new
-            draft version — activation is a the operator approval in /approvals, never
+            draft version — activation is your approval in /approvals, never
             inline.
           </p>
           {relFilter.active ? null : (

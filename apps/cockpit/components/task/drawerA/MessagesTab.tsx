@@ -151,7 +151,7 @@ export function MessagesTab({
       ) : null}
       {newestFirst.map((m) => {
         const w = m.work_item_id ? wiById.get(m.work_item_id) : undefined;
-        const from = m.from_name ?? m.from_label ?? "the operator";
+        const from = m.from_name ?? m.from_label ?? "A person";
         const to = w?.claimed_by_name ?? (w ? roleLabel(w.role, w.kind) : "task");
         return (
           <div

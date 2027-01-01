@@ -1,7 +1,7 @@
 ---
 title: Content
 description: Every newsletter, post and article with its status, and how an agent drafts one that a person approves.
-keywords: marketing content, content calendar, channels, status, read-only
+keywords: marketing content, content calendar, newsletter, unsubscribe, channels, status, read-only
 section: features
 order: 11
 status: published
@@ -25,7 +25,17 @@ Open **Content** (`/marketing-content`). The board is read-only. Filter by statu
 
 The approval covers exactly what the card shows. If the text, the audience or the time changes, it no longer counts and the item cannot be sent. The database checks this, so it holds for every way of writing the item.
 
-A newsletter needs a few settings first; see the Newsletter setup page of the self-host docs. An X post needs a connected X account; see the X setup page there. For a thread, one card covers every post, and they go out in the order they were drafted.
+An X post needs a connected X account; see the X setup page of the self-host docs. For a thread, one card covers every post, and they go out in the order they were drafted.
+
+### Newsletters
+
+On a new install newsletters are switched off, and nothing can go out until you set them up. `newsletter_setup_status` lists what is missing. The steps are on the Newsletter setup page of the self-host docs.
+
+- **Two jobs start off.** `resend-publisher-tick` sends approved issues. `newsletter-list-sync-tick` copies campaign members to the sending list. Turn them on under [Queues](/docs/cockpit/features/queues), or an agent asks with `background_job_propose` and an admin approves.
+- **Test first.** A new draft goes to your test recipient only. An issue for the whole list is refused until one test was sent.
+- **Asking too early.** While a setting is missing, `content_item_request_approval` answers `not_ready` with the list, and makes no card.
+- **Sign-ups.** Your website can add people who agreed to the newsletter. They join the default newsletter campaign.
+- **Unsubscribes.** Someone who unsubscribes, bounces or complains is marked on their contact and left out of every newsletter list. This needs the Resend webhook.
 
 ## MCP tools
 

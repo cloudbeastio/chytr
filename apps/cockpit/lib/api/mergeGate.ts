@@ -128,10 +128,28 @@ export async function callTaskCloseGate(
   return { ...body, ok: body.ok ?? false };
 }
 
+/**
+ * T#######: what would still stop a close after the owner skips QA and review, read
+ * from a `context` result. Null: nothing. The override skips the named roles only.
+ */
+export function overrideRefusal(ctx: MergeGateResult): MergeGateResult | null {
+  if (!ctx.ok) return ctx;
+  const prs = ctx.prs ?? [];
+  if (ctx.no_merged_pr) return { ok: false, reason: "no_merged_pr", skipped: prs };
+  const blocking = prs.filter((p) => !p.merged && !p.ready && !p.skipped);
+  if (blocking.length) return { ok: false, reason: "prs_not_ready", blocking };
+  const gate = ctx.review_gate;
+  const pending = (gate?.pending ?? []).filter((p) => p !== "qa" && p !== "verify" && p !== "review");
+  if (gate?.blocked && pending.length) {
+    return { ok: false, reason: "review_pending", pending, pr_gate_reason: gate.pr_gate_reason ?? null };
+  }
+  return null;
+}
+
 /** Human-readable summary of a blocked merge-gate result, for jsonErr(...). */
 export function describeMergeGateBlock(result: MergeGateResult): string {
   if (result.reason === "close_gated") {
-    return "task is close-gated (human_approval_to_close) — the operator must close it explicitly";
+    return "task is close-gated (human_approval_to_close) — a person must close it";
   }
   if (result.reason === "close_preflight_failed") {
     // T#######: the DB refused the close in a dry run, so NO PR was merged.

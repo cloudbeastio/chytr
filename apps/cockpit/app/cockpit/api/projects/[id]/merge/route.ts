@@ -311,7 +311,7 @@ export async function POST(
           "The pair was chosen by a human in the Projects drawer; no fuzzy match was applied and none is implied.",
         ],
         conclusion:
-          "Proposed for the operator's decision. Confidence: the mechanics are certain; whether these two rows are the same project is the human judgement this card exists to collect.",
+          "Proposed for your decision. Confidence: the mechanics are certain; whether these two rows are the same project is the human judgement this card exists to collect.",
       },
       card_display: {
         summary: "winner, loser, child counts that will move",

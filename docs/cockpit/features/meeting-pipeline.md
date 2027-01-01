@@ -22,6 +22,8 @@ The screen only reads one session route. It does not ingest a meeting and it doe
 
 ## Notion meeting sync
 
+**Not tested with a real Notion workspace.** The sync was tested on a clean local install against a stand-in for Notion's servers. If a step differs for you, please report it.
+
 The sync saves the notes from one Notion database as meetings in Cockpit. A note is saved once its Summary is filled in and nobody has edited it for 8 minutes. It never changes anything in Notion. It calls no paid model.
 
 ### What the database needs
@@ -34,6 +36,8 @@ The sync saves the notes from one Notion database as meetings in Cockpit. A note
 | `Event ID` or `Calendar Match` | Text | No. Links the meeting to its calendar event. |
 
 Column names are case-sensitive. Pages titled VOID are skipped.
+
+You do not need Notion's own AI meeting notes for this. Those record the call and write the transcript and the summary, and Notion includes them only in some paid plans: at the time of writing, Business and Enterprise. See [Notion's help page](https://www.notion.com/help/ai-meeting-notes). The sync saves any page in the database that has its `Summary` filled in, so notes you type yourself or paste from another notetaker work too. The rest of the page is saved with it.
 
 ### Set it up
 

@@ -11,6 +11,7 @@ import {
   groupUpcoming,
   hiddenUntilLabel,
   isHiddenNow,
+  UPCOMING_TIME_ZONE,
   upcomingMarkers,
 } from "@/lib/execution/upcoming";
 import styles from "./TasksUpcoming.module.css";
@@ -40,7 +41,7 @@ async function fetchSummariesChunked(ids: string[]): Promise<Map<string, ExecSum
 
 /**
  * T####### — the Tasks "Upcoming" view: open tasks (backlog included, hidden
- * included and marked) grouped by PT due day. `filterQs` carries the board's
+ * included and marked) grouped by due day, in the time zone the route sends. `filterQs` carries the board's
  * desk / owner / domain / account filters; the route adds `upcoming=1`.
  */
 export function TasksUpcoming({
@@ -66,6 +67,7 @@ export function TasksUpcoming({
   const [overdueOpen, setOverdueOpen] = useState(false);
   const [noDueOpen, setNoDueOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  const [timeZone, setTimeZone] = useState(UPCOMING_TIME_ZONE);
   // Bumped on every load: fresh rows get fresh markers.
   const [epoch, setEpoch] = useState(0);
   const seq = useRef(0);
@@ -77,10 +79,11 @@ export function TasksUpcoming({
     try {
       const qs = new URLSearchParams(filterQs);
       qs.set("upcoming", "1");
-      const res = await apiGet<{ tasks: TaskWithMeta[] }>(`/cockpit/api/tasks?${qs.toString()}`);
+      const res = await apiGet<{ tasks: TaskWithMeta[]; timeZone?: string }>(`/cockpit/api/tasks?${qs.toString()}`);
       if (mine !== seq.current) return;
       onError(null);
       setTasks(res.tasks || []);
+      setTimeZone(res.timeZone || UPCOMING_TIME_ZONE);
       setSummaries(new Map());
       setEpoch((e) => e + 1);
       setNow(new Date());
@@ -105,8 +108,8 @@ export function TasksUpcoming({
   // Grouping first without summaries (row signals catch routine tasks), then
   // again once summaries land (their origin is the authoritative routine check).
   const groups = useMemo(
-    () => groupUpcoming(tasks, now, { summaries }),
-    [tasks, now, summaries],
+    () => groupUpcoming(tasks, now, { summaries, timeZone }),
+    [tasks, now, summaries, timeZone],
   );
 
   // Markers are read for the rows on screen: the day groups, plus Overdue /
@@ -173,7 +176,7 @@ export function TasksUpcoming({
             {m.blocked ? <span className={styles.markerBlocked}>Blocked</span> : null}
             {m.cardWaiting ? <span className={styles.markerCard}>Card waiting</span> : null}
             {hidden ? (
-              <span className={styles.markerHidden}>{hiddenUntilLabel(t.hidden_until as string)}</span>
+              <span className={styles.markerHidden}>{hiddenUntilLabel(t.hidden_until as string, timeZone)}</span>
             ) : null}
           </span>
         </button>

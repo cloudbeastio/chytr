@@ -2223,6 +2223,20 @@ textarea {
   }
 }
 
+/* Briefs before meetings (T#######) */
+.wf-brief-check {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.brief-text {
+  margin: 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+
 .wf-when {
   margin: 0 0 0.75rem;
   font-size: 0.88rem;

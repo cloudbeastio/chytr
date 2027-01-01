@@ -100,7 +100,7 @@ export async function POST(request: Request) {
       `Repo: ${ghRepo.html_url}`,
       projectNote,
       "",
-      "Pipeline: register-repo-project → onboard → architect scope → queue disabled ops job → handoff (the operator owns Automation create/bind).",
+      "Pipeline: register-repo-project → onboard → architect scope → queue disabled ops job → handoff (a person creates and binds the Automation).",
     ].join("\n");
 
     const task = await createTask(auth.sb, {

@@ -52,7 +52,7 @@ The baseline contains no real user id. About 30 functions and 12 column defaults
 
 **New project** from the UI goes through the project gate: it creates a pending `project_create` approval, and the project is written when that approval is approved. The gate lets the owner id through, which is now the first admin. Before v0.1.6 the first user had a different id and approving the card produced another pending card instead of the project. The approve step was not walked through the UI again on v0.1.6; report it if the project does not appear. The self-host seed registers the `projects_creation_gate` actor that the gate writes its card as, and creates the `Default` project that the first `task_create` uses.
 
-`db push` does not run `supabase/seed.sql`. `supabase start` and `supabase db reset` do. The seed inserts the three domains, the `projects_creation_gate` actor and the actors that approval cards are written as. It skips the default project until the first admin exists. The setup command (`node scripts/setup.mjs`) creates that person and then runs the same file again, which fills `public.projects` and `app_settings.default_project_id`. Neither `db push` nor the seed creates a user. See [First user](/docs/cockpit/self-host/first-user).
+`db push` does not run `supabase/seed.sql`. `supabase start` and `supabase db reset` do. The seed inserts the three domains, the `projects_creation_gate` actor and the actors that approval cards are written as. It skips the default project, and the **Pull request check gate** workflow, until the first admin exists. The setup command (`node scripts/setup.mjs`) creates that person and then runs the same file again, which fills `public.projects` and `app_settings.default_project_id`. Neither `db push` nor the seed creates a user. See [First user](/docs/cockpit/self-host/first-user).
 
 ## Background jobs
 
@@ -77,7 +77,7 @@ Setup stores two values in Supabase Vault:
 - `project_url`: the address the database calls Edge Functions on. On a local stack this is `http://api.supabase.internal:8000`, the API's name inside the stack's Docker network. Set `JOBS_PROJECT_URL` to use another address.
 - `edge_cron_secret`: a random value that proves to a function that a job called it. The database makes it. It is never printed.
 
-18 jobs start on: search indexing (every minute), ingestion, workflow triggers, the flow worker, Google sync, the lease and message sweeps, the missed routine check, and clean-up. None of them calls a paid model or sends anything. Google sync does nothing until a Google account is connected: [Google setup](/docs/cockpit/self-host/google).
+19 jobs start on: search indexing (every minute), ingestion, workflow triggers, the flow worker, Google sync, meeting briefs, the lease and message sweeps, the missed routine check, and clean-up. Meeting briefs does nothing until you turn on a [Calendar brief workflow](/docs/cockpit/self-host/setup-guide#11-briefs-before-meetings). None of them calls a paid model or sends anything. Google sync does nothing until a Google account is connected: [Google setup](/docs/cockpit/self-host/google).
 
 13 jobs start off. Turn one on when you have what it needs. All of them except the Notion sync can cost money, send email, post to X or hand addresses to Resend. The Notion sync needs a short setup first: [Turn on meeting sync](#turn-on-meeting-sync). So does the newsletter: [Newsletter setup](/docs/cockpit/self-host/newsletter). And X posts: [X setup](/docs/cockpit/self-host/x).
 

@@ -455,6 +455,38 @@
           "status": "published",
           "unlisted": false,
           "group": "Organization · Administration"
+        },
+        {
+          "slug": "projects",
+          "title": "Projects",
+          "order": 44,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Workspace"
+        },
+        {
+          "slug": "escalations",
+          "title": "Escalations",
+          "order": 45,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Operations & Product"
+        },
+        {
+          "slug": "comments",
+          "title": "Comments",
+          "order": 46,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Workspace"
+        },
+        {
+          "slug": "briefs",
+          "title": "Pre-call briefs",
+          "order": 47,
+          "status": "published",
+          "unlisted": false,
+          "group": "Organization · Departments · Operations & Product"
         }
       ]
     },

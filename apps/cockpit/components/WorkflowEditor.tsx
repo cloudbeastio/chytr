@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useEntityDrawerOptional } from "@/components/EntityDrawer";
+import { CalendarBriefCheck } from "@/components/CalendarBriefCheck";
 import { EntityRef } from "@/components/EntityRef";
 import { WorkflowStepTaskEditor } from "@/components/WorkflowStepTaskEditor";
 import { WorkflowTriggerSection } from "@/components/WorkflowTriggerSection";
@@ -12,6 +13,7 @@ import {
   WORKFLOW_STARTERS,
   describeFilter,
   liveStateFromRow,
+  missingAgent,
   notifyWorkflowsChanged,
   parseWorkflowDrawerId,
   rowFromLiveState,
@@ -145,7 +147,8 @@ export function WorkflowEditor({ drawerId }: { drawerId: string }) {
       });
       setClientKey(starterClientKey(id));
       setTriggerForm((cur) => ({
-        ...presetTriggerForm(id),
+        // Calendar tasks come from the filter. A second, unused trigger only confuses (T#######).
+        ...presetTriggerForm(id === "calendar_brief" ? "blank" : id),
         engine: cur.engine,
         flowSlug: cur.flowSlug,
       }));
@@ -303,6 +306,10 @@ export function WorkflowEditor({ drawerId }: { drawerId: string }) {
       setError("Trigger has errors — see the Trigger section.");
       return;
     }
+    if ((nextLive ?? live) === "active" && missingAgent(buildFilter(), steps)) {
+      setError("Choose an agent under Assignee first.");
+      return;
+    }
     const { trigger, input_schema } = triggerFromForm(triggerForm);
     setBusy(true);
     setError(null);
@@ -380,6 +387,25 @@ export function WorkflowEditor({ drawerId }: { drawerId: string }) {
   if (loading) return <p className="task-desc">Fetching workflow…</p>;
 
   const filterPreview = describeFilter(hasFilter ? buildFilter() : null);
+  const calendar = hasFilter && matchType.trim() === "calendar_event";
+  const dayAndGuestFields = (
+    <>
+      <label className="field">
+        <span>Days ahead</span>
+        <input type="number" min={1} max={60} value={withinDays} onChange={(e) => setWithinDays(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Guests, at least</span>
+        <input type="number" min={0} value={attendeeMin} onChange={(e) => setAttendeeMin(e.target.value)} />
+      </label>
+    </>
+  );
+  const titleField = (
+    <label className="field">
+      <span>Leave out titles that contain (one per line)</span>
+      <textarea rows={3} value={titlePatterns} onChange={(e) => setTitlePatterns(e.target.value)} />
+    </label>
+  );
 
   return (
     <form
@@ -467,6 +493,19 @@ export function WorkflowEditor({ drawerId }: { drawerId: string }) {
 
       <p className="wf-when">{filterPreview}</p>
 
+      {calendar ? (
+        <>
+          <h4 className="project-work-section-title">Which meetings</h4>
+          <div className="form-row">{dayAndGuestFields}</div>
+          {titleField}
+          {templateId ? (
+            <CalendarBriefCheck templateId={templateId} />
+          ) : (
+            <p className="hint">Save the draft, then test it on your own meetings.</p>
+          )}
+        </>
+      ) : null}
+
       <label className="field">
         <span>State</span>
         <select
@@ -507,17 +546,20 @@ export function WorkflowEditor({ drawerId }: { drawerId: string }) {
         Add task
       </button>
 
-      <WorkflowTriggerSection
-        form={triggerForm}
-        onChange={(next) => {
-          setTriggerForm(next);
-          setTriggerErrors([]);
-        }}
-        slug={slug}
-        templateId={creating ? null : templateId}
-        triggerMode={triggerMode}
-        errors={triggerErrors}
-      />
+      {/* Says "nothing launches", which is not true for a workflow that runs from the filter. */}
+      {calendar && !triggerForm.declared ? null : (
+        <WorkflowTriggerSection
+          form={triggerForm}
+          onChange={(next) => {
+            setTriggerForm(next);
+            setTriggerErrors([]);
+          }}
+          slug={slug}
+          templateId={creating ? null : templateId}
+          triggerMode={triggerMode}
+          errors={triggerErrors}
+        />
+      )}
 
       <details className="wf-advanced">
         <summary>Advanced — slug, filter, tokens</summary>
@@ -561,26 +603,7 @@ export function WorkflowEditor({ drawerId }: { drawerId: string }) {
               <code>{"{{activity_id}}"}</code>{" "}
               <code>{"{{event_id}}"}</code> <code>{"{{summary}}"}</code>.
             </p>
-            <div className="form-row">
-              <label className="field">
-                <span>Days out</span>
-                <input
-                  type="number"
-                  min={1}
-                  value={withinDays}
-                  onChange={(e) => setWithinDays(e.target.value)}
-                />
-              </label>
-              <label className="field">
-                <span>Min attendees</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={attendeeMin}
-                  onChange={(e) => setAttendeeMin(e.target.value)}
-                />
-              </label>
-            </div>
+            {calendar ? null : <div className="form-row">{dayAndGuestFields}</div>}
             <div className="form-row">
               <label className="field">
                 <span>Type</span>
@@ -617,14 +640,7 @@ export function WorkflowEditor({ drawerId }: { drawerId: string }) {
                 placeholder="cancelled"
               />
             </label>
-            <label className="field">
-              <span>Exclude titles (one per line)</span>
-              <textarea
-                rows={4}
-                value={titlePatterns}
-                onChange={(e) => setTitlePatterns(e.target.value)}
-              />
-            </label>
+            {calendar ? null : titleField}
             <label className="field">
               <span>Idempotency key</span>
               <input

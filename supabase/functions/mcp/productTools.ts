@@ -162,7 +162,7 @@ export const PRODUCT_TOOLS: Record<string, ProductToolDef> = {
       "unresolvable — return not_found instead of silently creating) or a RENAME " +
       "(id resolves AND a supplied name/slug differs from the current one) never " +
       "applies directly — it mints a pending product_create/product_rename approval " +
-      "(on_approve kind product_upsert) that only the operator's approve-click in Cockpit " +
+      "(on_approve kind product_upsert) that only a person's approve-click in Cockpit " +
       "applies (identity-class fact, never-auto-create). Every other field on an " +
       "EXISTING product (description, product_line, status, list_price, " +
       "pricing_model, url) applies immediately. list_price is DOLLARS (converted " +

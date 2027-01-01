@@ -39,7 +39,9 @@ export function WorkflowStepTaskEditor({
       ? `agent_runtime:${step.assignee_id}`
       : step.assignee_type === "user" && step.assignee_id
         ? `user:${step.assignee_id}`
-        : `user:${OWNER_USER_ID}`;
+        : step.assignee_type
+          ? `user:${OWNER_USER_ID}`
+          : "";
 
   const selectedTags = new Set(step.tag_slugs ?? []);
 
@@ -75,7 +77,8 @@ export function WorkflowStepTaskEditor({
     <label className="field">
       <span>Assignee</span>
       <select value={assigneeKey} onChange={(e) => setAssignee(e.target.value)}>
-        <option value={`user:${OWNER_USER_ID}`}>Me (the operator)</option>
+        {assigneeKey ? null : <option value="">Choose an agent…</option>}
+        <option value={`user:${OWNER_USER_ID}`}>Me</option>
         {runtimes.map((r) => (
           <option key={r.id} value={`agent_runtime:${r.id}`}>
             {r.name || r.id}

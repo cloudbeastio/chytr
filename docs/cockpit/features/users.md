@@ -1,7 +1,7 @@
 ---
 title: Users and members
 description: Workspace roles, invites, and what a member can do.
-keywords: users, members, roles, owner, admin, invite
+keywords: users, members, roles, owner, admin, invite, audit trail
 section: features
 order: 19
 status: published
@@ -49,13 +49,28 @@ Labels live on [Domains](/docs/cockpit/features/domains). They filter tasks and 
 
 [Permission sets](/docs/cockpit/features/permission-sets) can attach sets to a user. One permission layer covers the app and a signed-in user's API token. The person's permission set is that layer. Agent MCP tokens stay separate and keep the sets and extras on the token.
 
-**Status.** That attachment is behind `app_settings` key `feature.permission_sets_users`, which is on in production. A fresh database seeds it off. With it on, a user JWT on MCP holds the read floor plus the user's sets and profile. Tokens carry their own scopes. Details are in [Permissions and API keys](/docs/cockpit/reference/permissions).
+**Status.** On a new install this is off: sets and profiles given to a person are saved and logged, but give no access. To turn it on, run this in the SQL editor of your Supabase project:
+
+```sql
+update public.app_settings set value = 'true' where key = 'feature.permission_sets_users';
+```
+
+It applies to everyone at once, so check who holds which set first. With it on, a user JWT on MCP holds the read floor plus the user's sets and profile. Tokens carry their own scopes. Details are in [Permissions and API keys](/docs/cockpit/reference/permissions).
 
 ### Invite with a profile
 
 Every invite needs a **profile**. The invite form has no "none" option and no role picker. The person joins as a workspace `member` with that profile. Pick the profile on **Users**, or create one on [Permission sets](/docs/cockpit/features/permission-sets). To make someone an admin or owner, change their role after they join. A role never comes from a profile.
 
 An admin can change a member's profile at any time from the **Profile** column. If assigning the profile fails after the person is added, they stay a plain member and the screen shows a warning. Nothing widens on an error.
+
+### Change log for a person
+
+Open [Permission sets](/docs/cockpit/features/permission-sets) (`/settings/permission-sets`). Under **Users & grants**, choose **Manage** on the person's row. The **Audit trail** at the bottom of the drawer lists:
+
+- each invite, with its result
+- each permission set or profile given to the person or taken away, with the time and the email of the admin who did it
+
+Deactivating someone shows as their sets being revoked. Changes of workspace role are not listed. Only admins can read the log, and it cannot be edited there.
 
 ## Rows a member can see
 
@@ -80,6 +95,7 @@ No MCP tool invites, demotes, or deactivates a member. A personal access token c
 | Method | Path | Role |
 |---|---|---|
 | `GET`, `POST` | `/cockpit/api/users` | List members, or invite, change a role, or deactivate |
+| `GET` | `/cockpit/api/permission-sets/admin/audit?userId=<user id>` | The change log for one person. Admins only |
 
 `POST` is limited to an active workspace owner or admin. A member's call is rejected.
 

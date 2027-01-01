@@ -400,7 +400,7 @@ export const GOALS_TOOLS: Record<string, GoalsToolDef> = {
       if (res.ok === false) return res;
       return {
         ...res,
-        next: "the operator approves in Cockpit to publish; the draft stays inert (and queryable) until then.",
+        next: "A person approves in Cockpit to publish; the draft stays inert (and queryable) until then.",
       };
     },
   },

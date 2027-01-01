@@ -1,7 +1,7 @@
 ---
 title: Assets
 description: Marketing files with versions, so the bytes live once and the identity stays stable.
-keywords: assets, files, versions, marketing_asset_create, file_reserve, file_commit
+keywords: assets, files, versions, images, video, marketing_asset_create, marketing_media_publish, file_reserve, file_commit
 section: features
 order: 13
 status: published
@@ -18,6 +18,42 @@ Open **Assets** (`/assets`). You create an asset identity, then add versions tha
 
 The screen only calls the session API. Agents use the same file and asset tools, and the board shows the rows those tools write.
 
+## Put an image or video in a post
+
+Posts do not read from Assets. They read from a separate private store, and an agent copies a file there with `marketing_media_publish`:
+
+1. `file_reserve` with the hash, name, size, domain and family of the file.
+2. Upload the bytes to the returned `upload_url`.
+3. `file_commit`.
+4. `marketing_media_publish` with the `file_id` and a `dest_path`.
+5. Pass the returned `media_ref` in `media_refs` when you draft the post with `content_item_draft`.
+
+```json
+{
+  "tool": "marketing_media_publish",
+  "arguments": {
+    "file_id": "<file id>",
+    "dest_path": "images/january-launch.png"
+  }
+}
+```
+
+```json
+{
+  "ok": true,
+  "status": "created",
+  "storage_path": "images/january-launch.png",
+  "media_ref": { "storage_path": "images/january-launch.png", "mime": "image/png" }
+}
+```
+
+- **Files:** PNG, JPG, GIF, WebP or MP4, up to 15 MB. X has lower limits for some types.
+- **Path:** starts with `images/`, `memes/` or `video/`, lowercase, with the extension of the file type.
+- **Replacing:** a file already at that path is replaced, also when a scheduled post uses it. Pass `overwrite: false` to be refused with `exists` instead.
+- **Access:** a token with `marketing:media:write`, and a file that belongs to the token's owner.
+
+Copying a file does not post anything. The post still needs approval; see [Content](/docs/cockpit/features/content).
+
 ## MCP tools
 
 | Tool | Scope | Role |
@@ -30,6 +66,7 @@ The screen only calls the session API. Agents use the same file and asset tools,
 | `marketing_asset_list` | `files:read` | List assets |
 | `marketing_asset_get` | `files:read` | One asset and its versions |
 | `marketing_asset_set_current` | `files:write` | Point the asset at a version |
+| `marketing_media_publish` | `marketing:media:write` | Copy a committed image or video to where posts read it. Token only |
 | `file_link` | `files:write` | Link a file to a record |
 | `files_for_entity` | `files:read` | Files on a record |
 
@@ -49,7 +86,7 @@ The screen only calls the session API. Agents use the same file and asset tools,
 
 ## Permissions
 
-Token scopes come from one permission-set layer. Reads need `files:read`. Writes, including asset create and version add, need `files:write`. These writes are token-only on the MCP path. The screen uses the signed-in session.
+Token scopes come from one permission-set layer. Reads need `files:read`. Writes, including asset create and version add, need `files:write`. Copying media for posts needs `marketing:media:write`. These writes are token-only on the MCP path. The screen uses the signed-in session.
 
 Row access is RLS by creator. Admins see all rows. Members see their own.
 

@@ -143,7 +143,7 @@ export function shareAudienceAllowed(
       allowed: false,
       reason:
         "file is classified 'internal' — it may not be recorded as shared with an external contact or account. " +
-        "Reclassify to 'partner-shareable' or 'customer-shareable' first (D-the operator-1).",
+        "Reclassify to 'partner-shareable' or 'customer-shareable' first.",
     };
   }
   if (!CONFIDENTIALITY.includes(confidentiality as typeof CONFIDENTIALITY[number])) {
@@ -642,7 +642,7 @@ export const FILE_TOOLS: Record<string, FileToolDef> = {
   file_share_record: {
     scopes: ["files:write"],
     description:
-      "LEDGER ONLY — append one file_shares row recording a share that ALREADY happened. THIS TOOL TRANSMITS NOTHING TO ANYONE. A draft is not a share: for the Gmail path, call this only after the operator confirms the send. Refuses when the file's confidentiality label forbids the audience (D-the operator-1). account_id auto-fills from the contact by DB trigger.",
+      "LEDGER ONLY — append one file_shares row recording a share that ALREADY happened. THIS TOOL TRANSMITS NOTHING TO ANYONE. A draft is not a share: for the Gmail path, call this only after a person confirms the send. Refuses when the file's confidentiality label forbids the audience. account_id auto-fills from the contact by DB trigger.",
     inputSchema: {
       type: "object",
       properties: {
@@ -803,7 +803,7 @@ export const FILE_TOOLS: Record<string, FileToolDef> = {
   file_signed_url: {
     scopes: ["files:read"],
     description:
-      "Mint a short-lived signed download URL. TTL is CONFIG keyed off the file's confidentiality label (app_settings.files.signed_url_ttl_seconds), NOT a constant in this handler — 7 days shareable / 1 hour internal per D-the operator-2 (the operator, 2026-08-06). A caller may request a SHORTER ttl_seconds; a longer one is clamped to the configured ceiling.",
+      "Mint a short-lived signed download URL. TTL is CONFIG keyed off the file's confidentiality label (app_settings.files.signed_url_ttl_seconds), NOT a constant in this handler — 7 days shareable / 1 hour internal. A caller may request a SHORTER ttl_seconds; a longer one is clamped to the configured ceiling.",
     inputSchema: {
       type: "object",
       properties: {
@@ -850,7 +850,7 @@ export const FILE_TOOLS: Record<string, FileToolDef> = {
         ttl_seconds: ttl,
         ttl_source: source,
         expires_at: new Date(Date.now() + ttl * 1000).toISOString(),
-        ttl_policy: "Per D-the operator-2 (the operator, 2026-08-06): 7d customer/partner-shareable, 1h internal. Retune via app_settings.files.signed_url_ttl_seconds.",
+        ttl_policy: "7d customer/partner-shareable, 1h internal. Retune via app_settings.files.signed_url_ttl_seconds.",
       };
     },
   },

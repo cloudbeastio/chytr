@@ -385,7 +385,7 @@ export function TaskEditForm({
               disabled={busy}
               onChange={(e) => setAssigneeKey(e.target.value)}
             >
-              <option value={`user:${OWNER_USER_ID}`}>Me (the operator)</option>
+              <option value={`user:${OWNER_USER_ID}`}>Me</option>
               {runtimes.map((r) => (
                 <option key={r.id} value={`agent_runtime:${r.id}`}>
                   {r.name} ({r.runtime})
@@ -411,7 +411,7 @@ export function TaskEditForm({
             onChange={(e) => setVerifierKey(e.target.value)}
           >
             <option value="">None</option>
-            <option value={`user:${OWNER_USER_ID}`}>Me (the operator)</option>
+            <option value={`user:${OWNER_USER_ID}`}>Me</option>
             {runtimes.map((r) => (
               <option key={r.id} value={`agent_runtime:${r.id}`}>
                 {r.name} ({r.runtime})
@@ -428,7 +428,7 @@ export function TaskEditForm({
             onChange={(e) => setReviewerKey(e.target.value)}
           >
             <option value="">None</option>
-            <option value={`user:${OWNER_USER_ID}`}>Me (the operator)</option>
+            <option value={`user:${OWNER_USER_ID}`}>Me</option>
             {runtimes.map((r) => (
               <option key={r.id} value={`agent_runtime:${r.id}`}>
                 {r.name} ({r.runtime})

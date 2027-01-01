@@ -68,7 +68,7 @@ type CalItem = { id?: string; status?: string; start?: { dateTime?: string; date
 async function queueEvents(sb: SupabaseClient, r: Connection, items: CalItem[], until: string): Promise<number> {
   let n = 0;
   for (const ev of items) {
-    // Cancelled events are queued too; the worker skips them.
+    // Cancelled events are queued too; on an install the worker marks the ones it has as cancelled.
     if (!ev.id || !wantEvent(ev, until)) continue;
     const { error } = await sb.rpc("ingestion_jobs_send", {
       p_message: {

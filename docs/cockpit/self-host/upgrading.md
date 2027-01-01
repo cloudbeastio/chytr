@@ -20,7 +20,7 @@ Read the **Upgrade** part of the [Changelog](/docs/cockpit/self-host/changelog) 
 
 ```bash
 git fetch --tags
-git checkout v0.1.9
+git checkout v0.1.10
 node scripts/upgrade.mjs --dry-run
 node scripts/upgrade.mjs
 ```
@@ -32,7 +32,7 @@ You edited `supabase/config.toml` when you installed: the email template at leas
 ```bash
 cp supabase/config.toml ../my-config.toml
 git checkout -- supabase/config.toml
-git checkout v0.1.9
+git checkout v0.1.10
 ```
 
 Do this before you run `upgrade.mjs`. Without your `project_id` and ports, it does not find your stack and refuses. Do not copy your old file over the new one: the new Edge Functions are declared in it. `git stash` and `git stash pop` end in a merge conflict here.
@@ -110,7 +110,7 @@ Step 3 means a release tag:
 
 ```bash
 git fetch --tags
-git checkout v0.1.9
+git checkout v0.1.10
 ```
 
 ## How schema changes reach your database
@@ -158,6 +158,16 @@ It also removes table permissions that `anon` and `authenticated` should not hav
 select grantee, privilege_type from information_schema.role_table_grants
 where table_schema = 'public' and table_name = 'integration_secrets' and grantee in ('anon', 'authenticated');
 ```
+
+## From v0.1.9 to v0.1.10
+
+`supabase db push` applies one file, the one whose name ends in `_release_v0_1_10.sql`. If you have a workflow made from the **Calendar brief** starter, read this first:
+
+- One that is live stays live, and it now works: within 15 minutes of the upgrade, every meeting of the next days that counts gets a task, and each task can wake your agent. Pause it on Workflows before you upgrade if you do not want that.
+- The old starter told the agent to run `/briefs`, a command it does not have. The upgrade replaces that text and the task title. A text you wrote yourself stays.
+- An agent can no longer turn on a workflow that starts from calendar events or meeting notes, or change one that is live. It asks with `workflow_start_propose` and you approve.
+
+The upgrade adds one background job, `calendar-brief-tick`. It starts on and does nothing without a live calendar workflow. `node scripts/upgrade.mjs` creates it; in the manual order it is step 7.
 
 ## Rules that match the repo
 

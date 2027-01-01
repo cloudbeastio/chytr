@@ -186,6 +186,11 @@ function approvalConsequenceBase(a: Approval): Omit<ApprovalConsequence, "backlo
         approve: "start this schedule",
         reject: "leave it off",
       };
+    case "workflow_enable":
+      return {
+        approve: "turn this workflow on",
+        reject: "leave it off",
+      };
     case "background_job_enable":
       return {
         approve: "turn this job on",

@@ -74,7 +74,7 @@ Disqualifying or removing a member takes them off the segment.
 
 ## Opt-outs
 
-When someone unsubscribes, bounces or complains, chytr records it on the campaign member and on the contact page as a newsletter opt-out. That person cannot be added to any newsletter list again, also not with Add anyway. If they sign up again on your website, an unsubscribe is cleared. A bounce or complaint is not. The opt-out is about newsletters only; other campaigns do not check it.
+When someone unsubscribes, bounces or complains, chytr records it on the campaign member and on the contact page as a newsletter opt-out. That person cannot be added to any newsletter list again, also not with Add anyway. If they sign up again on your website, an unsubscribe is cleared. A bounce or complaint is not. An unsubscribe or a spam complaint also keeps that person off cold outreach campaigns (any campaign without a Resend audience), also not with Add anyway, and takes them off cold campaigns they are on but have not replied to yet. A bounce alone does not. It works one way only: opting out of a cold campaign never changes the newsletter.
 
 Adding someone by hand never re-subscribes them. If they unsubscribed in Resend, they stay unsubscribed and the page shows it.
 

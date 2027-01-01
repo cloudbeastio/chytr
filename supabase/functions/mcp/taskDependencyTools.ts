@@ -13,7 +13,7 @@
  * by DB triggers (trg_task_dependencies_no_cycle, trg_tasks_no_parent_cycle).
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
-import { parseDueDate } from "./taskCommentTools.ts";
+import { dueDateArg } from "../_shared/dueDate.ts";
 import {
   parseReviewerArgs, parseVerifierArgs, verifyReviewerExists, verifyVerifierExists,
 } from "./taskVerifier.ts";
@@ -164,7 +164,7 @@ export const TASK_DEPENDENCY_TOOLS: Record<string, TaskDependencyToolDef> = {
     scopes: ["tasks:write"],
     description:
       "Update mutable task fields (T#######). Only keys you pass change; omitted keys are untouched. " +
-      "Fields: title, description, priority (1-5), due_date (YYYY-MM-DD = EOD PT or ISO-8601; null clears), " +
+      "Fields: title, description, priority (1-5), due_date (YYYY-MM-DD = end of that day in the Cockpit time zone, or ISO-8601; null clears), " +
       "hidden_until, project_id, metadata (SHALLOW-MERGED into existing metadata; a null value deletes that key; promotion / dependency_park / start_authority_park are refused), " +
       "parent_task_id (uuid/short_id; null/\"\" clears; loops rejected by the DB), and entity links: " +
       "account_id / deal_id / campaign_id (single; null clears) and contact_ids (replaces the contact set; [] clears), " +
@@ -182,7 +182,7 @@ export const TASK_DEPENDENCY_TOOLS: Record<string, TaskDependencyToolDef> = {
         title: { type: "string" },
         description: { type: ["string", "null"] },
         priority: { type: "integer", minimum: 1, maximum: 5 },
-        due_date: { type: ["string", "null"], description: "YYYY-MM-DD (EOD PT) or ISO-8601; null clears." },
+        due_date: { type: ["string", "null"], description: "YYYY-MM-DD (end of that day in the Cockpit time zone) or ISO-8601; null clears." },
         hidden_until: { type: ["string", "null"], description: "YYYY-MM-DD or ISO-8601; null clears." },
         project_id: { type: "string", description: "Move the task to this project (uuid)." },
         metadata: { type: "object", description: "Shallow-merged into tasks.metadata; null value deletes the key." },
@@ -259,7 +259,7 @@ export const TASK_DEPENDENCY_TOOLS: Record<string, TaskDependencyToolDef> = {
         if (!Number.isInteger(p) || p < 1 || p > 5) throw new Error("priority must be an integer 1-5");
         set("priority", p);
       }
-      if ("due_date" in a) set("due_date", parseDueDate(a.due_date) ?? null);
+      if ("due_date" in a) set("due_date", (await dueDateArg(ctx.serviceSb, a.due_date)) ?? null);
       if ("hidden_until" in a) {
         const raw = a.hidden_until === null ? "" : String(a.hidden_until).trim();
         if (!raw) set("hidden_until", null);

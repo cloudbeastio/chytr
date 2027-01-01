@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{ "command": "bash scripts/agent-hooks/agent-log.sh session_start" }],
+    "afterFileEdit": [{ "command": "bash scripts/agent-hooks/agent-log.sh file_edit" }],
+    "afterShellExecution": [{ "command": "bash scripts/agent-hooks/agent-log.sh shell_execution" }],
+    "afterMCPExecution": [{ "command": "bash scripts/agent-hooks/agent-log.sh mcp_execution" }],
+    "afterAgentResponse": [{ "command": "bash scripts/agent-hooks/agent-log.sh agent_response" }],
+    "preCompact": [{ "command": "bash scripts/agent-hooks/agent-log.sh pre_compact" }],
+    "stop": [{ "command": "bash scripts/agent-hooks/agent-log.sh stop" }],
+    "sessionEnd": [{ "command": "bash scripts/agent-hooks/agent-log.sh session_end" }]
+  }
+}

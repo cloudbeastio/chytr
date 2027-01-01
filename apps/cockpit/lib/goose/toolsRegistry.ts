@@ -258,7 +258,7 @@ export const GOOSE_TOOL_DEFINITIONS: readonly GooseToolDefinition[] = [
   {
     name: "record_verdict",
     description:
-      "Record the operator's decision on the card currently in front of him. Call this ONLY when the operator has explicitly said to approve or reject. Never call it on your own initiative.",
+      "Record the user's decision on the card currently in front of them. Call this ONLY when the user has explicitly said to approve or reject. Never call it on your own initiative.",
     inputSchema: gooseRecordVerdictSchema,
     channel: "deck_client",
     capability_key: "deck",
@@ -276,7 +276,7 @@ export const GOOSE_TOOL_DEFINITIONS: readonly GooseToolDefinition[] = [
   },
   {
     name: "open_detail",
-    description: "Open the detail view for the current card on the operator's screen.",
+    description: "Open the detail view for the current card on the user's screen.",
     inputSchema: gooseEmptySchema,
     channel: "deck_client",
     capability_key: "deck",
@@ -286,7 +286,7 @@ export const GOOSE_TOOL_DEFINITIONS: readonly GooseToolDefinition[] = [
   {
     name: "read_card",
     description:
-      "Re-read the full briefing for the card currently in front of the operator. Use this when you need details you were not given or can no longer recall.",
+      "Re-read the full briefing for the card currently in front of the user. Use this when you need details you were not given or can no longer recall.",
     inputSchema: gooseEmptySchema,
     channel: "deck_client",
     capability_key: "deck",

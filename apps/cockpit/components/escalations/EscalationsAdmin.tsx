@@ -261,7 +261,7 @@ export function EscalationsAdmin() {
             />
           </label>
           <label className="field">
-            <span>Unacked message → the operator (minutes)</span>
+            <span>Unacked message → you (minutes)</span>
             <input
               type="number"
               min={1}

@@ -27,7 +27,7 @@ The form calls `signInWithOtp` with `shouldCreateUser: false`. An unknown email 
 
 Open **Work** in the rail (`/tasks`):
 
-1. Choose **New task**.
+1. Choose **New**.
 2. Give it a title and a desk (project).
 3. Leave **Human approval to close** off if you want the assignee to finish it. Turn it on if a person must accept the close.
 4. Save. The card starts in **Backlog**.
@@ -36,7 +36,7 @@ Drag it to **Todo** when an agent should pick it up. An agent can only claim it 
 
 ## 3. Open the approval queue
 
-Open **Inbox** in the rail (`/approvals`). The deck shows one pending card. Approve, reject, or skip. **List** is the same queue with filters and bulk actions. On Dash (**Organization → Strategy → Dash**), **Approvals by desk** lists the same cards grouped by desk, with inline Approve and Reject.
+Open **Inbox** in the rail (`/approvals`). The queue is on the left and the open card is on the right. Approve, reject, or skip. You can also tick several cards and decide them together. See [Approvals](/docs/cockpit/features/approvals). On Dash (**Organization → Strategy → Dash**), **Approvals by desk** charts the cards for each desk and links to them.
 
 Approving a create card inserts the record. Rejecting it does not. Approving a task's close card merges its linked pull request, then closes the task. If the pull request is not ready, the card stays pending. See [GitHub](/docs/cockpit/features/github).
 
@@ -48,4 +48,4 @@ Point the agent at `https://cockpit.example.com/api/mcp` with `Authorization: Be
 
 ## 5. Look something up
 
-The top bar search matches tasks, accounts, contacts, and deals by name after two characters. It also resolves short ids. That search is not the semantic index. Ask Goose, the bar at the bottom of every page, when you want a question answered from your records and notes. Cmd+J or Ctrl+J focuses it. Goose needs an Anthropic key in **Organization → Administration → Integrations**. See [Search](/docs/cockpit/features/search).
+The top bar search matches pages, agents, tasks, accounts, contacts, and deals by name after two characters. It also resolves short ids. That search is not the semantic index. Ask Goose, the bar at the bottom of every page, when you want a question answered from your records and notes. Cmd+J or Ctrl+J focuses it. Goose needs an Anthropic key in **Organization → Administration → Integrations**. See [Search](/docs/cockpit/features/search).

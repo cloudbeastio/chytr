@@ -1,7 +1,7 @@
 ---
 title: The New UI
-description: Home, Inbox, Work and Organization, plus pins, recents, history, theme and the Goose bar.
-keywords: new ui, home, inbox, work, organization, directory, pins, recents, history, theme, goose
+description: Home, Inbox, Work and Organization, plus drawers, creating records, pins, history, theme, the Goose bar and the phone layout.
+keywords: new ui, home, your open tasks, inbox, work, organization, directory, drawer, copy link, related records, create, pins, recents, history, theme, goose, phone, mobile, home screen
 section: features
 order: 1
 status: published
@@ -18,7 +18,7 @@ The New UI replaces the grouped sidebar with a rail of four destinations. Every 
 
 | Destination | Route | What it is |
 |---|---|---|
-| Home | `/home` | A daily brief: greeting, goal cards, Priorities, Decisions ready, Meetings & briefs, Goals at risk, what changed since your last visit, recent escalations, and your pinned and recent pages. The fuller brief shows when `feature.cockpit_task_first` is on. With it off, Home is a shorter view: greeting, goal cards, a Goose status block, Needs you, Since you left, quick access. If New UI is off, `/home` redirects to `/dash`. |
+| Home | `/home` | A daily brief: greeting, goal cards, Decisions, [Your open tasks](#your-open-tasks), Meetings & briefs, Goals at risk, recent work, escalations from the last 7 days, and your pinned and recent pages. Most sections are hidden when they have nothing to show. The fuller brief shows when `feature.cockpit_task_first` is on. With it off, Home is a shorter view: greeting, goal cards, a Goose status block, Needs you, Since you left, quick access. If New UI is off, `/home` redirects to `/dash`. |
 | Inbox | `/approvals` | The approval queue. The rail shows a count of cards that are ready. See [Approvals](/docs/cockpit/features/approvals). |
 | Work | `/tasks` | The task board. See [Tasks](/docs/cockpit/features/tasks). |
 | Organization | `/org` | A searchable directory of every other screen. Type in **Search destinations…** to filter. Sections, in order: Strategy; Departments · Sales; Departments · Marketing; Departments · Operations & Product; Departments · Support; Workforce; Knowledge; Automations; Administration; Workspace. Some rows show a live count and the first five records (desks, projects, routines, workflows, knowledge, agents). An Agents card lists every runtime. Admin-only screens are hidden from members; hiding is not a permission, each screen still enforces its own access. |
@@ -33,6 +33,55 @@ Where sign-in lands: `/home` when both New UI and `feature.cockpit_task_first` a
 - Known limit: only owners and admins can read `app_settings`. A member does not see the install default and starts on the old sidebar until they switch **New UI** on themselves.
 - To go back: switch **New UI** to Off in the same menu. With New UI on, the switch is also in the top bar on mobile.
 
+### Your open tasks
+
+Home shows the tasks assigned to you. Tasks assigned to your agents are not counted.
+
+- The first line counts your tasks by status: Backlog, Todo, Doing, QA, Stuck and Review.
+- Below it are up to five tasks that have left the backlog, by due date. Overdue tasks come first and tasks with no due date come last. Select one to open it.
+- **My tasks** opens the board on your own tasks. **See upcoming** opens the board by due day, backlog included.
+
+The section is hidden when you have no open tasks. It is part of the fuller Home.
+
+### Creating records and tasks
+
+There is no single create button for the whole app. Create from the screen that lists the record, or from a related record's drawer.
+
+| To create | Go to | Select |
+|---|---|---|
+| A task | Work | **New** |
+| An account, contact, campaign or territory | Its own screen | **+ New** |
+| A deal | Deals | **+ New deal** |
+| A product or a case | Products, Cases | **+ New product**, **+ New case** |
+| A project | See [Projects](/docs/cockpit/features/projects) | |
+| A task or comment about a record | The record's drawer | **New task**, **Comment** |
+
+A new task needs a title and a project, and starts in the backlog. A task made from a record's drawer is linked to that record.
+
+The **Related** section of an account, contact, deal or campaign drawer also has **+** buttons, such as **+ Contact** and **+ Deal**. What the new record is linked to depends on where you start:
+
+| Open drawer | The new record gets |
+|---|---|
+| Account | This account. A new campaign gets the account as a member |
+| Contact | The contact's account. A new campaign gets the contact as a member |
+| Deal | The deal's account. A new project is also linked to the deal, and a new campaign becomes the deal's campaign |
+| Campaign | A new account or contact becomes a member. A new deal or project is linked to the campaign |
+
+A deal created from a contact, or a contact created from a deal, is linked to the same account but not to that contact or deal.
+
+### Record drawers
+
+Selecting a record opens it in a drawer over the page you are on.
+
+**Copy link** in the drawer header copies an address that opens the same record. Someone who is signed out signs in first and then lands on the record. The link gives no access of its own: a person who cannot see the record in Cockpit cannot see it through the link.
+
+Account, contact, deal and campaign drawers list what the record is connected to:
+
+- **Belongs to** names its parents, such as a contact's account.
+- Below it, linked records are grouped, for example contacts, deals, campaigns, projects and tasks. Each group shows a count and up to five records. Select one to open it, and **← Back** to return.
+- **View all** opens the full list, filtered to this record. **Clear filter** on that page shows everything again.
+- **Not linked yet** names the kinds of record that have no link.
+
 ### Pins, recents and history
 
 - Pin: open a record or task drawer and choose **Pin** (tooltip "Pin to sidebar"), or use **+** on an item in the Recent list. Pinned items show in the rail under Pinned. Remove one with **×**. Maximum 12. Pins are saved on the user's profile, so they follow the user across browsers.
@@ -43,6 +92,28 @@ Where sign-in lands: `/home` when both New UI and `feature.cockpit_task_first` a
 ### Theme
 
 The account menu has a **Theme** switch, Light or Dark, shown only with New UI on. Default is dark. There is no "follow system" option. Saved on the user's profile.
+
+### On a phone
+
+On a screen narrower than 900 pixels:
+
+- Home, Inbox, Work and Organization are tabs along the bottom, and Inbox keeps its count. There is no side rail.
+- Search stays in the top bar.
+- The round button with your initials opens the account menu: **New UI**, **Theme** and **Sign out**.
+- Pinned and Recent are at the bottom of Home.
+- A record drawer fills the screen. Close it with **✕**.
+- The Goose bar sits above the tabs.
+
+With New UI off, the menu button at the top left opens the old sidebar instead.
+
+### Add Cockpit to a phone's home screen
+
+Cockpit can open from its own icon, without the browser's address bar. It has to be served over `https`, at an address the phone can reach.
+
+- **iPhone:** open Cockpit in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open Cockpit in Chrome, open the browser menu, then tap **Add to Home screen** or **Install app**.
+
+The wording can differ between browser versions. The icon is named Cockpit and opens Home. You may have to sign in again the first time. Cockpit still needs a connection: there is no offline mode, and it sends no push notifications to the phone.
 
 ### The Goose bar
 
@@ -83,6 +154,9 @@ See [MCP tools](/docs/cockpit/reference/mcp-tools).
 |---|---|---|
 | `GET`, `PATCH` | `/cockpit/api/organization` | Read or edit the organization profile |
 | `GET`, `POST` | `/cockpit/api/organization/logo` | The logo shown in the rail, and its upload |
+| `GET` | `/cockpit/api/related/<table>/<id>` | The linked records shown in a drawer |
+| `POST` | `/cockpit/api/tasks` | Create a task |
+| `POST` | `/cockpit/api/entities/<table>` | Create an account, contact, deal, project, campaign or territory |
 | `POST` | `/cockpit/api/goose/requests` | Enqueue an agent request; returns 503 `runner_not_configured` when the runner is not set up |
 | `POST` | `/cockpit/api/goose/runner/tick` | The runner route `goose.runner_url` points at; authenticated by the shared secret, not a user session |
 

@@ -96,7 +96,7 @@ export const MEETING_DESK_TOOLS: Record<string, MeetingDeskToolDef> = {
       "Resolve the Cockpit desk for a meeting's follow-up cards (read-only preview; the DB stamps " +
       "cards itself). Returns {project_id, runtime_id, assignment, source, evidence, account_id, deal_id, links}. " +
       "Precedence (T#######): (1) public.meeting_desk_rules match on attendee email domains and title/body " +
-      "(Partnerco, Clientco — fixed list, Clientco outranks Partnerco; owner the operator, runtime_id null); " +
+      "(Partnerco, Clientco — fixed list, Clientco outranks Partnerco; assigned to a person, runtime_id null); " +
       "(2) the meeting's extraction task final route (set by meeting_graph_checkin with `task`); " +
       "(3) meeting_route_resolve: one active client project → it; open deal → Sales; known account → Sales; " +
       "none → CoS. The calendar desk tag is no longer read. Do NOT copy `assignment` onto " +

@@ -93,7 +93,7 @@ export function TaskRolesEditor({
               onChange={(e) => void save(r.role, e.target.value)}
             >
               {r.clearable ? <option value="">None</option> : null}
-              <option value={`user:${OWNER_USER_ID}`}>Me (the operator)</option>
+              <option value={`user:${OWNER_USER_ID}`}>Me</option>
               {runtimes.map((rt) => (
                 <option key={rt.id} value={`agent_runtime:${rt.id}`}>
                   {rt.name} ({rt.runtime})

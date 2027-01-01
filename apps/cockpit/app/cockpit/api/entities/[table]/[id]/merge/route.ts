@@ -173,7 +173,7 @@ export async function POST(
           note ? `Operator note: ${note}` : "No operator note attached.",
         ],
         conclusion:
-          "Proposed for the operator's decision. Confidence: mechanics certain; whether these two rows are the same identity is the human judgement this card collects.",
+          "Proposed for your decision. Confidence: mechanics certain; whether these two rows are the same identity is the human judgement this card collects.",
         confidence: "high",
       },
     };

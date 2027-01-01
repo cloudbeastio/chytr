@@ -18,6 +18,7 @@ export function HomeBrief({
   subline,
   brief,
   nowIso,
+  timeZone,
   quickAccess,
   goal,
   postmortem,
@@ -30,6 +31,7 @@ export function HomeBrief({
   subline: string;
   brief: HomeBriefPayload;
   nowIso: string;
+  timeZone: string;
   quickAccess?: ReactNode;
   goal: HomeGoalsResult;
   postmortem: EscalationPostmortemData | null;
@@ -54,7 +56,7 @@ export function HomeBrief({
 
       <HomeBriefDecisionsSection section={sections.decisions_ready} />
       {/* T#######: directly under Decisions, above Since your last visit. */}
-      <HomeBriefMyOpenTasksSection section={sections.my_open_tasks} nowIso={nowIso} />
+      <HomeBriefMyOpenTasksSection section={sections.my_open_tasks} nowIso={nowIso} timeZone={timeZone} />
       <HomeBriefMeetingsSection section={sections.meetings} />
       <HomeBriefGoalsAtRiskSection section={sections.goals_at_risk} />
       <HomeBriefGooseVerifiedSection section={sections.goose_verified} />

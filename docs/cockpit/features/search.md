@@ -1,7 +1,7 @@
 ---
 title: Search
 description: Name search in the top bar versus semantic search over indexed text.
-keywords: search, global search, rag, hybrid search, chat, entity match
+keywords: search, global search, top bar, pages, agents, short id, rag, hybrid search, chat, entity match
 section: features
 order: 3
 status: published
@@ -18,14 +18,23 @@ Cockpit has two searches. They answer different questions.
 
 ## Top bar
 
-The shell search calls `GET /cockpit/api/global-search`. After two characters it returns name matches, up to five per group:
+The search box is in the top bar of every screen, on a phone too. Type at least two characters. Matches appear in groups, up to five in each:
 
-- tasks, by title
-- accounts, by name
-- contacts, by full name
-- deals, by name
+| Group | Matches on | Selecting one |
+|---|---|---|
+| Pages | The screen's name and related words | Goes to that screen |
+| Agents | The agent's name or type. A switched-off agent is marked disabled | Opens the agent |
+| Short id | `T` and a number for a task, `W` and a number for a work item | Opens the record |
+| Tasks | Title | Opens the task |
+| Accounts, Contacts, Deals | Name | Opens the record |
 
-A short id (`T…` for a task, `W…` for a work item) resolves through `GET /cockpit/api/short-id` when the query matches that pattern. Results open the record. This path is a scoped `ilike` lookup. It does not embed the query and it does not search mail bodies.
+Groups with no match are left out. Pages that only an admin can use are listed for admins only.
+
+If you know the short id, type it and press Enter to go straight to the record. Leave out the leading zeros if you like: `T12` is enough.
+
+The box looks for the text inside names and titles. It does not search descriptions, notes, comments or mail, and it does not correct spelling. Projects, campaigns, products and cases are not in it; use the search or filters on their own screens.
+
+The box calls `GET /cockpit/api/global-search`, and `GET /cockpit/api/short-id` for a short id.
 
 `GET /cockpit/api/records/search` and `GET /cockpit/api/accounts/search` are the same style of lookup for pickers inside the app.
 
@@ -64,7 +73,7 @@ Name search will not invent a link between a person and an account. Matching a f
 
 | Method | Path | Role |
 |---|---|---|
-| `GET` | `/cockpit/api/global-search` | Top-bar name search. Query `q`, after two characters |
+| `GET` | `/cockpit/api/global-search` | Top-bar search across pages, agents, tasks, accounts, contacts and deals. Query `q`, after two characters |
 | `GET` | `/cockpit/api/short-id` | Resolve a short id when the query matches that pattern |
 | `GET` | `/cockpit/api/records/search` | Picker lookup |
 | `GET` | `/cockpit/api/accounts/search` | Account picker lookup |

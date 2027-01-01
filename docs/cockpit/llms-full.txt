@@ -57,11 +57,11 @@ Sign-in lands on `/home` when the New UI and the fuller Home are both on for the
 | Administration | Integrations, API Keys, Organization settings, Goose, Domains, Email rules, Approval types, KG Health, Meeting Pipeline, Notifications, Queues, Logs |
 | Workspace | Org Structure, Projects, Timeline, Comments, Chat, Deck |
 
-Escalations (`/escalations`, admins): choose the chief of staff agent, which gets the questions of blocked agents, set the escalation timers, and view and resolve open escalation tickets.
+Escalations (`/escalations`, admins): choose the chief of staff agent, which gets the questions of blocked agents, set the escalation timers, and view and resolve open escalation tickets. See [Escalations](/docs/cockpit/features/escalations).
 
 Workflow Triggers (`/settings/workflow-triggers`): build triggers that fire on database events. A new trigger starts in shadow mode, which records matches and runs nothing until you take it live.
 
-**Goose** is the assistant bar at the bottom of every page. With the New UI on, `/chat` opens Goose. **Comments** (`/comments`) are the handoff inbox between people and agents. Most lists open an entity drawer for the record you click.
+**Goose** is the assistant bar at the bottom of every page. With the New UI on, `/chat` opens Goose. **Comments** (`/comments`) are the handoff inbox between people and agents. See [Comments](/docs/cockpit/features/comments). Most lists open an entity drawer for the record you click.
 
 **LLMs** is the provider and named-instance registry. **Classifiers** edits flow definitions and question sets, and shows usage stats. **Decision flows** lists and creates flows. A new flow starts disabled, thresholds at 1.0, and the act allowlist empty (mint, enqueue, and patch stay off until an admin opts in). The path canvas and dry-run are on `/decisions/<flowKey>`.
 
@@ -114,7 +114,7 @@ A task is a unit of work on a board: `backlog`, `todo`, `doing`, `review`, `stuc
 
 ## Desks
 
-A desk is the project a task hangs on. `/desks` shows the same projects as an org-style team view or a list. Routines and workflow templates bind to a desk so scheduled work has a home.
+A desk is the project a task hangs on. `/desks` shows the same projects as a portfolio, a list or an org-style team view. [Projects](/docs/cockpit/features/projects) covers a project's type, status and customers, and how to end one. Routines and workflow templates bind to a desk so scheduled work has a home.
 
 ## Work items
 
@@ -178,7 +178,7 @@ The form calls `signInWithOtp` with `shouldCreateUser: false`. An unknown email 
 
 Open **Work** in the rail (`/tasks`):
 
-1. Choose **New task**.
+1. Choose **New**.
 2. Give it a title and a desk (project).
 3. Leave **Human approval to close** off if you want the assignee to finish it. Turn it on if a person must accept the close.
 4. Save. The card starts in **Backlog**.
@@ -187,7 +187,7 @@ Drag it to **Todo** when an agent should pick it up. An agent can only claim it 
 
 ## 3. Open the approval queue
 
-Open **Inbox** in the rail (`/approvals`). The deck shows one pending card. Approve, reject, or skip. **List** is the same queue with filters and bulk actions. On Dash (**Organization → Strategy → Dash**), **Approvals by desk** lists the same cards grouped by desk, with inline Approve and Reject.
+Open **Inbox** in the rail (`/approvals`). The queue is on the left and the open card is on the right. Approve, reject, or skip. You can also tick several cards and decide them together. See [Approvals](/docs/cockpit/features/approvals). On Dash (**Organization → Strategy → Dash**), **Approvals by desk** charts the cards for each desk and links to them.
 
 Approving a create card inserts the record. Rejecting it does not. Approving a task's close card merges its linked pull request, then closes the task. If the pull request is not ready, the card stays pending. See [GitHub](/docs/cockpit/features/github).
 
@@ -199,15 +199,15 @@ Point the agent at `https://cockpit.example.com/api/mcp` with `Authorization: Be
 
 ## 5. Look something up
 
-The top bar search matches tasks, accounts, contacts, and deals by name after two characters. It also resolves short ids. That search is not the semantic index. Ask Goose, the bar at the bottom of every page, when you want a question answered from your records and notes. Cmd+J or Ctrl+J focuses it. Goose needs an Anthropic key in **Organization → Administration → Integrations**. See [Search](/docs/cockpit/features/search).
+The top bar search matches pages, agents, tasks, accounts, contacts, and deals by name after two characters. It also resolves short ids. That search is not the semantic index. Ask Goose, the bar at the bottom of every page, when you want a question answered from your records and notes. Cmd+J or Ctrl+J focuses it. Goose needs an Anthropic key in **Organization → Administration → Integrations**. See [Search](/docs/cockpit/features/search).
 
 ---
 # source: /docs/cockpit/features/new-ui
 
 ---
 title: The New UI
-description: Home, Inbox, Work and Organization, plus pins, recents, history, theme and the Goose bar.
-keywords: new ui, home, inbox, work, organization, directory, pins, recents, history, theme, goose
+description: Home, Inbox, Work and Organization, plus drawers, creating records, pins, history, theme, the Goose bar and the phone layout.
+keywords: new ui, home, your open tasks, inbox, work, organization, directory, drawer, copy link, related records, create, pins, recents, history, theme, goose, phone, mobile, home screen
 section: features
 order: 1
 status: published
@@ -224,7 +224,7 @@ The New UI replaces the grouped sidebar with a rail of four destinations. Every 
 
 | Destination | Route | What it is |
 |---|---|---|
-| Home | `/home` | A daily brief: greeting, goal cards, Priorities, Decisions ready, Meetings & briefs, Goals at risk, what changed since your last visit, recent escalations, and your pinned and recent pages. The fuller brief shows when `feature.cockpit_task_first` is on. With it off, Home is a shorter view: greeting, goal cards, a Goose status block, Needs you, Since you left, quick access. If New UI is off, `/home` redirects to `/dash`. |
+| Home | `/home` | A daily brief: greeting, goal cards, Decisions, [Your open tasks](#your-open-tasks), Meetings & briefs, Goals at risk, recent work, escalations from the last 7 days, and your pinned and recent pages. Most sections are hidden when they have nothing to show. The fuller brief shows when `feature.cockpit_task_first` is on. With it off, Home is a shorter view: greeting, goal cards, a Goose status block, Needs you, Since you left, quick access. If New UI is off, `/home` redirects to `/dash`. |
 | Inbox | `/approvals` | The approval queue. The rail shows a count of cards that are ready. See [Approvals](/docs/cockpit/features/approvals). |
 | Work | `/tasks` | The task board. See [Tasks](/docs/cockpit/features/tasks). |
 | Organization | `/org` | A searchable directory of every other screen. Type in **Search destinations…** to filter. Sections, in order: Strategy; Departments · Sales; Departments · Marketing; Departments · Operations & Product; Departments · Support; Workforce; Knowledge; Automations; Administration; Workspace. Some rows show a live count and the first five records (desks, projects, routines, workflows, knowledge, agents). An Agents card lists every runtime. Admin-only screens are hidden from members; hiding is not a permission, each screen still enforces its own access. |
@@ -239,6 +239,55 @@ Where sign-in lands: `/home` when both New UI and `feature.cockpit_task_first` a
 - Known limit: only owners and admins can read `app_settings`. A member does not see the install default and starts on the old sidebar until they switch **New UI** on themselves.
 - To go back: switch **New UI** to Off in the same menu. With New UI on, the switch is also in the top bar on mobile.
 
+### Your open tasks
+
+Home shows the tasks assigned to you. Tasks assigned to your agents are not counted.
+
+- The first line counts your tasks by status: Backlog, Todo, Doing, QA, Stuck and Review.
+- Below it are up to five tasks that have left the backlog, by due date. Overdue tasks come first and tasks with no due date come last. Select one to open it.
+- **My tasks** opens the board on your own tasks. **See upcoming** opens the board by due day, backlog included.
+
+The section is hidden when you have no open tasks. It is part of the fuller Home.
+
+### Creating records and tasks
+
+There is no single create button for the whole app. Create from the screen that lists the record, or from a related record's drawer.
+
+| To create | Go to | Select |
+|---|---|---|
+| A task | Work | **New** |
+| An account, contact, campaign or territory | Its own screen | **+ New** |
+| A deal | Deals | **+ New deal** |
+| A product or a case | Products, Cases | **+ New product**, **+ New case** |
+| A project | See [Projects](/docs/cockpit/features/projects) | |
+| A task or comment about a record | The record's drawer | **New task**, **Comment** |
+
+A new task needs a title and a project, and starts in the backlog. A task made from a record's drawer is linked to that record.
+
+The **Related** section of an account, contact, deal or campaign drawer also has **+** buttons, such as **+ Contact** and **+ Deal**. What the new record is linked to depends on where you start:
+
+| Open drawer | The new record gets |
+|---|---|
+| Account | This account. A new campaign gets the account as a member |
+| Contact | The contact's account. A new campaign gets the contact as a member |
+| Deal | The deal's account. A new project is also linked to the deal, and a new campaign becomes the deal's campaign |
+| Campaign | A new account or contact becomes a member. A new deal or project is linked to the campaign |
+
+A deal created from a contact, or a contact created from a deal, is linked to the same account but not to that contact or deal.
+
+### Record drawers
+
+Selecting a record opens it in a drawer over the page you are on.
+
+**Copy link** in the drawer header copies an address that opens the same record. Someone who is signed out signs in first and then lands on the record. The link gives no access of its own: a person who cannot see the record in Cockpit cannot see it through the link.
+
+Account, contact, deal and campaign drawers list what the record is connected to:
+
+- **Belongs to** names its parents, such as a contact's account.
+- Below it, linked records are grouped, for example contacts, deals, campaigns, projects and tasks. Each group shows a count and up to five records. Select one to open it, and **← Back** to return.
+- **View all** opens the full list, filtered to this record. **Clear filter** on that page shows everything again.
+- **Not linked yet** names the kinds of record that have no link.
+
 ### Pins, recents and history
 
 - Pin: open a record or task drawer and choose **Pin** (tooltip "Pin to sidebar"), or use **+** on an item in the Recent list. Pinned items show in the rail under Pinned. Remove one with **×**. Maximum 12. Pins are saved on the user's profile, so they follow the user across browsers.
@@ -249,6 +298,28 @@ Where sign-in lands: `/home` when both New UI and `feature.cockpit_task_first` a
 ### Theme
 
 The account menu has a **Theme** switch, Light or Dark, shown only with New UI on. Default is dark. There is no "follow system" option. Saved on the user's profile.
+
+### On a phone
+
+On a screen narrower than 900 pixels:
+
+- Home, Inbox, Work and Organization are tabs along the bottom, and Inbox keeps its count. There is no side rail.
+- Search stays in the top bar.
+- The round button with your initials opens the account menu: **New UI**, **Theme** and **Sign out**.
+- Pinned and Recent are at the bottom of Home.
+- A record drawer fills the screen. Close it with **✕**.
+- The Goose bar sits above the tabs.
+
+With New UI off, the menu button at the top left opens the old sidebar instead.
+
+### Add Cockpit to a phone's home screen
+
+Cockpit can open from its own icon, without the browser's address bar. It has to be served over `https`, at an address the phone can reach.
+
+- **iPhone:** open Cockpit in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open Cockpit in Chrome, open the browser menu, then tap **Add to Home screen** or **Install app**.
+
+The wording can differ between browser versions. The icon is named Cockpit and opens Home. You may have to sign in again the first time. Cockpit still needs a connection: there is no offline mode, and it sends no push notifications to the phone.
 
 ### The Goose bar
 
@@ -289,6 +360,9 @@ See [MCP tools](/docs/cockpit/reference/mcp-tools).
 |---|---|---|
 | `GET`, `PATCH` | `/cockpit/api/organization` | Read or edit the organization profile |
 | `GET`, `POST` | `/cockpit/api/organization/logo` | The logo shown in the rail, and its upload |
+| `GET` | `/cockpit/api/related/<table>/<id>` | The linked records shown in a drawer |
+| `POST` | `/cockpit/api/tasks` | Create a task |
+| `POST` | `/cockpit/api/entities/<table>` | Create an account, contact, deal, project, campaign or territory |
 | `POST` | `/cockpit/api/goose/requests` | Enqueue an agent request; returns 503 `runner_not_configured` when the runner is not set up |
 | `POST` | `/cockpit/api/goose/runner/tick` | The runner route `goose.runner_url` points at; authenticated by the shared secret, not a user session |
 
@@ -319,8 +393,8 @@ Expected result: an answer when Goose finishes inside 8 seconds, otherwise a sta
 
 ---
 title: Dash
-description: The home screen for what needs a person today.
-keywords: dash, home, needs attention, pending approvals, tasks, deals
+description: Counts, charts and trends for approvals, tasks, delivery, deals and agents.
+keywords: dash, dashboard, charts, needs attention, approvals by desk, tasks, pull requests, deals, heatmap, agent usage, trends
 section: features
 order: 2
 status: published
@@ -331,13 +405,75 @@ unlisted: false
 
 ## What it does
 
-Dash shows the work that needs a person, so the next decision is obvious when you open Cockpit.
+Dash shows how much work there is, where it sits, and whether it is going up or down.
 
-Open **Organization → Strategy → Dash** (`/dash`). Sign-in lands on Home in the New UI, or on Approvals on the old sidebar; set `COCKPIT_HOME=dash` to land here instead. The board only calls the session API: the browser calls one session route and renders the tiles. It does not write records. You act on the screen the tile links to — Approvals, Tasks, Deals, or Pull requests.
+Open **Organization → Strategy → Dash** (`/dash`). Sign-in lands on Home in the New UI, or on Approvals on the old sidebar; set `COCKPIT_HOME=dash` to land here instead.
 
-Tiles group into what needs attention (overdue tasks, stalled deals, pending approvals, open pull requests), motions (campaigns and the deal funnel), delivery (tasks and work by desk), and recent CRM changes. A domain filter limits the tiles to one label from **Organization → Administration → Domains**. `all` clears it.
+Dash does not change records. Most tiles and chart bars open the matching list, such as overdue tasks or merged pull requests, and you act there.
 
-**Approvals by desk** lists pending cards grouped by desk, with inline Approve and Reject. See [Approvals](/docs/cockpit/features/approvals#by-desk).
+### Reading a tile
+
+A tile with a trend shows ▲ or ▼ and the change. Tiles that count events, such as **Tasks closed (14d)**, compare the last 14 days with the 14 days before. Tiles that count what is open, such as **Overdue tasks**, compare now with 14 days ago. The CRM tiles compare 7 days with the 7 before. Green means the change is good and red means it is not, so fewer overdue tasks is green.
+
+### The domain filter
+
+The buttons at the top limit Dash to one domain. **All** clears it. Your choice is remembered in this browser. Known gap: the filter works for the three domains a new install starts with. Choosing a domain you added shows the figures for all domains. The filter does not change pull request counts, work item charts, **Completed tasks by C-suite role**, **Agent runtime usage** or **Agent hooks**.
+
+### Approvals
+
+**Approvals by desk** has a bar for each desk, split into Approved, Backlog, Rejected and Open. Select a colored part to open those cards on the Approvals page. See [Approvals](/docs/cockpit/features/approvals#by-desk).
+
+### Needs attention
+
+| Tile | Counts |
+|---|---|
+| **Overdue tasks** | Open tasks past their due date |
+| **Due next 14d** | Open tasks due from today through the next 14 days |
+| **No due date** | Open tasks without one |
+| **Stuck tasks**, **In QA**, **In review** | Tasks in that status |
+| **Stalled deals (14d)** | Open deals with no activity for 14 days, and their total value |
+| **Done · open PRs** | Tasks marked done that still have an open pull request |
+
+The chart below shows overdue, due soon and undated tasks for each desk.
+
+### Completed tasks by C-suite role
+
+Tasks completed in the last day, 7 days and 30 days, with a color for each active desk of type **Role**. A desk's count includes the desks under it, down to the next Role desk. A new install has no Role desks, so the section says none were found. Set a desk's type on its project; see [Projects](/docs/cockpit/features/projects#type-parent-and-status).
+
+### Agent runtime usage
+
+A heatmap of completed tasks, with a row for each agent type and one for **Human / unassigned**.
+
+- **Month** shows the last 12 months. **Year** shows this year and the two before it. The newest is on the left, and a period with no completed tasks has no column.
+- The stronger the color, the more tasks were completed.
+- Select a cell to see its count. The link beside it opens all done tasks, not only the ones in that cell.
+- When you have Role desks, a button for each limits the table to that desk and the desks under it.
+
+Months and years follow US Pacific time.
+
+### Delivery
+
+Tiles count tasks closed and pull requests merged in the last 14 days, and all pull requests by state: draft, open, closed and merged. The pull request figures stay at zero until GitHub is connected. See [Pull requests](/docs/cockpit/features/pull-requests).
+
+| Chart | Shows |
+|---|---|
+| **Tasks closed per day (14d)** | One bar a day. Select it to open the tasks closed that day |
+| **PRs merged per week (8w)** | One bar a week, for eight weeks |
+| **Open tasks by status, per desk** | Backlog, Todo, Doing, QA, Review and Stuck for each desk |
+| **Work items per desk (open vs done)** | Agent work, open and finished |
+| **Completed work items by agent (top 10)** | The agents that finished the most work items |
+
+### Motions & pipeline
+
+Tiles count active internal campaigns, active outbound campaigns and open projects. The charts show deals at each stage and the eight active campaigns with the most members.
+
+### CRM
+
+Tiles count accounts and contacts created or updated in the last 7 days. The chart shows the same figures per day for 14 days.
+
+### Agent hooks
+
+Events that agents' tools send to this install, for the last 24 hours, 7 days or 30 days, by event type and by agent. It is empty until an agent is set up to send them. See [Logs](/docs/cockpit/features/logs).
 
 ## MCP tools
 
@@ -345,21 +481,25 @@ Tiles group into what needs attention (overdue tasks, stalled deals, pending app
 |---|---|---|
 | `cockpit_get` | `cockpit:read` | Agent read of the home aggregate: pending approvals, notifications, and summaries |
 
-`cockpit_get` calls `cockpit_data`. The screen calls `cockpit_dash` through the route below. Use the tool for an agent's picture of the workspace. Use the route for the tiles you see.
+Use the tool for an agent's picture of the workspace. It does not return the charts on this screen.
 
 ## HTTP endpoints
 
 | Method | Path | Role |
 |---|---|---|
-| `GET` | `/cockpit/api/dash` | Tile payload. Optional `domain` is a catalog code, or `all` |
+| `GET` | `/cockpit/api/dash` | A summary with the lists behind the counts. Optional `domain` is a catalog code, or `all` |
+| `GET` | `/cockpit/api/csuite-tallies` | Completed tasks for each Role desk |
+| `GET` | `/cockpit/api/runtime-heatmap` | The heatmap. `bucket` is `month` or `year`; optional `role_id` is a Role desk |
+| `GET` | `/cockpit/api/runtime-heatmap/drilldown` | The tasks behind one cell |
+| `GET` | `/cockpit/api/agent-hook-stats` | Agent hook counts. `hours` is `24`, `168` or `720` |
 
-The response is `{ "ok": true, "data": { ... } }` with `needs_attention`, `motions`, `delivery`, and `crm`.
+`/cockpit/api/dash` answers `{ "ok": true, "data": { ... } }` with `needs_attention`, `motions`, `delivery`, and `crm`. The other tiles and charts are read by the page from the database under your own session, with no route of their own.
 
 ## Permissions
 
 Scopes come from one permission-set layer: the sets on a personal access token, plus any extra scopes on that key. This screen uses the signed-in session, not a token. `cockpit_get` needs `cockpit:read`.
 
-Row access is RLS by creator. Admins see all rows. Members see their own. Dash counts follow that same scope, so a member does not see another member's tasks in the tiles.
+Row access is RLS by creator. Admins see all rows. Members see their own. Dash counts follow that same scope, so a member does not see another member's tasks in the tiles. **Completed tasks by C-suite role** and **Agent runtime usage** count only your own tasks, for admins too.
 
 ## Agent example
 
@@ -389,7 +529,7 @@ The live payload also includes timeline and summary keys. Read those keys from t
 ---
 title: Search
 description: Name search in the top bar versus semantic search over indexed text.
-keywords: search, global search, rag, hybrid search, chat, entity match
+keywords: search, global search, top bar, pages, agents, short id, rag, hybrid search, chat, entity match
 section: features
 order: 3
 status: published
@@ -406,14 +546,23 @@ Cockpit has two searches. They answer different questions.
 
 ## Top bar
 
-The shell search calls `GET /cockpit/api/global-search`. After two characters it returns name matches, up to five per group:
+The search box is in the top bar of every screen, on a phone too. Type at least two characters. Matches appear in groups, up to five in each:
 
-- tasks, by title
-- accounts, by name
-- contacts, by full name
-- deals, by name
+| Group | Matches on | Selecting one |
+|---|---|---|
+| Pages | The screen's name and related words | Goes to that screen |
+| Agents | The agent's name or type. A switched-off agent is marked disabled | Opens the agent |
+| Short id | `T` and a number for a task, `W` and a number for a work item | Opens the record |
+| Tasks | Title | Opens the task |
+| Accounts, Contacts, Deals | Name | Opens the record |
 
-A short id (`T…` for a task, `W…` for a work item) resolves through `GET /cockpit/api/short-id` when the query matches that pattern. Results open the record. This path is a scoped `ilike` lookup. It does not embed the query and it does not search mail bodies.
+Groups with no match are left out. Pages that only an admin can use are listed for admins only.
+
+If you know the short id, type it and press Enter to go straight to the record. Leave out the leading zeros if you like: `T12` is enough.
+
+The box looks for the text inside names and titles. It does not search descriptions, notes, comments or mail, and it does not correct spelling. Projects, campaigns, products and cases are not in it; use the search or filters on their own screens.
+
+The box calls `GET /cockpit/api/global-search`, and `GET /cockpit/api/short-id` for a short id.
 
 `GET /cockpit/api/records/search` and `GET /cockpit/api/accounts/search` are the same style of lookup for pickers inside the app.
 
@@ -452,7 +601,7 @@ Name search will not invent a link between a person and an account. Matching a f
 
 | Method | Path | Role |
 |---|---|---|
-| `GET` | `/cockpit/api/global-search` | Top-bar name search. Query `q`, after two characters |
+| `GET` | `/cockpit/api/global-search` | Top-bar search across pages, agents, tasks, accounts, contacts and deals. Query `q`, after two characters |
 | `GET` | `/cockpit/api/short-id` | Resolve a short id when the query matches that pattern |
 | `GET` | `/cockpit/api/records/search` | Picker lookup |
 | `GET` | `/cockpit/api/accounts/search` | Account picker lookup |
@@ -497,8 +646,8 @@ Expected result: fused keyword and vector hits from indexed text the token may s
 
 ---
 title: Approvals
-description: How agent cards work, and how to approve or reject them.
-keywords: approvals, deck, review queue, on_approve, approval_create, approval_resolve
+description: How agent cards work, how the queue is ordered, and how to decide a card.
+keywords: approvals, inbox, review, waiting, history, focus, keyboard, ranking, question cards, voice, on_approve, approval_create, approval_resolve, approval_rank_set
 section: features
 order: 4
 status: published
@@ -513,19 +662,130 @@ Approvals give you one queue for every proposal an agent files, so the database 
 
 Approvals are the decision queue. An agent, a workflow, or an ingest job inserts a `pending` row. You resolve it. The database runs the card's `on_approve` action only when the status becomes `approved`.
 
-Open **Inbox** in the rail, or **Approvals** on the old sidebar (`/approvals`). **Deck** is one card at a time: approve, reject, or skip. **List** is the same pending queue with a domain filter, type tabs, and bulk approve or reject. `/deck` redirects to the deck view. The list and the deck call the same resolve API.
+Open **Inbox** in the rail, or **Approvals** on the old sidebar (`/approvals`). The queue is on the left and the open card is on the right. `/deck` opens the same page in [Focus mode](#focus-mode-and-keyboard).
 
-You can also open a card's chat from the deck. That chat can search indexed text. It does not resolve the card for you.
+## Review, Waiting and History
+
+| Tab | What it lists |
+|---|---|
+| **Review** | Cards you can decide now, with a count. This is the default tab |
+| **Waiting** | Unranked cards that wait for another card or task to finish first, with a count. See [Cards that wait](#cards-that-wait) |
+| **History** (clock icon) | Past decisions, newest first, grouped by day. Read only |
+
+Search, desk and domain filters work on every tab. **Refresh** reloads the page's cards. On a phone these filters are behind a **Filter** button, which shows how many are active.
+
+Review and Waiting also have an approval type filter above the queue. It starts at **All types** and lists each type in the queue with its count. On a phone it sits above the queue, not behind the **Filter** button.
+
+History shows the 10 most recent decisions. Type a search to look through older ones, up to 500 for each of the three outcomes. The outcome filter has **Approved / started**, **Kept in backlog / dismissed** and **Rejected / cancelled**. Select a row to read the note, the summary and the reasoning.
+
+A link to one card is `/approvals?approval=<id>`. If the card is already decided, the link opens it in History.
+
+## Decide a card
+
+The open card shows what each button will do, what the card waits for or unblocks, and the text. Below that are sections you can open, such as **Reasoning**, **Related records**, **Linked task** and **Recent activity**. The note box is optional. The note is saved with your decision.
+
+| Card | Accept | Refuse | Close the card only |
+|---|---|---|---|
+| Start a task (`task_promote`) | **Start task** | **Cancel task**. Asks first, then cancels the task | **Keep in backlog** |
+| Close a task (`task_close_ack`) | **Merge & close**, or **Close task** when there is no pull request left to merge. Asks first | **Send back**. The task returns to `doing` | **Dismiss** |
+| Merge two records | Choose the record to keep, in the card | **Reject** | **Dismiss** |
+| Question with answers | One button per answer | **Reject** | **Dismiss** |
+| Any other card | **Approve** | **Reject** | **Dismiss** |
+
+**Keep in backlog** and **Dismiss** close the card and leave the linked task or record as it is. One exception: if you dismiss a card that sends a newsletter or an X post, the item goes back to being a draft. **Skip** moves to the next card and decides nothing.
+
+Known gap: after **Cancel task**, a message can say the approval "was no longer pending". The task is cancelled and the card is rejected. Select **Refresh** to clear the card from the queue.
+
+### Several cards at once
+
+Tick cards in the queue, or tick the box above it to select every card shown. Then use **Approve** or **Reject**, with one optional note for all of them. Cockpit asks you to confirm when you select more than one.
+
+Bulk approve leaves these cards in the queue, so decide each one on its own: close cards, merge cards, question cards with answers, and cards that wait for something or whose predecessor was rejected or cancelled. Bulk approve starts the task of every start card you selected, and bulk reject cancels it.
+
+## Focus mode and keyboard
+
+**Focus** hides the queue and shows one card. **Show queue** brings the queue back. The button is on wide screens only, and your browser remembers the choice.
+
+| Key | Action |
+|---|---|
+| `j` or Down | Next card |
+| `k` or Up | Previous card |
+| `f` | Focus on or off |
+| Esc | Leave Focus |
+
+No key approves or rejects a card. The keys do nothing while you type in a field. On a phone, swipe left or right on the open card to move between cards. A swipe never decides.
+
+## The order of the queue
+
+With no ranking, a card that other cards wait for comes first. After that the order is priority, due date and age.
+
+An agent can set the order with `approval_rank_set`. It gives each card a tier, an optional rank inside the tier, and an optional one-line reason, which the card shows.
+
+| Tier | On the card | Place in the queue |
+|---|---|---|
+| `do_now` | **Do now** | First |
+| `today` | **Today** | After Do now |
+| `backlog` | **Backlog** | After Today |
+| `hold` | **Hold** | Last, below the cards with no rank |
+
+A line above the queue names the agent that ranked it and when, in Pacific time. A card created after that shows **New since review**. A card that was already there and that the agent did not rank shows **Not yet reviewed**. Both sit after the ranked cards and above Hold.
+
+Nothing ranks cards on a new install. Ask an agent to do it, or give one a [routine](/docs/cockpit/features/routines). You cannot set the order on the screen. A rank only changes the order. It never decides a card, and the Backlog tier is not the **Keep in backlog** button.
+
+## Cards that wait
+
+An agent can make a card wait for other cards or tasks. It passes their ids in `after` when it calls `approval_create` or `task_request_promote`.
+
+- An unranked card that waits is in the **Waiting** tab. If an agent ranked it, it stays in **Review** with a lock.
+- When everything it waits for is done, the card moves to **Review**.
+- If something it waits for was rejected or cancelled, the card moves to **Review** with a warning.
+
+If you approve a card too early, Cockpit refuses and lists what it waits for. **Approve anyway** overrides that on a start card.
+
+Known gap: **Approve anyway** fails with "has no owner" on a card an agent filed with `approval_create`, and the card stays pending. Finish what it waits for first. If that was rejected or cancelled, reject the card and ask the agent to file it again without `after`.
+
+## Question cards
+
+An agent can ask you something with `item_type` `cockpit_question`. With a list of answers in `metadata.options`, the card shows one button per answer.
+
+```json
+{
+  "item_type": "cockpit_question",
+  "title": "Which day should the report go out?",
+  "summary": "The report is ready.",
+  "work_item_id": "<the work item the agent is on>",
+  "metadata": { "options": ["Monday", "Friday"] }
+}
+```
+
+Select an answer to approve the card. Cockpit saves it at the start of the decision note as `selected: Friday`, then any note you typed. The agent reads it with `approval_list`, from `decision_notes` or `metadata.selected_option`.
+
+With no options, the card has the normal **Approve** button. Write your answer in the note.
+
+`work_item_id` puts the work item and the agent's session on the card. Without it, or when the work item has no session recorded, the card says **origin missing**. You can still answer it. Question cards are not human-only, so an agent whose token has `approvals:write` can also resolve one.
+
+## Ask or talk about a card
+
+With [the New UI](/docs/cockpit/features/new-ui) on, two icons sit at the right end of the button row.
+
+| Icon | What it does | What it needs |
+|---|---|---|
+| **Ask Goose about this approval** | Opens a text chat about the card | An Anthropic key in **Organization → Administration → Integrations** |
+| **Talk to Goose about this approval** | Starts a live voice call about the card | An xAI key in the app's environment as `XAI_API_KEY`, and permission to use your microphone |
+
+Restart the app after you set `XAI_API_KEY`. xAI bills your account for calls. Without the key, the call ends with "voice not configured".
+
+Neither one can approve or reject a card. With the New UI off, the card has **Ask about this card** instead, which is text only.
 
 ## By desk
 
-Approvals are also grouped by desk (project), so you can decide the cards that belong to the work you are looking at.
+Other screens also show approvals for one desk (project) or one task.
 
-- **Dash** shows **Approvals by desk**. Each desk lists its cards, with an **Open / All** switch. Desks with nothing to show are hidden.
-- A desk's own page shows **Open Approvals** for that desk only.
-- The task drawer shows the cards linked to that task.
+- **Dash** has a bar chart, **Approvals by desk**. Each bar is a desk, split into **Approved**, **Backlog**, **Rejected** and **Open**. Select a colored part, beside its number, to open the Approvals page with that desk and status filtered. **Open** goes to Review and the others go to History. The chart does not list cards or decide them.
+- **A desk's drawer** lists that desk's cards. On the desk's page, select **Quick view in drawer**, then **Agent tools**, then **Approvals** under **Desk tools**. **Open Approvals** has an **Open / All** switch. Pending rows have **Approve** and **Reject** buttons, which decide without asking first. Approving a close card here merges the linked pull request, and rejecting a start card cancels its task. See [GitHub](/docs/cockpit/features/github).
+- **A task's drawer** lists the cards linked to that task under **Details**. When a decision is waiting, **Actions** has **Open decision**. The task drawer has no **Approve** or **Reject** button of its own. Both links open the card in its own drawer, which does.
 
-Pending rows have inline **Approve** and **Reject** buttons, so you do not have to open the deck. They use the same decision routes as the deck and list. Approving a close card here merges the linked pull request, and rejecting a proposed task cancels it, exactly as in the deck. See [GitHub](/docs/cockpit/features/github).
+In a card's own drawer, **Reject** on a start card closes the card and leaves the task in the backlog. To cancel the task, use **Cancel task** on the Approvals page.
 
 What you can decide follows [What a member can see](/docs/cockpit/features/users#what-a-member-can-see).
 
@@ -536,11 +796,11 @@ What you can decide follows [What a member can see](/docs/cockpit/features/users
 | `pending` | Waiting |
 | `approved` | Accepted. `on_approve` has run, or has recorded its result |
 | `rejected` | Declined. `on_approve` does not run |
-| `deferred` | Set aside. The deck and list resolve actions use approve and reject |
+| `deferred` | Set aside by an agent or a tool. The Approvals page does not set it |
 | `expired` | No longer actionable |
 | `delegated` | Handed to someone else |
 
-The Cockpit resolve buttons send `approved` or `rejected`. Other statuses exist on the row for agents and for bulk tools.
+The Cockpit buttons set `approved` or `rejected`. **Keep in backlog** and **Dismiss** also store `rejected`, marked as a dismissal, so History lists them apart and nothing is cancelled. Other statuses exist on the row for agents and for bulk tools.
 
 An approve must be attributed. A session in Cockpit, or `resolve_approval` from a token, stamps who decided. A raw update that sets `approved` with no actor is refused.
 
@@ -562,7 +822,7 @@ Duplicate protection on create skips the insert when the slug or domain is alrea
 
 ## What you send on a create card
 
-Agents call `approval_create` (scope `approvals:write`) or include the entity on a graph check-in. For a create, send `item_type` `graph_entity_create` and either `on_approve` or `table` plus `fields`.
+Agents call `approval_create` (scope `approvals:write`) or include the entity on a graph check-in. For a create, send `item_type` `graph_entity_create` and either `on_approve` or `table` plus `fields`. A create card also needs two objects in `metadata`, and is refused without them: `match_evidence`, which says what you searched for and what you found, and `irac`, which is the reasoning the card shows.
 
 A contact example, with no address on purpose:
 
@@ -575,6 +835,20 @@ A contact example, with no address on purpose:
     "full_name": "Jane Example",
     "title": "VP Operations",
     "lifecycle_stage": "lead"
+  },
+  "metadata": {
+    "match_evidence": {
+      "source": "entity_match_search",
+      "query": "Jane Example",
+      "candidates": [],
+      "verdict": "no_existing_match"
+    },
+    "irac": {
+      "issue": "Jane Example is a new lead and is not in Cockpit yet",
+      "rules": ["No contact with this name exists"],
+      "analysis": ["The person asked for a call"],
+      "conclusion": "Create the contact"
+    }
   }
 }
 ```
@@ -617,7 +891,8 @@ A workflow trigger go-live files `workflow_trigger_go_live`. Approving it is wha
 | Tool | Scope | Role |
 |---|---|---|
 | `approval_create` | `approvals:write` | File a pending card |
-| `approval_list` | `approvals:read` | List cards. Filter `status` |
+| `approval_list` | `approvals:read` | List cards in queue order, with what each one waits for and unblocks. Filter `status` |
+| `approval_rank_set` | `approvals:write` | Set the order of pending cards: tier, rank and reason. Needs `actor_runtime_id`. Never decides a card |
 | `approval_resolve` | `approvals:write` | Resolve through `resolve_approval`. A session records human. A PAT records agent. Human-only approve needs owner or admin. A start card needs a signed-in person |
 | `extraction_pending` | `approvals:read` | Extraction cards in this same queue |
 | `extraction_review` | `approvals:write` | Approve or reject one extraction card |
@@ -626,7 +901,7 @@ A workflow trigger go-live files `workflow_trigger_go_live`. Approving it is wha
 
 | Method | Path | Role |
 |---|---|---|
-| `GET` | `/cockpit/api/approvals` | Pending queue |
+| `GET` | `/cockpit/api/approvals` | Pending queue. `status` `approved`, `backlog` or `rejected` returns past decisions |
 | `GET`, `PATCH` | `/cockpit/api/approvals/:id` | Read, or set `approved` / `rejected` |
 | `POST` | `/cockpit/api/approvals/bulk` | Bulk resolve |
 | `POST` | `/cockpit/api/approvals/:id/merge-approve` | Approve a merge card |
@@ -634,9 +909,10 @@ A workflow trigger go-live files `workflow_trigger_go_live`. Approving it is wha
 | `GET` | `/cockpit/api/approvals/by-desk` | Cards grouped by desk. Query `include=open` or `all`, optional `project_id` |
 | `POST` | `/cockpit/api/approvals/:id/close-approve` | Approve a close card |
 | `POST` | `/cockpit/api/approvals/:id/reject-cancel` | Reject and cancel the linked work |
+| `POST` | `/cockpit/api/approvals/:id/backlog` | Close the card only. The Keep in backlog and Dismiss buttons |
 | `GET`, `PATCH` | `/cockpit/api/approval-shapes` | Shapes. The editor is [Approval types](/docs/cockpit/features/approval-types) |
 
-Deck helpers, same session: `POST /cockpit/api/deck/chat`, `POST /cockpit/api/deck/graph-chat`, `GET /cockpit/api/deck/context`, `GET /cockpit/api/deck/ground`, `POST /cockpit/api/deck/events`.
+Card chat and activity helpers, same session: `POST /cockpit/api/deck/chat`, `POST /cockpit/api/deck/graph-chat`, `GET /cockpit/api/deck/context`, `GET /cockpit/api/deck/ground`, `POST /cockpit/api/deck/events`.
 
 The screen only calls these routes. Agents use the MCP tools. Both land on the same rows.
 
@@ -680,8 +956,8 @@ Expected result: pending cards visible to the token owner. Resolving a `graph_en
 
 ---
 title: Tasks
-description: The board for work, from backlog to done, including the close gate.
-keywords: tasks, backlog, todo, close gate, dependencies, dependent tasks, waiting on, duplicate check, task_create, work_item_checkin
+description: The board for work, from backlog to done, with the task drawer, files, checks and the close gate.
+keywords: tasks, backlog, todo, close gate, task drawer, activity, files, goose chats, scope, execution summary, bulk cancel, qa, review, dependencies, dependent tasks, waiting on, duplicate check, task_create, work_item_checkin
 section: features
 order: 5
 status: published
@@ -694,11 +970,11 @@ unlisted: false
 
 Tasks are the unit of work on a board, so a person and an agent share one status line and one close rule.
 
-Open **Work** in the rail, or **Tasks** on the old sidebar (`/tasks`). Statuses are `backlog`, `todo`, `doing`, `qa` (shown as QA), `review`, `stuck`, `done`, and `cancelled`. A submitted task with a QA runtime set goes to QA first, then to `review`, then to the operator's close card. A task belongs to a desk (a project) and can be assigned to a person or a runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, waking agents starts off, so the agent checks for work and claims it over MCP with `task_claim`. To have it woken, see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent). The board only calls the session API: it lists and patches, and the stage changes go through the same transitions the MCP tools use.
+Open **Work** in the rail, or **Tasks** on the old sidebar (`/tasks`). Statuses are `backlog`, `todo`, `doing`, `qa` (shown as QA), `review`, `stuck`, `done`, and `cancelled`. A submitted task with a QA runtime set goes to QA first, then to `review`, then to a person's close card. See [Checks before a task closes](#checks-before-a-task-closes). A task belongs to a desk (a project) and can be assigned to a person or a runtime. A task in `todo` is ready for its runtime to claim. On a self-hosted install, waking agents starts off, so the agent checks for work and claims it over MCP with `task_claim`. To have it woken, see [Connecting agents](/docs/cockpit/features/agents#let-chytr-wake-your-agent). The board only calls the session API: it lists and patches, and the stage changes go through the same transitions the MCP tools use.
 
 `human_approval_to_close` is the close gate. On means a person must accept a close card. Off, the default, means the assignee can finish it. Set the flag when you create the task. Words in the description do not change it.
 
-A close-gated task closes when a person approves its close card. Approving merges the linked pull requests, then closes the task. A task that is not close-gated merges a ready pull request when the assignee closes it. See [GitHub](/docs/cockpit/features/github) for the merge rules.
+A close-gated task closes when a person approves its close card. Approving merges the linked pull requests, then closes the task. On a self-hosted install this does not work yet: see the known gap under [Checks before a task closes](#checks-before-a-task-closes). A task that is not close-gated merges a ready pull request when the assignee closes it. See [GitHub](/docs/cockpit/features/github) for the merge rules.
 
 Hidden tasks stay off the default list until `hidden_until`. Pass `include_hidden` to see them.
 
@@ -711,6 +987,119 @@ Hidden tasks stay off the default list until `hidden_until`. Pass `include_hidde
 A linked pull request is a link too. See [GitHub](/docs/cockpit/features/github).
 
 What you can see on the board follows [What a member can see](/docs/cockpit/features/users#what-a-member-can-see).
+
+## The task drawer
+
+Click a task on the board to open its drawer. The **Details** link at the top right shows the description, desk, stage, QA and review agents, close approval and due date.
+
+| Tab | What it holds |
+|---|---|
+| **Activity** | What happened on the task, newest first |
+| **Chats** | Your own chats about the task with Goose, the built-in assistant |
+| **Messages** | [Messages to the agent](/docs/cockpit/features/agents#message-an-agent-about-its-task) about this task |
+| **Sessions** | Every run an agent made on the task, with a link when the agent recorded one |
+| **Files** | Files that you, or agents using your API keys, added to the task |
+| **Actions** | Edit, reassign, move, close and cancel. It shows only what you can do now |
+
+Owners and admins get this drawer. A member gets the older one, which has no tabs. It shows files, comments and an **Updates** list, one below the other.
+
+### Activity
+
+The list holds status moves, title and priority changes, check-ins, runs, comments, cards, linked pull requests, scope changes, files, messages, your Goose chats, and linked email and calendar entries. Days and times are in Pacific time.
+
+- Click a row to read its full text. Links on a row open the session, file, pull request, card or record.
+- The filter shows one kind at a time: **Email**, **Calendar**, **Messages**, **Goose chats** or **Work**. **Work** is everything that is not one of the other four.
+- **Up next**, above the list, shows the checks still to come.
+
+Each row names who did it, or the kind of entry. Known gap: when an agent changes the title, the priority or the status, the row says "system" and not the agent's name. A new description is not listed at all. To see who edited a task with `task_update`, call `task_get` with `verbose` set to true and read `field_updates` in the task's metadata. Each entry has the time, the old and new values, and the agent's id if the agent gave one.
+
+### The meeting a task came from
+
+When a task came out of a meeting, the last row in **Activity** says **Created from** and the meeting's name. **Open meeting** opens the meeting. The row appears when an agent filed the meeting with `meeting_graph_checkin` and proposed the task in the same call. See [Meetings](/docs/cockpit/features/meetings). Other tasks have no such row.
+
+### Files
+
+**Attach file** uploads a file from your computer. **View** opens a file in a new tab through a private link that works for one hour. Attaching the same file twice does not add a second copy.
+
+An agent adds a file in four steps:
+
+1. Call `file_reserve`. It returns a `file_id` and an `upload_url`.
+2. Upload the bytes to `upload_url` with `PUT`. On a local stack this address starts with `http://kong:8000`, which only works inside the stack. Put your API URL there instead.
+3. Call `file_commit`.
+4. Call `file_link` with `entity_type` set to `task` and the task's uuid as `entity_id`.
+
+Known gap: a member cannot attach a file. The upload is refused with a row-level security message.
+
+### Chats
+
+This tab holds your own Goose chats about the task. Other people do not see them.
+
+**New chat with Goose** opens the Goose bar on this task. What you ask there shows in the tab as **Main chat on this task**, and **Continue** takes you back to the bar. A longer job that Goose runs in the background has its own row with a status, and you can reply to it in the tab.
+
+Goose needs an Anthropic key. Without one your question is saved but Goose does not answer it. See [What Goose needs](/docs/cockpit/features/new-ui#what-goose-needs).
+
+## Change the scope after work starts
+
+Select **Actions**, then **Edit task**, to change the title or description. An agent uses `task_update`. The new description replaces the old one, and **Activity** gives no reason for the change.
+
+To keep the old text and the reason, have the [chief of staff agent](/docs/cockpit/features/escalations) call `task_scope_revise`. It takes a `reason` and a `patch` with any of `title`, `scope` (the new description) and `acceptance_criteria` (a list). It changes the task and saves a numbered revision. The first revision of a task also saves the original text, as revision 1.
+
+- Only the chief of staff agent can call it, and only while it holds a claim on that task or on the task's escalation. Anyone else gets `cos_claim_required`.
+- A done or cancelled task is refused with `task_closed`.
+- The reason shows in **Activity**. The full revisions, with the acceptance criteria, are in the execution summary.
+- Known gap: **Activity** shows the revision under the name of the person who owns the agent's API key.
+
+## Execution summary
+
+`task_execution_summary` answers "where does this task stand?" in one call. Pass `task_id`, a uuid or a short id. The task drawer reads the same summary.
+
+| Field | What it tells you |
+|---|---|
+| `stage` | The current status |
+| `next_actor` | Who has to act now, and why |
+| `lease` | The agent holding the task, its last sign of life, and when its claim runs out |
+| `blockers` | What holds the task back |
+| `expected_steps` | The checks still to come |
+| `attempts` | Every run so far, with its outcome |
+| `scope_revisions` | Saved scope changes, with reasons |
+| `pending_decisions` | Cards waiting for a person |
+| `permitted_actions` | What the owner of the API key can do now |
+
+## Cancel or complete several tasks at once
+
+The board has no multi-select. An agent does this over MCP.
+
+`task_bulk_cancel` cancels up to 200 tasks in one call. Give it `task_ids` (uuids or short ids) and a `reason`.
+
+- `dry_run` set to true reports what would happen and changes nothing.
+- `canary` set to a number cancels only that many. The rest come back in `remaining_task_ids`, so you can check the result before you go on.
+- Every task gets its own result, such as `cancelled`, `already_terminal` (it was already done or cancelled) or `not_found`. One refused task does not stop the others.
+- A task in `qa` cannot be cancelled. It comes back as `unsupported_status`. Move it to another status first.
+
+`task_reopen` brings a cancelled task back.
+
+`task_bulk_complete` refuses every call made with an API key and answers `use_work_item_checkin`. Agents finish tasks one at a time with `work_item_checkin`.
+
+## Checks before a task closes
+
+A task passes up to four checks, in this order. The first three apply only if you set them.
+
+1. **QA.** The QA agent tests the work.
+2. **Review.** The reviewer reads it.
+3. **A person.** With `human_approval_to_close` on, a close card waits in the Inbox.
+4. **Pull requests.** Every linked pull request must be merged already, or open, not a draft, free of conflicts, and green on every check. Cockpit then merges it. See [GitHub](/docs/cockpit/features/github#closing-a-task-merges-its-pull-requests).
+
+Set the QA agent and the reviewer under **Edit task**, or pass `verifier` (the QA agent) and `reviewer` to `task_create` or `task_update`.
+
+- QA checks in `pass` or `fail` with `results`, `file_ids` and the `head_sha` it tested. The files must be on the task first, so the QA agent's key needs `files:write`. Without a pull request, it sends `no_pr` set to true in place of `head_sha`.
+- A `fail` from QA, or a `reject` from the reviewer, sends the task back to `todo` with the findings.
+- A `pass` or an `approve` counts only for the latest submitted commit. Any other commit is refused with `head_mismatch`, and `gate_head` names the commit to test.
+- If the last check passes but a pull request is not ready, the task stays in `review` and a notification says why. The same happens when GitHub is not connected.
+- If you select **Close task** while QA or review is pending, Cockpit lists what is missing and offers **Override and close**. That skips QA and review. It does not skip the pull request checks: if a linked pull request is not ready, the override is refused and nothing changes.
+
+### Tasks without a pull request
+
+Not every task ends in code. The agent then checks in with `no_pr` set to true and a `summary` of what it delivered. You do not have to mark the task first. The pull request check has nothing to look at, and the other checks work the same: with `human_approval_to_close` on, the last check-in puts a close card in the Inbox, and approving it closes the task. With it off, the task closes by itself when the last check passes.
 
 ## Dependencies
 
@@ -747,12 +1136,14 @@ Before `task_create` adds a task, Cockpit compares its title with the titles and
 | Tool | Scope | Role |
 |---|---|---|
 | `task_create` | `tasks:write` | Create a backlog task |
+| `task_get` | `tasks:read` | One task with its dependencies and work items. `verbose` adds the change history |
+| `task_execution_summary` | `tasks:read` | Where one task stands: stage, next actor, blockers, runs and scope revisions |
 | `task_list` | `tasks:read` | List. Hidden rows stay out unless `include_hidden` is true |
 | `task_hide` | `tasks:write` | Set or clear `hidden_until` |
 | `task_claim` | `tasks:write` | Claim `todo` tasks for a runtime |
 | `task_claim_work_item` | `tasks:write` | Claim the one task a work item points at |
 | `task_pickup` | `tasks:write`, `comments:read` | Claim plus comments. Acks unread handoffs |
-| `work_item_checkin` | `work:write` | How an agent finishes a work item. Sends an outcome and evidence; Cockpit sets the task status, and creates the next work item. On a self-hosted install the next runtime is not woken; it claims the work over MCP. See [Work items](/docs/cockpit/features/work-items) |
+| `work_item_checkin` | `work:write` | How an agent finishes a work item. Sends an outcome and evidence; Cockpit sets the task status, and creates the next work item. The next runtime is woken only if [wake-ups are on](/docs/cockpit/features/agents#let-chytr-wake-your-agent); otherwise it claims the work over MCP. See [Work items](/docs/cockpit/features/work-items) |
 | `task_start` | `tasks:write` | `todo` to `doing`. People and Cockpit; agents use `work_item_checkin` |
 | `task_complete` | `tasks:write` | Finish a `todo` or `doing` task that is not close-gated. People and Cockpit; agents use `work_item_checkin` |
 | `task_request_close` | `tasks:write` | Close. A human gate opens a card. People and Cockpit; agents use `work_item_checkin` |
@@ -764,12 +1155,17 @@ Before `task_create` adds a task, Cockpit compares its title with the titles and
 | `task_demote` | `tasks:write` | `todo` back to `backlog` |
 | `task_reopen` | `tasks:write` | Reopen a `done` task |
 | `task_cancel` | `tasks:write` | Cancel from an active status. Reason required |
+| `task_bulk_cancel` | `tasks:write` | Cancel up to 200 tasks. Reason required |
+| `task_bulk_complete` | `tasks:write` | Refuses API keys; agents use `work_item_checkin` |
+| `task_scope_revise` | `tasks:write` | Change the scope and keep the old text. Chief of staff agent only |
 | `task_reassign` | `tasks:reassign` | Reassign. Handoff comment required |
 | `task_set_due` | `tasks:write` | Set or clear a task's due date |
 | `task_dependency_set` | `tasks:write` | Make one task wait for another, or change the conditions on a link |
 | `task_dependency_remove` | `tasks:write` | Delete a link. Does not start the waiting task |
 | `task_dependency_list` | `tasks:read` | List what a task waits for and what waits for it |
-| `task_update` | `tasks:write` | Change title, description, priority, due date, hidden date, desk, metadata, parent, and linked records. Not status, close gate, or assignee |
+| `task_update` | `tasks:write` | Change title, description, priority, due date, hidden date, desk, metadata, parent, QA agent, reviewer, and linked records. Not status, close gate, or assignee |
+| `file_reserve`, `file_commit`, `file_link`, `file_unlink` | `files:write` | Add a file to a task, or take it off |
+| `files_for_entity`, `file_signed_url` | `files:read` | List a task's files, or get a download link |
 
 ## HTTP endpoints
 
@@ -780,6 +1176,12 @@ Before `task_create` adds a task, Cockpit compares its title with the titles and
 | `POST` | `/cockpit/api/tasks/:id/start` | `todo` to `doing` |
 | `POST` | `/cockpit/api/tasks/:id/complete` | Complete when not close-gated |
 | `POST` | `/cockpit/api/tasks/:id/request-close` | Open the close path |
+| `POST` | `/cockpit/api/tasks/:id/close` | A person closes the task from the drawer |
+| `GET` | `/cockpit/api/tasks/:id/history` | Status moves, check-ins, comments and the other work entries in **Activity** |
+| `GET` | `/cockpit/api/tasks/:id/source` | The meeting a task came from, or null |
+| `GET` | `/cockpit/api/tasks/:id/goose-threads` | Your own Goose chats about the task |
+| `GET`, `POST` | `/cockpit/api/files` | List a task's files, or attach one |
+| `GET` | `/cockpit/api/files/:id/url` | Private link to a file |
 | `POST` | `/cockpit/api/tasks/:id/promote` | Ask to move a backlog task up |
 | `POST` | `/cockpit/api/tasks/:id/stuck` | Mark stuck |
 | `POST` | `/cockpit/api/tasks/:id/resume` | `stuck` to `todo` |
@@ -793,7 +1195,7 @@ The board also reads `/cockpit/api/runtimes`, `/cockpit/api/accounts`, and `/coc
 
 ## Permissions
 
-Token scopes come from one permission-set layer. Listing needs `tasks:read`. Stage changes need `tasks:write`. Reassign needs `tasks:reassign`. The screen uses the signed-in session.
+Token scopes come from one permission-set layer. Listing needs `tasks:read`. Stage changes need `tasks:write`. Reassign needs `tasks:reassign`. Files need `files:read` and `files:write`. The screen uses the signed-in session.
 
 Row access is RLS by creator. Admins see all rows. Members see their own.
 
@@ -832,8 +1234,8 @@ Expected result: doing tasks on that desk that this token's owner is allowed to 
 
 ---
 title: Goals
-description: Charters and the metrics that show whether a goal is moving.
-keywords: goals, charters, metrics, scorecard, charters:read, metrics:read
+description: Charters and metrics, and choosing which goals show on Home and on a desk.
+keywords: goals, charters, home goals, desk goals, metrics, scorecard, charters:read, metrics:read
 section: features
 order: 6
 status: published
@@ -846,9 +1248,38 @@ unlisted: false
 
 Goals turn a written charter into numbers you can check, so a target is either moving or it is blocked for a named reason.
 
-Open **Goals** (`/goals`). The board lists charters and the metric catalog. A charter is the goal: scope, title, sections, and the measures tied to catalog metrics. Publishing a new version waits on an approval. The screen can draft one. It does not skip that card.
+Open **Goals** (`/goals`). The board lists charters and the metric catalog. A charter is the goal: scope, title, sections, and the measures tied to catalog metrics. Publishing a new version waits on an approval.
 
 Metrics are computed, not typed in. If a metric is not available yet, the board says so instead of showing a fake number.
+
+Known gap: **+ Propose charter** on the screen is refused on a new install, because the screen is not registered to file cards. Have an agent propose the charter with `charter_propose_version`. The [agent example](#agent-example) has the call.
+
+## Goals on Home
+
+Home shows up to three goals. You choose your own, and other people's Home does not change.
+
+1. Open **Goals**.
+2. Select **Add to home** on a metric. The button is on each metric's tile, in the metric's drawer, and on each measure in a charter's drawer.
+3. To remove one, select **✓ On home**.
+
+A line at the top counts them, for example "2 of 3 on Home". At three, remove one before you add another. A metric that is not available yet has no button. Until you choose, Home picks a goal for you.
+
+Goals show on Home in the order you added them. The target comes from the published charter that measures that metric. With no target, the card shows the value and **No target set**.
+
+The buttons need the New UI. See [The New UI](/docs/cockpit/features/new-ui).
+
+## Goals on a desk
+
+A desk shows the published charters linked to it. There are two kinds of link:
+
+- **owner**: the desk the charter belongs to
+- **contributor**: any other desk that works towards it
+
+An agent sets both when it proposes a version, with `owning_project_id` and `contributor_project_ids`. A new version keeps the links of the last one unless the agent passes them again. Pass `null` or an empty list to clear them. The proposal form on the screen has no desk field.
+
+A desk with no charter shows those of the nearest parent desk that has one, marked **Inherited from**. So link the company charter to the desk at the top of the tree, and every desk below it without goals of its own shows it.
+
+To see a desk's goals, open its drawer, select **Agent tools**, then **Goals** under **Desk tools**. Each measure shows its value, its target and a status such as **On track** or **Off track**. On the Goals screen, the **Desk** filter shows the same charters.
 
 ## MCP tools
 
@@ -856,7 +1287,7 @@ Metrics are computed, not typed in. If a metric is not available yet, the board 
 |---|---|---|
 | `charter_list` | `charters:read` | List charters. Filters: `scope`, `status`, `slug` |
 | `charter_get` | `charters:read` | One charter, sections, and measures. `charter_id` or `slug` |
-| `charter_propose_version` | `charters:write` | Draft a version. Publishing waits on an approval |
+| `charter_propose_version` | `charters:write` | Draft a version, and link it to desks. Publishing waits on an approval |
 | `metric_catalog_list` | `metrics:read` | Built-in catalog. Filters: `owning_role`, `availability` |
 | `metric_query` | `metrics:read` | Compute one metric. Arguments: `key`, optional `filters` and `period` |
 
@@ -864,12 +1295,12 @@ Metrics are computed, not typed in. If a metric is not available yet, the board 
 
 | Method | Path | Role |
 |---|---|---|
-| `GET`, `POST` | `/cockpit/api/goals/charters` | List charters, or propose a draft |
+| `GET`, `POST` | `/cockpit/api/goals/charters` | List charters. `project_id` lists one desk's charters. `POST` proposes a draft, and is refused on a new install (see the known gap above) |
 | `GET` | `/cockpit/api/goals/charters/:id` | One charter |
 | `GET` | `/cockpit/api/goals/metrics` | Metric catalog |
 | `GET` | `/cockpit/api/goals/metrics/query` | Compute one metric. Query `key` |
 
-The screen reads the catalog, queries each metric it shows, and posts a charter draft to the list route. Agents use the MCP tools for the same records.
+The screen reads the catalog and queries each metric it shows. Agents use the MCP tools for the same records.
 
 ## Permissions
 
@@ -902,15 +1333,39 @@ Expected result when the metric is built: `ok` true, `availability` `available`,
 }
 ```
 
-Propose a charter only with `charter_propose_version`. The published row appears after the approval is accepted.
+Propose a charter with `charter_propose_version`. This one belongs to the Sales desk. `scope` and `accountable_role` are case-sensitive. `scope` is `company`, `CoS`, `CRO`, `COO`, `CPO` or `CCO`.
+
+```json
+{
+  "tool": "charter_propose_version",
+  "arguments": {
+    "slug": "sales",
+    "scope": "CRO",
+    "title": "Sales goals",
+    "owning_project_id": "desk-1",
+    "sections": [{ "kind": "vision", "body": "Three demos a week" }],
+    "measures": [
+      {
+        "metric_key": "cro.demos_held_weekly",
+        "metric_version": 1,
+        "period": "week",
+        "accountable_role": "CRO",
+        "target": 3
+      }
+    ]
+  }
+}
+```
+
+Expected result: `ok` true, a draft charter, and the `approval_id` of a pending card. The charter is published when a person approves the card.
 
 ---
 # source: /docs/cockpit/features/campaigns
 
 ---
 title: Campaigns
-description: The motions that group members, products, and ICP profiles.
-keywords: campaigns, motions, members, outbound, campaign_list, campaign_member_add
+description: The motions that group members, products, and ICP profiles, how to add people, and what stops an add.
+keywords: campaigns, motions, members, add contacts, sibling campaign, relationship, outbound, campaign_list, campaign_member_add
 section: features
 order: 7
 status: published
@@ -925,7 +1380,43 @@ Campaigns group a sales motion so members, products, and the ICP you are aiming 
 
 Open **Campaigns** (`/campaigns`). `campaign_type` is `outbound_marketing` or `internal_initiative`. Status is `draft`, `active`, `paused`, `completed`, or `archived`. People on the motion, and the intake queue, are on [Pipeline](/docs/cockpit/features/pipeline). Deals that belong to the motion are on [Deals](/docs/cockpit/features/deals).
 
-The list only calls the session API. A signed-in person can create a campaign through the entity route. Agents change membership, products, and ICP with the tools below.
+The list only calls the session API. A signed-in person can create a campaign and add people to it. Agents change membership, products, and ICP with the tools below.
+
+## Add people to a campaign
+
+You can add contacts that are already in Cockpit. Adding sends nothing.
+
+From the campaign:
+
+1. Open the campaign. Under **Members**, select **Add contacts**.
+2. Search by name, email, or company, and tick the people you want.
+3. Select **Add contact**. With more than one person ticked, the button shows the number, such as **Add 3 contacts**.
+
+From one person: open the contact, and under **Campaigns** select **Add to campaign**. Completed and archived campaigns are not in that list.
+
+New members start with the status `targeted`. Each person gets a result of their own, so one refusal does not stop the rest:
+
+| Result | Meaning |
+|---|---|
+| **added** | On the campaign |
+| A status, such as **targeted** or **disqualified** | Was already on the campaign. Nothing changed |
+| **not added** | Refused. The reason is next to it |
+
+When the reason is the person's or the company's [relationship](/docs/cockpit/features/contacts#relationship), there is a button to add that one person anyway. Cockpit records who did it and when.
+
+To add a company instead of a person, an agent calls `campaign_member_add` with `account_id`.
+
+## One campaign per company
+
+Two campaigns that aim at the same companies can end up contacting one company twice. You can name them as siblings. Someone whose company already has a member on a sibling is then refused, with "Someone at this company is already on a sibling campaign."
+
+This is off until you name the siblings, and there is no screen for it. An agent sets it with `entity_field_write`. The second [agent example](#agent-example) below has the call. Set it on both campaigns, so that it works in both directions.
+
+- The write replaces all of the campaign's `metadata`. A newsletter campaign keeps its Resend segment there, so do not use this on one. The reply holds the `previous` value, which you can write back.
+- Anyone from the company on the sibling counts, disqualified members too.
+- People who are already on both campaigns stay.
+- There is no button to add someone anyway. An agent can send `dual_membership_opt_in` as `true`.
+- It also switches on a check for duplicate accounts. If another account has the same company name or domain, the add is refused with "Someone at this company is already on this campaign", even when nobody is. [Merge](/docs/cockpit/features/accounts#link-or-merge) the two accounts first.
 
 ## Newsletter campaigns
 
@@ -939,7 +1430,8 @@ A campaign with a Resend segment is a newsletter campaign. Its page shows a **Se
 |---|---|---|
 | `campaign_list` | `campaigns:read` | List campaigns |
 | `campaign_members_list` | `campaigns:read` | Members of one campaign |
-| `campaign_member_add` | `campaigns:write` | Add a contact or an account |
+| `campaign_member_add` | `campaigns:write` | Add a contact or an account. `relationship_override` and `dual_membership_opt_in` pass a refusal |
+| `entity_field_write` | `graph:write` | Name sibling campaigns, in `metadata` |
 | `campaign_member_update` | `campaigns:write` | Change member status and merge SDR metadata |
 | `campaign_products_list` | `campaigns:read` | Products linked to the campaign |
 | `campaign_product_link` | `campaigns:write` | Link or unlink a product |
@@ -954,6 +1446,9 @@ A campaign with a Resend segment is a newsletter campaign. Its page shows a **Se
 | `GET` | `/cockpit/api/campaigns` | List on this screen |
 | `GET`, `POST`, `PATCH` | `/cockpit/api/campaigns/:id/sending-list` | Members and their place on the Resend segment, add members, set the segment id (admin) |
 | `POST` | `/cockpit/api/campaigns/:id/sending-list/check` | Compare with the segment. Read-only in Resend |
+| `POST` | `/cockpit/api/campaign-members` | Add contacts. Body: `campaign_id` and `contact_ids` |
+| `GET` | `/cockpit/api/campaigns/:id/member-candidates` | Search contacts to add. `?q=` |
+| `GET` | `/cockpit/api/contacts/:id/campaign-options` | Campaigns a contact can be added to |
 | `POST` | `/cockpit/api/entities/campaigns` | Create from a signed-in session |
 | `GET`, `PATCH`, `DELETE` | `/cockpit/api/entities/campaigns/:id` | Drawer read, update, delete |
 | `GET`, `POST` | `/cockpit/api/campaigns/:id/products` | Products on the campaign |
@@ -979,15 +1474,36 @@ Call `campaign_member_add` with the campaign and either a contact or an account,
 }
 ```
 
-Expected result: one member row. Listing with `campaign_members_list` returns that contact. Adding the same pair again does not create a second membership.
+Expected result: the `id` of the member row. Adding the same contact again with this tool returns an error and changes nothing.
+
+When the add is refused, nothing is saved and the answer says why:
 
 ```json
 {
-  "ok": true,
-  "campaign_id": "campaign-1",
-  "contact_id": "contact-1"
+  "skipped": true,
+  "verdict": "skipped_relationship",
+  "reason": "relationship=warm",
+  "relationship_level": "contact"
 }
 ```
+
+For a sibling campaign, the `verdict` is `skipped_sibling_campaign`.
+
+Name a sibling campaign with `entity_field_write`. Repeat it on the other campaign with the ids swapped.
+
+```json
+{
+  "tool": "entity_field_write",
+  "arguments": {
+    "table": "campaigns",
+    "id": "campaign-1",
+    "field": "metadata",
+    "value": { "sdr": { "sibling_campaign_ids": ["campaign-2"] } }
+  }
+}
+```
+
+Expected result: `applied` is true, with the `previous` metadata.
 
 ---
 # source: /docs/cockpit/features/pipeline
@@ -1010,13 +1526,13 @@ Pipeline shows who is in a motion, so a member, a prospect, and an inbound intak
 
 Open **Pipeline** (`/pipeline`). Three tabs:
 
-- **Members** — contacts or accounts on a campaign, with a member status.
+- **Members** — contacts or accounts on a campaign, with a member status. A `disqualified` member may have been taken off by a [relationship label](/docs/cockpit/features/contacts#what-it-blocks).
 - **Prospects** — CRM leads in the campaign motion.
 - **Intake** — inbound rows. This tab has no New button. It is a queue you read.
 
 This is not the deal board. Deal stages live on [Deals](/docs/cockpit/features/deals). The motion itself is a [Campaign](/docs/cockpit/features/campaigns).
 
-The screen only calls the session API. It reads one session route. Adding a member is `campaign_member_add`.
+The screen only calls the session API. It reads one session route and changes nothing. To add people, open the campaign or the contact: see [Add people to a campaign](/docs/cockpit/features/campaigns#add-people-to-a-campaign). An agent uses `campaign_member_add`. Only an agent can change a member's status, with `campaign_member_update`.
 
 ## MCP tools
 
@@ -1035,7 +1551,7 @@ The screen only calls the session API. It reads one session route. Adding a memb
 |---|---|---|
 | `GET` | `/cockpit/api/pipeline` | Members, prospects, and intake for this screen |
 
-The response is `{ "ok": true, "members": [], "prospects": [], "intake": [] }`. There is no POST on this route. Writes go through the member tools or the entity drawer.
+The response is `{ "ok": true, "members": [], "prospects": [], "intake": [] }`. There is no POST on this route. A person adds members with `POST /cockpit/api/campaign-members`, which the campaign and contact drawers use. An agent uses the member tools.
 
 ## Permissions
 
@@ -1279,7 +1795,7 @@ Expected result: no catalog row yet. A pending `product_create` card is filed. T
 ---
 title: Content
 description: Every newsletter, post and article with its status, and how an agent drafts one that a person approves.
-keywords: marketing content, content calendar, channels, status, read-only
+keywords: marketing content, content calendar, newsletter, unsubscribe, channels, status, read-only
 section: features
 order: 11
 status: published
@@ -1303,7 +1819,17 @@ Open **Content** (`/marketing-content`). The board is read-only. Filter by statu
 
 The approval covers exactly what the card shows. If the text, the audience or the time changes, it no longer counts and the item cannot be sent. The database checks this, so it holds for every way of writing the item.
 
-A newsletter needs a few settings first; see the Newsletter setup page of the self-host docs. An X post needs a connected X account; see the X setup page there. For a thread, one card covers every post, and they go out in the order they were drafted.
+An X post needs a connected X account; see the X setup page of the self-host docs. For a thread, one card covers every post, and they go out in the order they were drafted.
+
+### Newsletters
+
+On a new install newsletters are switched off, and nothing can go out until you set them up. `newsletter_setup_status` lists what is missing. The steps are on the Newsletter setup page of the self-host docs.
+
+- **Two jobs start off.** `resend-publisher-tick` sends approved issues. `newsletter-list-sync-tick` copies campaign members to the sending list. Turn them on under [Queues](/docs/cockpit/features/queues), or an agent asks with `background_job_propose` and an admin approves.
+- **Test first.** A new draft goes to your test recipient only. An issue for the whole list is refused until one test was sent.
+- **Asking too early.** While a setting is missing, `content_item_request_approval` answers `not_ready` with the list, and makes no card.
+- **Sign-ups.** Your website can add people who agreed to the newsletter. They join the default newsletter campaign.
+- **Unsubscribes.** Someone who unsubscribes, bounces or complains is marked on their contact and left out of every newsletter list. This needs the Resend webhook.
 
 ## MCP tools
 
@@ -1438,7 +1964,7 @@ Expected result: a draft version and a pending approval. The fit grid does not u
 ---
 title: Assets
 description: Marketing files with versions, so the bytes live once and the identity stays stable.
-keywords: assets, files, versions, marketing_asset_create, file_reserve, file_commit
+keywords: assets, files, versions, images, video, marketing_asset_create, marketing_media_publish, file_reserve, file_commit
 section: features
 order: 13
 status: published
@@ -1455,6 +1981,42 @@ Open **Assets** (`/assets`). You create an asset identity, then add versions tha
 
 The screen only calls the session API. Agents use the same file and asset tools, and the board shows the rows those tools write.
 
+## Put an image or video in a post
+
+Posts do not read from Assets. They read from a separate private store, and an agent copies a file there with `marketing_media_publish`:
+
+1. `file_reserve` with the hash, name, size, domain and family of the file.
+2. Upload the bytes to the returned `upload_url`.
+3. `file_commit`.
+4. `marketing_media_publish` with the `file_id` and a `dest_path`.
+5. Pass the returned `media_ref` in `media_refs` when you draft the post with `content_item_draft`.
+
+```json
+{
+  "tool": "marketing_media_publish",
+  "arguments": {
+    "file_id": "<file id>",
+    "dest_path": "images/january-launch.png"
+  }
+}
+```
+
+```json
+{
+  "ok": true,
+  "status": "created",
+  "storage_path": "images/january-launch.png",
+  "media_ref": { "storage_path": "images/january-launch.png", "mime": "image/png" }
+}
+```
+
+- **Files:** PNG, JPG, GIF, WebP or MP4, up to 15 MB. X has lower limits for some types.
+- **Path:** starts with `images/`, `memes/` or `video/`, lowercase, with the extension of the file type.
+- **Replacing:** a file already at that path is replaced, also when a scheduled post uses it. Pass `overwrite: false` to be refused with `exists` instead.
+- **Access:** a token with `marketing:media:write`, and a file that belongs to the token's owner.
+
+Copying a file does not post anything. The post still needs approval; see [Content](/docs/cockpit/features/content).
+
 ## MCP tools
 
 | Tool | Scope | Role |
@@ -1467,6 +2029,7 @@ The screen only calls the session API. Agents use the same file and asset tools,
 | `marketing_asset_list` | `files:read` | List assets |
 | `marketing_asset_get` | `files:read` | One asset and its versions |
 | `marketing_asset_set_current` | `files:write` | Point the asset at a version |
+| `marketing_media_publish` | `marketing:media:write` | Copy a committed image or video to where posts read it. Token only |
 | `file_link` | `files:write` | Link a file to a record |
 | `files_for_entity` | `files:read` | Files on a record |
 
@@ -1486,7 +2049,7 @@ The screen only calls the session API. Agents use the same file and asset tools,
 
 ## Permissions
 
-Token scopes come from one permission-set layer. Reads need `files:read`. Writes, including asset create and version add, need `files:write`. These writes are token-only on the MCP path. The screen uses the signed-in session.
+Token scopes come from one permission-set layer. Reads need `files:read`. Writes, including asset create and version add, need `files:write`. Copying media for posts needs `marketing:media:write`. These writes are token-only on the MCP path. The screen uses the signed-in session.
 
 Row access is RLS by creator. Admins see all rows. Members see their own.
 
@@ -1534,9 +2097,11 @@ unlisted: false
 
 Calendar shows what was held and what is coming, so a missing note becomes a proposal instead of a silent hole.
 
-Open **Calendar** (`/calendar`). Month, day, multi-day, and list are the same events. `/timeline` redirects here. The grid only calls one session route. Opening an event loads the fuller card. A gap action does not edit the event. It files a pending approval, and you resolve that card on [Approvals](/docs/cockpit/features/approvals).
+Open **Calendar** (`/calendar`). Month, day, multi-day, and list are the same events. `/timeline` redirects here. The grid only calls one session route. Opening an event loads the fuller card. A meeting with other people that has no brief before it, or no note after it, is marked as a gap.
 
-How meetings are extracted is in [Meetings and extraction](/docs/cockpit/features/meetings). This page is the screen.
+Known gap: the gap actions below are refused on a new install, because the screen is not registered to file cards.
+
+What an agent writes before a call is in [Pre-call briefs](/docs/cockpit/features/briefs). How meetings are extracted is in [Meetings and extraction](/docs/cockpit/features/meetings). This page is the screen.
 
 ## MCP tools
 
@@ -1558,7 +2123,7 @@ The grid itself has no MCP twin. Agents write meetings with the check-in tools, 
 | `POST` | `/cockpit/api/timeline/link` | Attach a note to an event |
 | `POST` | `/api/gap-action` | File a pending approval. Does not apply the action |
 
-Gap actions are `log-call`, `generate-brief`, `not-held`, and `exclude`. Each one inserts a pending card. Nothing is sent and no note is written until that card is approved.
+Gap actions are `log-call`, `generate-brief`, `not-held`, and `exclude`. Each one is meant to insert a pending card. On a new install it is refused, as described above.
 
 ## Permissions
 
@@ -1575,15 +2140,17 @@ Call `meeting_brief_checkin` with the calendar activity and the brief body.
   "tool": "meeting_brief_checkin",
   "arguments": {
     "calendar_activity_id": "cal-activity-1",
-    "run_id": "brief-run-1",
     "brief": {
-      "summary": "Confirm scope and the decision owner before the call."
+      "id": "contoso-kickoff",
+      "kind": "meeting",
+      "title": "Contoso kickoff",
+      "body": "Confirm scope and the decision owner before the call."
     }
   }
 }
 ```
 
-Expected result: the brief is stored on that calendar activity. Accounts, contacts, and deals are unchanged. A second call with the same `run_id` does not create a second brief.
+Expected result: the brief is stored on that calendar activity. Accounts, contacts, and deals are unchanged. A second call with the same brief `id` replaces the text. The full call is on [Pre-call briefs](/docs/cockpit/features/briefs#agent-example).
 
 ---
 # source: /docs/cockpit/features/work-items
@@ -2008,7 +2575,7 @@ Expected result: an open case on that account. `cases_list` with `status` `open`
 ---
 title: Users and members
 description: Workspace roles, invites, and what a member can do.
-keywords: users, members, roles, owner, admin, invite
+keywords: users, members, roles, owner, admin, invite, audit trail
 section: features
 order: 19
 status: published
@@ -2056,13 +2623,28 @@ Labels live on [Domains](/docs/cockpit/features/domains). They filter tasks and 
 
 [Permission sets](/docs/cockpit/features/permission-sets) can attach sets to a user. One permission layer covers the app and a signed-in user's API token. The person's permission set is that layer. Agent MCP tokens stay separate and keep the sets and extras on the token.
 
-**Status.** That attachment is behind `app_settings` key `feature.permission_sets_users`, which is on in production. A fresh database seeds it off. With it on, a user JWT on MCP holds the read floor plus the user's sets and profile. Tokens carry their own scopes. Details are in [Permissions and API keys](/docs/cockpit/reference/permissions).
+**Status.** On a new install this is off: sets and profiles given to a person are saved and logged, but give no access. To turn it on, run this in the SQL editor of your Supabase project:
+
+```sql
+update public.app_settings set value = 'true' where key = 'feature.permission_sets_users';
+```
+
+It applies to everyone at once, so check who holds which set first. With it on, a user JWT on MCP holds the read floor plus the user's sets and profile. Tokens carry their own scopes. Details are in [Permissions and API keys](/docs/cockpit/reference/permissions).
 
 ### Invite with a profile
 
 Every invite needs a **profile**. The invite form has no "none" option and no role picker. The person joins as a workspace `member` with that profile. Pick the profile on **Users**, or create one on [Permission sets](/docs/cockpit/features/permission-sets). To make someone an admin or owner, change their role after they join. A role never comes from a profile.
 
 An admin can change a member's profile at any time from the **Profile** column. If assigning the profile fails after the person is added, they stay a plain member and the screen shows a warning. Nothing widens on an error.
+
+### Change log for a person
+
+Open [Permission sets](/docs/cockpit/features/permission-sets) (`/settings/permission-sets`). Under **Users & grants**, choose **Manage** on the person's row. The **Audit trail** at the bottom of the drawer lists:
+
+- each invite, with its result
+- each permission set or profile given to the person or taken away, with the time and the email of the admin who did it
+
+Deactivating someone shows as their sets being revoked. Changes of workspace role are not listed. Only admins can read the log, and it cannot be edited there.
 
 ## Rows a member can see
 
@@ -2087,6 +2669,7 @@ No MCP tool invites, demotes, or deactivates a member. A personal access token c
 | Method | Path | Role |
 |---|---|---|
 | `GET`, `POST` | `/cockpit/api/users` | List members, or invite, change a role, or deactivate |
+| `GET` | `/cockpit/api/permission-sets/admin/audit?userId=<user id>` | The change log for one person. Admins only |
 
 `POST` is limited to an active workspace owner or admin. A member's call is rejected.
 
@@ -2124,8 +2707,8 @@ Expected result for an owner or admin: the workspace members and their roles (`o
 
 ---
 title: Connecting agents
-description: Runtimes, personal access tokens, and the MCP endpoint.
-keywords: agents, runtimes, mcp, webhooks, personal access tokens, dispatch
+description: Register an agent, let chytr wake it, start and watch its runs, and message it about its task.
+keywords: agents, runtimes, mcp, webhooks, personal access tokens, dispatch, instant task, sessions, cursor cloud, message agent, daily wake limit
 section: features
 order: 20
 status: published
@@ -2176,7 +2759,37 @@ On **Organization → Workforce → Agents**, create a runtime. Kinds:
 
 Give it a name and an endpoint URL. Paste the webhook secret once. A later edit that leaves the secret blank keeps the stored secret. Disable a runtime from the same screen when it should stop receiving work. `GET /cockpit/api/runtimes?all=1` includes disabled rows.
 
-**Instant task** on a runtime inserts a `todo` on that runtime's desk. With agent wake-ups on, that wakes it. With them off, the agent finds the task the next time it calls `task_claim`.
+## The agent page
+
+Select an agent's name on **Agents** to open it. Its page (`/agents/<id>`) shows the same.
+
+| Section | Shows |
+|---|---|
+| Header | Kind, enabled or disabled, health, and the agent's desk |
+| **Details** | Endpoint, whether a token is stored, and the agent's id |
+| **Health** | Wakes in the last 24 hours, how many failed, the last good one and the last error |
+| **Related** | Its tasks, work items, routines and desks, and its latest sessions |
+| **Recent activity** | Its tasks and runs, newest first. A run that is going on has a **live** label |
+
+A session link appears once the agent has reported its session. Until then the row says **awaiting check-in…**. **wake failed** means the call to the agent did not work.
+
+### Start a run
+
+1. On the agent page, select **Instant task**.
+2. Write a short title. Put everything the agent needs in the details, because it reads them as its full instructions.
+3. Select **Create todo**.
+
+The task goes to Todo on the agent's desk. With agent wake-ups on, that wakes the agent. With them off, the agent finds the task the next time it calls `task_claim`. The button is disabled for a disabled agent.
+
+### Watch a Cursor session
+
+This works for agents of the kind **Cursor Cloud** and needs a Cursor key, saved under [Integrations](/docs/cockpit/features/integrations). These steps have not been tested with a real Cursor account.
+
+Select **Open chat** next to a session. The page shows what the agent writes and does, and links to its task, work item and project. **Cursor ↗** opens the same session at Cursor. Without a key the page opens, but shows **Stream HTTP 400** instead of the agent's work.
+
+Known gap: you cannot answer from this page on a self-hosted install. The message box opens only when the run has finished, and nothing on an install tells chytr that it has. Answer at Cursor with **Cursor ↗**.
+
+Sessions of other agents open at their own provider.
 
 ## Let chytr wake your agent
 
@@ -2194,7 +2807,7 @@ These steps use a Claude Code routine. An agent can help with step 1 and tell yo
 4. **Turn on Agent wake-ups** on the same screen, and set your time zone there.
 5. **Try it.** Assign a small task to the agent and move it to Todo. **Last wake** shows whether the call worked.
 
-The API key needs `tasks:read`, `tasks:write`, `work:read`, `work:write`, `comments:read` and `comments:write`. Add `graph:write` for an agent that reads meeting notes. Leave `approvals:write` off, so the agent cannot approve its own work.
+The API key needs `tasks:read`, `tasks:write`, `work:read`, `work:write`, `comments:read`, `comments:write`, `agent_bus:read` and `agent_bus:write`. Without the last two the agent gets [messages](#message-an-agent-about-its-task) but cannot confirm them. Add `graph:write` for an agent that reads meeting notes. Add `graph:write` and `rag:read` for one that writes briefs before meetings. Leave `approvals:write` off, so the agent cannot approve its own work.
 
 For **Cursor Cloud**, save a Cursor key under Integrations and set a repository: for one agent on the Agents screen, or a default for all under Integrations. Without a repository the wake is refused and a card says so.
 
@@ -2203,6 +2816,8 @@ For **Cursor Cloud**, save a Cursor key under Integrations and set a repository:
 - **Agent wake-ups** is the master switch. Off means nothing is woken. It is the same switch as the job `ops-heartbeat-tick` on [Queues](/docs/cockpit/features/queues). An agent can ask for it with `background_job_propose`; a person approves.
 - **Disable** in an agent's row stops that one agent.
 - **Daily wake limit** is 20 per agent on a new install. Change it for all agents or for one. Empty means no limit. A call that failed counts too. Over the limit, work waits. The agent is woken after midnight in your time zone, or as soon as you raise the limit. One card tells you.
+
+There is no setting for how many tasks one agent works on at the same time. Each task that moves to Todo wakes it, also while it works on another one. The daily wake limit is what holds it back. To give an agent one task at a time, move the next one to Todo when the last is done.
 
 What happened while the master switch was off is not made up later. To wake an agent for a task that was moved to Todo in that time, move the task to Backlog and back to Todo.
 
@@ -2227,21 +2842,39 @@ One unbroken run by a cloud agent against an install it can reach over the inter
 
 When an agent checks in with `blocked`, its task moves to Stuck and the question goes to your **chief of staff agent**. That agent answers what it can and asks you the rest.
 
-A new install has no chief of staff agent. Choose one on **Escalations** (`/escalations`). Any registered agent can be it. Use a separate one from the agents that do the work, because an agent cannot escalate to itself.
+A new install has no chief of staff agent. Choose one on **Escalations** (`/escalations`). Until you do, a blocked task waits for you and [Notifications](/docs/cockpit/features/notifications) shows the question.
 
-- **Until you choose one,** a blocked task stays blocked and a card shows you the question. Answer it in a comment on the task and move the task to Todo.
-- **When you choose one,** the blocked tasks that are waiting go to it.
-- **It is woken** within about 6 minutes, or at once for a priority 1 task. One wake can cover several questions.
-- **It can** answer (the task returns to Todo with the answer, and its agent is woken), ask you (you get a card), or cancel the task.
+The whole path, the timers, and how to answer yourself are on [Escalations](/docs/cockpit/features/escalations).
 
-The job **Escalation wake-ups** turns itself on when agent wake-ups are on, one wake has worked and a chief of staff agent is chosen. If you pause it, it stays paused. If waking the agent fails three times, a card tells you and the escalation stays open.
+## Message an agent about its task
+
+You can tell an agent something while it works, without stopping it.
+
+1. Open the task and select **Messages**, then **Message agent**. Only admins see the button.
+2. Check the line that starts with **To**. It names the agent and the work item.
+3. Write the message and select **Send**.
+
+The agent gets the message with the answer to its next call to chytr. If nobody is working on the task, chytr tries to wake an agent for the message. That needs agent wake-ups.
+
+| State | Meaning |
+|---|---|
+| **Queued** | Not delivered yet |
+| **Delivered** | Handed to the agent, or a wake was requested for it |
+| **Acked** | The agent confirmed that it read the message |
+| **Escalated to CoS** | Not confirmed in time |
+
+If the agent does not confirm within 30 minutes, your chief of staff agent gets a priority 1 task with the message. If that task is still open 30 minutes later, you get a card in **Inbox**. Without a chief of staff agent you get a notification instead. Both times are set on [Escalations](/docs/cockpit/features/escalations#timers).
+
+Known gap: with agent wake-ups off, a message on a task nobody is working on says **Delivered**, although no agent was woken.
+
+A message does not answer a blocked task. See [Answer it yourself](/docs/cockpit/features/escalations#answer-it-yourself).
 
 ## How work arrives
 
 1. A task assigned to the runtime moves to `todo`.
 2. With agent wake-ups on, chytr calls the runtime and names the work item. With them off, the agent checks for work with `task_claim`, on its own schedule.
 3. The agent clocks in with `work_clock_in`. An agent that was woken calls `task_pickup` with its work item.
-4. `task_pickup` returns the task, the project comments, and acknowledges unread handoff comments.
+4. `task_pickup` returns the task with its comments and the desk's comments. It acknowledges the note of a [reassignment](/docs/cockpit/features/comments#handoffs-between-agents).
 5. The agent heartbeats with `work_heartbeat`, logs with `work_log`, and finishes with `work_item_checkin`, which closes the work item. Cockpit decides the task's next status.
 
 `/work-items` shows the lease. **Queues** shows the tick, in-progress work, and queue depth. **Logs** shows tick history. **Routines** (`/settings/routines`) is where you enable a scheduled or instant job and bind it to a runtime. A disabled routine does not mint work. On a self-hosted install a scheduled routine fires only while agent wake-ups are on. See [Queues](/docs/cockpit/features/queues).
@@ -2257,7 +2890,7 @@ The default on create is false. Set it true when a person must accept the result
 
 ## Comments
 
-Agents leave handoff notes with `comment_create` and drain them with `comment_list`, `comment_ack`, `comment_applied`, and `comment_dismiss`. People use the same comments on the task drawer. The comments inbox is `/comments`.
+Agents leave each other notes and handoffs as comments on a task. The inbox is `/comments`. See [Comments](/docs/cockpit/features/comments).
 
 ## Knowledge
 
@@ -2269,7 +2902,7 @@ The skill registry is [Knowledge](/docs/cockpit/features/knowledge). Creating a 
 
 ## Agent bus
 
-Runtimes that share a job can message each other with the `agent_bus_*` tools (scopes `agent_bus:read` and `agent_bus:write`). Subscribe, send or broadcast, read `agent_bus_inbox`, reply, and ack. This is separate from task comments.
+Runtimes that share a job can message each other with the `agent_bus_*` tools (scopes `agent_bus:read` and `agent_bus:write`). Subscribe, send or broadcast, read `agent_bus_inbox`, reply, and ack. Use this for a notice to several agents. For something about one task, use `message_send`.
 
 ## MCP tools
 
@@ -2284,8 +2917,12 @@ No MCP tool registers a runtime directly. An agent can ask with `agent_setup_pro
 | `task_claim` | `tasks:write` | Claim `todo` tasks for the runtime |
 | `task_pickup` | `tasks:write`, `comments:read` | Claim plus handoff comments |
 | `work_heartbeat` | `work:write` | Extend the lease |
-| `work_item_checkin` | `work:write` | Finish with an outcome and evidence; Cockpit moves the task |
+| `work_item_checkin` | `work:write`, `tasks:write` | Finish with an outcome and evidence; Cockpit moves the task |
 | `work_clock_out` | `work:write` | Release the lease of a run-log work item that has no task |
+| `work_set_session` | `work:write` | Report the session, so that the agent page can link to it |
+| `message_send` | `agent_bus:write` | Message the agent working on a task or work item |
+| `message_ack` | `agent_bus:write` | Confirm messages after reading them |
+| `message_list` | `agent_bus:read` | Messages of a task or work item, with their state |
 
 The bus tools are `agent_bus_subscribe`, `agent_bus_list_agents`, `agent_bus_broadcast`, `agent_bus_send`, `agent_bus_inbox`, `agent_bus_reply`, and `agent_bus_ack`.
 
@@ -2298,7 +2935,10 @@ The bus tools are `agent_bus_subscribe`, `agent_bus_list_agents`, `agent_bus_bro
 | `POST` | `/cockpit/api/runtimes/:id/disable` | Disable |
 | `POST` | `/cockpit/api/runtimes/:id/instant-task` | Insert a `todo` for the runtime. Wakes it when agent wake-ups are on |
 | `GET`, `PATCH` | `/cockpit/api/agent-wakes` | Master switch, time zone, hours, limits, repository per agent. Admin only |
+| `GET` | `/cockpit/api/runtimes/:id/summary` | Details, health, routines and work items of the runtime |
 | `GET` | `/cockpit/api/runtimes/:id/sessions` | Sessions for the runtime |
+| `GET`, `POST` | `/cockpit/api/tasks/:id/messages` | Messages on a task. Sending is admin only |
+| `GET` | `/cockpit/api/cursor-cloud/sessions/:id` | One Cursor session. `/stream` under it streams the run |
 | `POST` | `/api/mcp` | MCP JSON-RPC. Bearer token |
 | `GET` | `/api/mcp` | OAuth metadata hint. Not a JSON-RPC call |
 | `GET` | `/.well-known/oauth-protected-resource` | Public resource metadata |
@@ -2325,7 +2965,7 @@ Call `task_pickup` with the work item the runtime was given. An agent that was n
 }
 ```
 
-Expected result: the task, the project comments, and an acknowledgement of unread handoff comments. The call needs both `tasks:write` and `comments:read`. A runtime that was disabled on this screen does not receive new work.
+Expected result: the task with its comments and the desk's comments. The call needs both `tasks:write` and `comments:read`. A runtime that was disabled on this screen does not receive new work.
 
 ```json
 {
@@ -2339,8 +2979,8 @@ Expected result: the task, the project comments, and an acknowledgement of unrea
 
 ---
 title: Desks
-description: Projects as the home for tasks, shown as a team or as a list.
-keywords: desks, projects, org structure, tasks, workflow templates, routines
+description: The desk page and drawer, goals, knowledge, work and skills on a desk, and the notes agents keep there.
+keywords: desks, projects, org structure, desk page, desk memory, scratch pad, skills, tasks, workflow templates, routines
 section: features
 order: 21
 status: published
@@ -2353,11 +2993,61 @@ unlisted: false
 
 Desks are the projects work hangs on, so a task, a routine, and a workflow template all have a home.
 
-Open **Desks** (`/desks`). **Team** is the org view. **List** is the project table. `?view=team` or `?view=list` picks one, and the choice is remembered in the browser. A desk is a project row. Routines and workflow templates bind to a desk so scheduled work has somewhere to land.
+A desk is a project row. Its type, parent, status and customers, and how to close or merge one, are on [Projects](/docs/cockpit/features/projects).
 
-The screen only calls the project routes. A desk is still a project row. Desk memory is its own append-only table (`desk_memory`). The scratch pad is `projects.agent_state.scratchpad`. Agents pass `project_id` on tasks and templates, and `desk_id` (the same project id) on the desk tools below.
+Open **Desks** (`/desks`). **Portfolio** lists open commitments, **List** is the table of every project, and **Team** is the org tree. `?view=portfolio`, `?view=list` or `?view=team` picks one, and the choice is remembered in the browser. Portfolio, the desk page and the drawer described here need the New UI with the fuller Home, which a new install starts on. See [The New UI](/docs/cockpit/features/new-ui).
 
 Desk isolation is a convention, not a security boundary. An admin sees every desk. A member sees desks they own. The database does not bind a runtime to a single desk.
+
+## The desk page
+
+In **List**, select a desk's name to open its page (`/desks/<id>`). A Client project has no desk page, so its link opens the drawer.
+
+The top of the page is the brief: the desk's name, the desk it reports to, and **Needs attention**. That box shows the first of these that exists:
+
+1. a decision that waits on one of the desk's tasks, with a link to its card
+2. the desk's next outcome and its date
+3. the last confirmed outcome
+
+If there is none, it says **Nothing needs intervention**.
+
+| Tab | What it shows |
+|---|---|
+| **Overview** | Whether the desk has a published charter, and links to the charter editor, the org tree and the routines |
+| **Work** | **Owned here** (open tasks, including Backlog), **Waiting on others** (tasks here that wait for another desk's task), **Owed to others** (tasks here that another desk waits for), and **Scheduled next** |
+| **Capabilities** | The kinds of work the desk takes, when any are set up. A new install has none |
+| **Knowledge** | Desk memory from the last 30 days and pinned notes, pending decisions, the scratch pad, and notes |
+
+The page is read-only. **Quick view in drawer** opens the drawer, where you make changes.
+
+## The desk drawer
+
+Select a row in **List**, or a card in **Team**. The tabs are **Activity**, **In progress**, **Backlog**, **Chats**, **Sessions**, **Files**, **Knowledge** and **Agent tools**. **Edit desk** opens the fields. **Knowledge** here is read-only too. Change the scratch pad and memory in **Agent tools**.
+
+**Agent tools** lists the desk's routines, then **Desk tools**:
+
+| Desk tool | What it is for |
+|---|---|
+| **Work triage** | The desk's tasks as Now, Next and Done |
+| **Workflows**, **Scheduled templates** | Workflow templates and scheduled tasks on this desk |
+| **Approvals** | The desk's cards, with Approve and Reject. See [Approvals](/docs/cockpit/features/approvals) |
+| **Agents & routing** | The desk's default agent and whether its work can reach one |
+| **Scratch**, **Memory** | The scratch pad and desk memory. Read and write |
+| **Goals** | The desk's charters, each measure's value, target and status |
+| **Notes**, **Cases**, **Health** | Notes, support cases, and counts of what the desk holds |
+| **Close out**, **Cleanup** | End, delete, convert or merge the project. See [Projects](/docs/cockpit/features/projects) |
+
+## Goals on a desk
+
+A desk shows the published charters linked to it. A desk with none shows those of the nearest parent that has some, marked **Inherited from**. To link a charter to a desk, see [Goals](/docs/cockpit/features/goals#goals-on-a-desk).
+
+## Skills on a desk
+
+A skill can be attached to one desk. A skill attached to no desk is for every desk. Attached skills show as chips on the desk's card in **Team**, up to four. Select a chip to read the skill.
+
+An agent attaches one with `skill_create` or `skill_update`. Pass the desk as `project` (the project's slug) or `project_id`. If the slug does not exist, the skill is saved with no desk and the reply has a `project_warning`.
+
+To list a desk's skills, call `skill_list` with `project_id` and an empty `family`. Without `family`, the tool returns only approval skills. Add `enabled_only: false` to include drafts. Attaching a skill does not load it for an agent, so tell the agent to list the desk's skills first. See [Knowledge](/docs/cockpit/features/knowledge).
 
 ## MCP tools
 
@@ -2378,10 +3068,12 @@ Desk isolation is a convention, not a security boundary. An admin sees every des
 | `desk_memory_pin` | `projects:write` | Pin or unpin a memory row |
 | `desk_context_get` | `projects:read` | Scratch pad and memory together |
 | `task_pickup` | `tasks:write`, `comments:read` | Claim, comments, and `desk_context` |
+| `skill_list` | `approvals:read` | Skills on a desk. Filter `project_id` |
+| `skill_create`, `skill_update` | `skills:write` | Attach a skill to a desk with `project` or `project_id` |
 
 `entity_notes` is for entity and meeting notes. Desk memory is not written there. A daily job sets `archived_at` on unpinned rows older than 30 days. Pinned rows stay. A list does not archive. The session user is the actor. A caller-supplied user id is trusted only for the service client. The server stamps who wrote the pad. Memory rows do not take a caller-supplied runtime id.
 
-The scratch pad and the memory list are dedicated Scratch and Memory tabs on the project entity drawer. Admins and the desk owner can read and write them. Anyone else sees a no-access state. An empty scratch pad says so. An empty memory list says so.
+People read and write the scratch pad and memory in the desk drawer, under **Agent tools**, in **Scratch** and **Memory**. The desk page shows both, read-only. Admins and the desk owner can read and write them. Anyone else sees a no-access state. An empty scratch pad says so. An empty memory list says so.
 
 `workflow_apply` takes `context_project_id` for the desk the new tasks should land on.
 
@@ -2393,10 +3085,12 @@ The scratch pad and the memory list are dedicated Scratch and Memory tabs on the
 | `PATCH` | `/cockpit/api/projects/:id` | Update a project from the list or the team view |
 | `GET` | `/cockpit/api/org-structure` | Team view |
 | `GET`, `PATCH` | `/cockpit/api/entities/projects/:id` | Drawer read and update |
-| `GET`, `POST` | `/cockpit/api/projects/:id/desk` | Drawer scratch pad and desk memory |
+| `GET` | `/cockpit/api/projects/:id/page` | One tab of the desk page. Query `section` |
+| `GET` | `/cockpit/api/projects/:id/drawer` | Desk drawer |
+| `GET`, `POST` | `/cockpit/api/projects/:id/desk` | Drawer scratch pad, desk memory and goals |
 | `POST` | `/cockpit/api/entities/projects` | Create from a signed-in session |
 
-Project actions also live under `/cockpit/api/projects/:id` for child counts and for convert, delete, merge, owner, and undo-delete.
+The routes that delete, convert and merge are on [Projects](/docs/cockpit/features/projects#http-endpoints).
 
 ## Permissions
 
@@ -2510,8 +3204,8 @@ Expected result: the call succeeds when the set includes `approvals:read`. The s
 
 ---
 title: Accounts
-description: The company list, and how an agent proposes a company instead of inserting one.
-keywords: accounts, companies, crm, enrichment, entity_field_write, approval_create
+description: The company list, companies with two web domains, the relationship label, and account research by an agent.
+keywords: accounts, companies, crm, domain, alias, merge, relationship, enrichment, research, entity_field_write, approval_create
 section: features
 order: 23
 status: published
@@ -2528,13 +3222,78 @@ Open **Accounts** (`/accounts`). Search by name, domain, or slug. The drawer edi
 
 The screen only calls the session API. List, create, update, and merge go through the session API under the signed-in user, and row policies apply.
 
+## A company with two web domains
+
+An account has one **Domain**, and two accounts cannot have the same one. When a company uses a second domain, keep an account for each and link the second one under the main one.
+
+1. Tell your agent which account is the main one and which one belongs under it.
+2. The agent files a card. The [agent example](#agent-example) below has the call.
+3. Open **Inbox**, check that the main account is the right one, and approve the card.
+
+| After you approve | |
+|---|---|
+| Main account | Gets the other account's domain and name as aliases |
+| Contacts and email | Stay on the account they arrived on |
+| Accounts list | Still shows both accounts |
+| Research | Skips the linked account |
+| Relationship | Is not shared. Set it on each account |
+
+Links are one level deep: an account that is linked under another cannot have accounts under it. Do not use the link for a parent company and its subsidiaries. There is no field for that.
+
+Known gap: no screen shows the link, and no screen or tool removes it.
+
+### Link or merge
+
+Merge two accounts when they are the same company entered twice. The contacts, deals, projects, notes, and activities move to the account you keep, and the other account is removed. There is no undo.
+
+Known gap: **Merge…** in the drawer is refused on a new install, because the screen is not registered to file cards. Ask an agent to propose the merge with `approval_create`. The call is the same as in [Contacts](/docs/cockpit/features/contacts#agent-example), with `record_table` set to `accounts`.
+
+## Relationship
+
+**Relationship** says how you know the company: cold, warm, partner, customer, or personal. Select **Edit** in the drawer to set it, with a note if you want one. Anything except cold keeps everyone at the company out of outreach campaigns, unless a contact has a label of their own. The rules are on [Contacts](/docs/cockpit/features/contacts#relationship).
+
+## Account research
+
+An agent can look up a company and fill in the empty fields. There are two ways. Neither runs on a new install until you set it up.
+
+| | Your own agent | The Enrichment job |
+|---|---|---|
+| Who searches | Your agent, with its own web tools | chytr, through Exa and xAI |
+| Which companies | Every account never researched, or not in the last 30 days | Companies of people on an active campaign, or with a meeting in the next 7 days |
+| What it fills in | Industry, website, headquarters, employee and revenue range, summary, and notes | Industry, website, and summary. For the person: title, LinkedIn URL, and summary |
+| What it needs | An API key with `accounts:read` and `graph:write` | An xAI key and an Exa key |
+| Cost | Your agent's plan | Each search and model call is charged to your keys |
+
+A value a person typed is never replaced.
+
+### With your own agent
+
+1. The agent calls `accounts_due_for_enrichment`. It returns the accounts to research, oldest first, and how many there are in total.
+2. It researches one account.
+3. It saves the result with `entity_graph_checkin`. The second [agent example](#agent-example) below has the call.
+
+Two parts of that call matter:
+
+- `tier` set to `exact-slug` saves the fields at once. Use it only when the agent is sure it has the right company. Without a tier the change waits as a card.
+- `last_enriched_at` takes the account off the list for 30 days. Without it, the same account comes back on the next call.
+
+The answer lists `applied_fields`, and `skipped_lower_precedence` for the values it left alone. To do this every day, give the agent a [routine](/docs/cockpit/features/routines).
+
+### With the Enrichment job
+
+1. Open [Integrations](/docs/cockpit/features/integrations) and save an xAI key and an Exa key.
+2. Open [Queues](/docs/cockpit/features/queues), find `process-enrichment-jobs`, and choose **Resume**.
+
+The job runs every 15 minutes and makes at most 200 Exa searches a day. It looks a person up when they join a campaign. Lookups that were waiting while the job was off start when you turn it on, and they cost money too. If the search result is about a different company, nothing is saved.
+
 ## MCP tools
 
 | Tool | Scope | Role |
 |---|---|---|
-| `approval_create` | `approvals:write` | Propose a company. `item_type` `graph_entity_create`, `table` `accounts` |
+| `approval_create` | `approvals:write` | Propose a company (`item_type` `graph_entity_create`, `table` `accounts`), a link between two accounts (`graph_entity_link`), or a merge (`graph_entity_merge`) |
 | `entity_field_write` | `graph:write` | Write one field through provenance |
-| `accounts_due_for_enrichment` | `accounts:read` | Companies whose enrichment is stale |
+| `accounts_due_for_enrichment` | `accounts:read` | Companies to research: never done, or more than 30 days ago |
+| `entity_graph_checkin` | `graph:write` | Save the research on an account. `lane` is `account-enrich` |
 | `entity_get` | none (token still required) | Full card by search-entity id |
 | `entity_state_get` | none (token still required) | Read `agent_state` |
 | `entity_state_set` | `accounts:write` | Replace `agent_state` |
@@ -2553,7 +3312,7 @@ Do not call MCP `entity_create`. It returns deprecated and writes nothing.
 | `GET` | `/cockpit/api/accounts/search` | Picker lookup |
 | `POST` | `/cockpit/api/entities/accounts` | Create from a signed-in session. Provenance source is `human` |
 | `GET`, `PATCH`, `DELETE` | `/cockpit/api/entities/accounts/:id` | Drawer read, update, delete |
-| `POST` | `/cockpit/api/entities/accounts/:id/merge` | Merge into the keeper |
+| `POST` | `/cockpit/api/entities/accounts/:id/merge` | File a merge card. Refused on a new install, see [Link or merge](#link-or-merge) |
 
 ## Permissions
 
@@ -2591,13 +3350,80 @@ Expected result: a pending approval. The account row does not exist until a pers
 }
 ```
 
+Link a second web domain with `approval_create`. A person approves the card.
+
+```json
+{
+  "tool": "approval_create",
+  "arguments": {
+    "item_type": "graph_entity_link",
+    "item_id": "second-account",
+    "title": "Link Northwind Europe under Northwind",
+    "summary": "One company with two web domains.",
+    "on_approve": {
+      "kind": "entity_link",
+      "link": "account_canonical",
+      "master_account_id": "main-account",
+      "sub_account_id": "second-account"
+    },
+    "metadata": {
+      "match_evidence": { "note": "Both sites name the same company" },
+      "irac": {
+        "issue": "Do these two accounts belong to one company?",
+        "rules": ["A person confirms every link"],
+        "analysis": ["Both sites name the same company in the footer"],
+        "conclusion": "Link, and keep Northwind as the main account"
+      }
+    }
+  }
+}
+```
+
+Expected result: the id of a pending card. Nothing is linked until a person approves it.
+
+Save research with `entity_graph_checkin`.
+
+```json
+{
+  "tool": "entity_graph_checkin",
+  "arguments": {
+    "lane": "account-enrich",
+    "actor": "mcp",
+    "entities": [
+      {
+        "op": "update",
+        "table": "accounts",
+        "id": "account-1",
+        "tier": "exact-slug",
+        "fields": {
+          "industry": "Office supplies",
+          "website": "https://contoso.example",
+          "headquarters_city": "Lisbon",
+          "employee_count_range": "201-500",
+          "last_enriched_at": "2027-01-04T09:00:00Z"
+        }
+      }
+    ],
+    "notes": [
+      {
+        "entity_table": "accounts",
+        "entity_id": "account-1",
+        "body": "Sells office supplies to schools. Source: the About page."
+      }
+    ]
+  }
+}
+```
+
+Expected result: the saved fields under `applied_fields`, and `notes_created` is 1. Keep `actor` as `mcp`: a name that is not registered is refused when the call has to file a card.
+
 ---
 # source: /docs/cockpit/features/contacts
 
 ---
 title: Contacts
-description: People on accounts, and the approval an agent uses to propose one.
-keywords: contacts, people, crm, contact_intake, approval_create, notes
+description: People on accounts, one person with several addresses, the relationship label, and how an agent proposes a contact.
+keywords: contacts, people, crm, identities, merge, duplicate, relationship, cold outreach, contact_intake, approval_create, notes
 section: features
 order: 24
 status: published
@@ -2616,13 +3442,51 @@ Open **Contacts** (`/contacts`). The list and the drawer only call the session A
 
 When someone unsubscribes from your newsletter, their address bounces or they mark an issue as spam, the contact page shows a **Newsletter opt-out** with the date. It cannot be edited, and the person cannot be added to a newsletter list while it is there. Other campaigns do not check it. See the Newsletter setup page of the self-host docs.
 
+## One person with several addresses
+
+A contact has room for one **Email**. Someone with a second address, such as an old or private one, can end up in the list as two contacts. Merge the two.
+
+1. Tell your agent which contact to keep and which one to fold into it.
+2. The agent files a card. The second [agent example](#agent-example) below has the call.
+3. Open **Inbox**, check that the right contact survives, and approve the card.
+
+The contact you keep then has an **Identities** section with every address. The one you kept is marked **master** and the other **merged**. Select an address to open that record. The merged contact leaves the list, and its tasks, notes, activities, and campaign memberships move to the one you kept. Its address becomes an alias.
+
+There is no undo. Merge only when you are sure it is one person.
+
+Known gap: **Merge…** in the drawer is refused on a new install, because the screen is not registered to file cards. Use an agent, as above.
+
+Known gap: creating a contact by hand with a merged address is not stopped. You get a new, separate contact.
+
+## Relationship
+
+**Relationship** says how you know someone, and it keeps people you know out of cold outreach.
+
+| Value | Added to a campaign without a question |
+|---|---|
+| **Cold** (default) | Yes |
+| **Warm**, **Partner**, **Customer**, **Personal** | No |
+
+To set it, open the contact, select **Edit**, choose a **Relationship**, write a **Relationship note** if it helps, and select **Save**. Anything except Cold then shows as a label at the top of the drawer. An agent sets it with `entity_field_write`.
+
+An [account](/docs/cockpit/features/accounts#relationship) has the same field. The contact's own label counts first. If the contact has none, the account's label counts for everyone there. A contact has its own label as soon as someone changes the value or writes a note, even when the value stays Cold. So to allow one person at a partner company, leave that person on Cold and write a note, such as "Agreed to hear from us".
+
+### What it blocks
+
+- **Adding the person to a campaign.** The add is refused with the reason. A person can choose [Add anyway](/docs/cockpit/features/campaigns#add-people-to-a-campaign). An agent can send `relationship_override` with a reason. Both are recorded on the member.
+- **Campaigns they are already on.** When you set the label, memberships with the status `targeted` or `contacted` change to `disqualified` at once. A label on an account does this for everyone there without a label of their own.
+
+Going back to Cold does not undo that: the members stay disqualified. Members added with an override, and people who signed up for a newsletter themselves, are not changed.
+
+The label works on campaign membership only. It does not stop an email that you or an agent sends in another way.
+
 ## MCP tools
 
 | Tool | Scope | Role |
 |---|---|---|
-| `approval_create` | `approvals:write` | Propose a person. `table` `contacts`, type `graph_entity_create` |
+| `approval_create` | `approvals:write` | Propose a person (`table` `contacts`, type `graph_entity_create`) or a merge (`graph_entity_merge`) |
 | `contact_intake` | `contacts:write`, `accounts:write` | Create a contact and account from an intake payload that includes `email` |
-| `entity_field_write` | `graph:write` | Write one field through provenance |
+| `entity_field_write` | `graph:write` | Write one field through provenance, `relationship` included |
 | `entity_get` | none (token still required) | Full card by search-entity id |
 | `entity_state_get` | none (token still required) | Read `agent_state` |
 | `entity_state_set` | `contacts:write` | Replace `agent_state` |
@@ -2641,9 +3505,9 @@ Do not call MCP `entity_create`. It returns deprecated and writes nothing.
 | `GET` | `/cockpit/api/contacts` | List |
 | `POST` | `/cockpit/api/entities/contacts` | Create from a signed-in session. Provenance source is `human` |
 | `GET`, `PATCH`, `DELETE` | `/cockpit/api/entities/contacts/:id` | Drawer read, update, delete |
-| `POST` | `/cockpit/api/entities/contacts/:id/merge` | Merge into the keeper |
+| `POST` | `/cockpit/api/entities/contacts/:id/merge` | File a merge card. Refused on a new install, see [One person with several addresses](#one-person-with-several-addresses) |
 
-A duplicate email on create returns a conflict and names the contact that already holds it. The second row is not inserted.
+A duplicate email on create returns a conflict and names the contact that already holds it. An address that was merged into another contact does not count. The second row is not inserted.
 
 ## Permissions
 
@@ -2680,6 +3544,53 @@ Expected result: a pending card. No contact row until a person approves it. `lif
   "title": "Create contact: Jane Example"
 }
 ```
+
+Propose a merge with `approval_create`. `on_approve` must be an object, not a list.
+
+```json
+{
+  "tool": "approval_create",
+  "arguments": {
+    "item_type": "graph_entity_merge",
+    "item_id": "contact-to-remove",
+    "title": "Merge two records for Ana Silva",
+    "summary": "The same person with two addresses.",
+    "on_approve": { "kind": "entity_merge" },
+    "metadata": {
+      "merge_decision": {
+        "record_table": "contacts",
+        "winner_id": "contact-to-keep",
+        "loser_id": "contact-to-remove"
+      },
+      "match_evidence": { "note": "Same name and phone number" },
+      "irac": {
+        "issue": "Are these two contacts one person?",
+        "rules": ["A person confirms every merge"],
+        "analysis": ["The signature in both mailboxes has the same phone number"],
+        "conclusion": "Merge, and keep the work address"
+      }
+    }
+  }
+}
+```
+
+Expected result: the id of a pending card. Nothing merges until a person approves it.
+
+Set a relationship with `entity_field_write`.
+
+```json
+{
+  "tool": "entity_field_write",
+  "arguments": {
+    "table": "contacts",
+    "id": "contact-1",
+    "field": "relationship",
+    "value": "partner"
+  }
+}
+```
+
+Expected result: `applied` is true, with the `previous` value.
 
 ---
 # source: /docs/cockpit/features/activities
@@ -2774,7 +3685,7 @@ Expected result: one activity row. Calling again with the same `source` and `sou
 ---
 title: Meetings and extraction
 description: Headless extraction contract — review calls, thresholds, statuses, and how a proposal is filed.
-keywords: meetings, extraction, graph check-in, thresholds, calendar, activities
+keywords: meetings, extraction, graph check-in, thresholds, calendar, activities, desk, follow-up
 section: features
 order: 26
 status: published
@@ -2796,8 +3707,28 @@ Adjacent screens read the same rows. They are not the review contract:
 | [Calendar](/docs/cockpit/features/calendar) | Events. `/timeline` redirects here |
 | [Activities](/docs/cockpit/features/activities) | Ingested mail, calendar, meetings, and other activity |
 | [Meeting pipeline](/docs/cockpit/features/meeting-pipeline) | Health of the ingest lane |
+| [Pre-call briefs](/docs/cockpit/features/briefs) | What an agent writes before a meeting |
 | [KG Health](/docs/cockpit/features/kg-health) | Counts and extraction gaps |
 | [Approvals](/docs/cockpit/features/approvals) | The queue where extraction proposals wait |
+
+## Which desk a meeting belongs to
+
+Follow-up cards from a meeting go to a desk. Cockpit picks it when the card is filed, from the company in the meeting:
+
+1. It takes the account linked to the meeting. If there is none, it matches the attendees' email domains with the **Domain** of your accounts. Attendees come from the calendar event. Addresses at Gmail, Outlook, and similar providers do not count, and neither do accounts with the relationship `partner`.
+2. It looks for that account's client project. The project must be Active, have the classification `client`, and have the account as its **Client account**. If **Client account** is empty, **Account** counts.
+
+| What it finds | Desk |
+|---|---|
+| One client project for the company | That project |
+| No client project, or more than one | Your default project |
+| Several companies, or none it knows | Your default project |
+
+On a new install the default project is the one named Default. The card then suggests the desk's own agent. A project without an agent suggests you.
+
+To get a customer's follow-ups on the right desk, set the account's domain and give the customer one client project. See [Projects](/docs/cockpit/features/projects#who-the-work-is-for).
+
+To see the answer for one meeting, an agent calls `resolve_meeting_desk` with the meeting's `activity_id`. It returns the project, the suggested agent, and the rule that decided. It changes nothing. When a card landed on the wrong desk, approve it and move the task with `task_update`.
 
 ## MCP tools
 
@@ -2808,6 +3739,7 @@ Adjacent screens read the same rows. They are not the review contract:
 | `extraction_review_bulk` | `approvals:write` | `action_type`, `decision`, `note` (optional), `limit` (default 20, max 100) | `{ ok, action_type, decision, updated, results }`. `updated` is how many ids were resolved |
 | `extraction_threshold_set` | `approvals:write` | `action_type`, `threshold` (0 to 1) | `{ ok, action_type, threshold }` |
 | `extraction_metrics` | `approvals:read` | `days` (default 30) | One object per action type: `pending`, `approved`, `rejected`, `agent_agreed`, `total_resolved`, `agreement_rate` |
+| `resolve_meeting_desk` | `graph:write` | `activity_id` of a meeting or calendar event | `project_id`, `project_name`, `runtime_id`, `account_id`, `evidence` |
 
 Extraction is headless. These tools are the API. The screens above only show the rows the tools write.
 
@@ -2882,7 +3814,7 @@ An agent files a meeting with `meeting_graph_checkin` (scope `graph:write`). Req
 
 The call writes the activity, links, and notes, and returns a report with `run_id`, `activity_id`, `activity_inserted`, `applied_fields`, `flags_created`, `links_created`, `notes_created`, plus `lane`. Creates, and any update that touches identity fields, become pending approvals in that same call. A recognized auto-pass tier on a plain update applies immediately. `graph_checkin` is the deprecated alias and adds `deprecated: true` and `use_instead: meeting_graph_checkin`. `graph_checkin_revert` undoes one run by `run_id`.
 
-`meeting_brief_checkin` (scope `graph:write`) attaches a pre-call brief to a calendar activity. It does not change entities. Required: `calendar_activity_id` and `brief`.
+`meeting_brief_checkin` (scope `graph:write`) attaches a pre-call brief to a calendar activity. It does not change entities. See [Pre-call briefs](/docs/cockpit/features/briefs).
 
 `activity_create` (scope `activities:write`) upserts a single activity when you are not sending a whole meeting. The activity belongs to the person the key acts for. To attach it to a person or an account, call `mention_add` with `entity_type` `contact` or `account` and that record's id: it saves the mention and writes the activity's contact or account link, so the meeting shows under that record. The response says so with `link_written: true`. Prefer `meeting_graph_checkin` for a whole meeting: one call writes the meeting, its links, its notes and its follow-up cards together.
 
@@ -3102,7 +4034,7 @@ Expected result: the skill's title, summary, and markdown body when that slug ex
 ---
 title: Routines
 description: Scheduled and instant jobs bound to a runtime, separate from workflow templates.
-keywords: routines, jobs, cron, runtimes, schedules, ops jobs
+keywords: routines, jobs, cron, runtimes, schedules, routine_upsert, ops jobs
 section: features
 order: 29
 status: published
@@ -3136,14 +4068,42 @@ Turn on **Agent wake-ups** first; the steps are in [Connecting agents](/docs/coc
 
 If an enabled schedule does not run, you get one card with its name, the time and the reason: the scheduler had stopped, no agent was set, the project was closed, or the run came more than an hour late. A run that is up to an hour late still starts. The card closes by itself after the next good run, or when you switch the schedule or agent wake-ups off.
 
+## Instant routines from an agent
+
+An instant routine wakes an agent when a task on its desk moves to `todo`. You rarely need to make one: adding an agent on the Agents screen creates its routine, with a name that starts with `desk-pickup-`.
+
+An agent can create or change one with `routine_upsert`. It needs an admin's token with `routines:write`.
+
+- **To create:** `name` (lowercase letters, digits, `-` and `_`) and `command`. Without a command the call is refused.
+- **Optional:** `project_id` (the desk), `primary_runtime_id` (the agent), `prompt`, `enabled` and limits.
+- **It starts disabled** unless you pass `enabled: true`.
+- **To change:** call it again with the same `name`. Only the fields you pass change.
+- **No schedule:** a call with `schedule_cron` is refused with `not_instant`. Use `task_scheduled_create` for that.
+
+The tool lets you enable a routine that has no agent. Nothing is woken until you set `primary_runtime_id`.
+
+```json
+{
+  "tool": "routine_upsert",
+  "arguments": {
+    "name": "desk-pickup-research",
+    "command": "/desk-pickup",
+    "project_id": "<project id>",
+    "primary_runtime_id": "<agent id>",
+    "enabled": true
+  }
+}
+```
+
 ## MCP tools
 
-`routine_upsert` writes instant routines. After a routine inserts a `todo`, the agent uses the task and work tools:
+After a routine inserts a `todo`, the agent uses the task and work tools:
 
 | Tool | Scope | Role |
 |---|---|---|
 | `task_claim` | `tasks:write` | Claim the `todo` the routine minted |
 | `task_pickup` | `tasks:write`, `comments:read` | Claim plus the handoff comments |
+| `routine_upsert` | `routines:write` | Create or change an instant routine. Admin tokens only |
 | `task_scheduled_create` | `routines:write` | A different object: a cron on a task. Token only |
 | `task_scheduled_enable` | `routines:write` | Enable that scheduled task. Token only |
 
@@ -3158,7 +4118,7 @@ If an enabled schedule does not run, you get one card with its name, the time an
 
 ## Permissions
 
-Changing a routine requires an admin session. A personal access token cannot administer this screen. Task pickup still uses `tasks:write` from one permission-set layer. `routines:write` is token-only and applies to scheduled tasks, not to this registry. The older `schedules:write` scope no longer gates any scheduled-task tool.
+Changing a routine requires an admin session. A personal access token cannot call this screen's routes. Task pickup still uses `tasks:write` from one permission-set layer. `routines:write` is token-only. It covers scheduled tasks and, for an admin's token, instant routines through `routine_upsert`. The older `schedules:write` scope no longer gates any scheduled-task tool.
 
 Row access is RLS by creator. Admins see all rows. Members see their own.
 
@@ -3567,7 +4527,7 @@ Expected result: `{ "ok": true, "rows": [ ... ] }`. A row's gate is one of `auto
 ---
 title: Workflows
 description: Workflow templates, what a trigger does today, and how to run one.
-keywords: workflows, templates, triggers, workflow_apply, workflow_trigger, tasks
+keywords: workflows, templates, starters, triggers, workflow_apply, workflow_trigger, tasks
 section: features
 order: 34
 status: published
@@ -3586,6 +4546,22 @@ Open **Organization → Automations → Workflows** (`/settings/workflows`). You
 
 This screen is not **Decision flows**. Decision flows are a different object, on `/settings/decision-flows`.
 
+## Starters
+
+Choose **+ New workflow**, enter a name, pick a desk and pick a starter. A starter fills in the form, and you can change all of it. **Create draft** saves the template without firing it. **Create + live** switches it on.
+
+| Starter | What it fills in | When it is live |
+|---|---|---|
+| **Task chain** | One task, no trigger | Nothing starts by itself. Start it with `workflow_apply` |
+| **Calendar brief** | One task, and which meetings count | Creates one task for each meeting that comes near. See [Briefs before meetings](#briefs-before-meetings) |
+| **Notion extract** | One task, and a filter for Notion meeting notes | Does not create that task by itself. Matching notes are only recorded. For follow-ups from meeting notes, see [Notion meeting sync](/docs/cockpit/features/meeting-pipeline#notion-meeting-sync) |
+
+Before you go live with **Notion extract**:
+
+1. **Untick update.** It cannot be saved as it comes: the form says "Trigger has errors". In the Trigger section, next to On, untick **update** and save again.
+2. **Choose an assignee** for the task. It starts as you.
+3. **Rewrite the description.** It names a command (`/meeting-ingest-note`) that is not part of an install. Say in your own words what the agent should do. Keep the parts in double braces, such as `{{summary}}`; they are replaced with the details of the event.
+
 ## Applying a template
 
 `workflow_apply` (scope `workflows:write`) instantiates a template into tasks. In the product this is how a person or an agent starts the recipe against a project. Pass the template id and the context project (the desk the tasks should land on).
@@ -3601,13 +4577,24 @@ A template can carry a declarative trigger: a predicate, a JSON `input_schema`, 
 | `shadow_match` | Default. The predicate is evaluated and a `would_start` event is recorded. No tasks are created. `workflow_trigger_enable` applies this mode immediately |
 | `live` | The trigger may start the template, but only after a go-live approval. `workflow_trigger_enable` with `mode` `live` mints a pending card of type `workflow_trigger_go_live` and leaves `trigger_mode` unchanged until that card is approved. A second live request while the card is pending returns the same card. `activities` triggers and `engine=pgflow` refuse live and mint nothing |
 
-So a saved trigger does not start work until that template is live and the go-live card is approved. Inspect events with `GET /cockpit/api/workflows/<id>/trigger/events`. Dry-run with `POST …/trigger/dry-run`. Enqueue a manual run with `POST …/trigger`, or with MCP `workflow_trigger`.
+So a saved declarative trigger does not start work until that template is live and the go-live card is approved. Inspect events with `GET /cockpit/api/workflows/<id>/trigger/events`. Dry-run with `POST …/trigger/dry-run`. Enqueue a manual run with `POST …/trigger`, or with MCP `workflow_trigger`.
 
 `workflow_trigger_describe` returns the input contract for a template. Workspace for the trigger tools comes from the personal access token binding. Do not pass `workspace_id`. The caller needs a token bound to the template's workspace.
 
-Older activity-matching filters (`metadata.filter`) still exist on the classic enqueue path. New triggers should use the declarative trigger and input schema. Both can be present during this phase.
+Older activity-matching filters (`metadata.filter`) still work for calendar events: a live template with one creates its tasks when a matching event is saved or comes near. The Calendar brief starter uses this. New triggers should use the declarative trigger and input schema. Both can be present during this phase.
 
 `flow_start` and `flow_run_status` are the lower-level pgflow run controls (scope `workflows:write`). Use the template tools unless you are operating a registered flow slug directly.
+
+## Briefs before meetings
+
+The starter **Calendar brief** gives an agent one task for each meeting that comes near. The agent writes a brief, and it shows on the meeting in [Calendar](/docs/cockpit/features/calendar). What a brief is: [Pre-call briefs](/docs/cockpit/features/briefs). On a self-hosted install:
+
+- **Which meetings** decides what counts: how many days ahead, how many guests, which titles to leave out. All-day events, cancelled events and events you declined never count.
+- **Check my meetings** shows what the workflow would do with your next meetings. It creates nothing.
+- **State** turns it on and off. An agent cannot turn it on; it asks with `workflow_start_propose` and an admin approves the card.
+- A background job looks every 15 minutes, so a meeting gets its task when it comes near, not only when it is new. A meeting has one task. When it moves, the task and the brief move with it.
+
+These workflows run from the activity filter, not from the declarative trigger above. The self-host setup guide has every step.
 
 ## Scheduled tasks
 
@@ -3630,6 +4617,8 @@ Schedule-shaped and webhook-shaped triggers beyond the activity predicate, and a
 | `workflow_trigger_events` | `workflows:read` | Recent trigger events |
 | `workflow_trigger_test` | `workflows:read` | Dry-run against an existing row. Writes nothing |
 | `workflow_trigger_save` | `workflows:write` | Create or update a trigger. Saved disabled. Token only |
+| `calendar_brief_preview` | `workflows:read` | What a calendar workflow would do with the next meetings, and why not. Creates nothing |
+| `workflow_start_propose` | `approvals:write` | Ask an admin to turn on a calendar workflow. Token or OAuth |
 | `workflow_trigger_enable` | `workflows:write` | Enable, or set `shadow_match` now. `live` mints `workflow_trigger_go_live` and does not flip the mode. Token only |
 | `flow_start` | `workflows:write` | Start a registered flow by slug |
 | `flow_run_status` | `workflows:write` | Poll a run and its steps |
@@ -3641,6 +4630,7 @@ Schedule-shaped and webhook-shaped triggers beyond the activity predicate, and a
 | `GET`, `POST` | `/cockpit/api/workflows` | List or create templates |
 | `GET`, `PATCH` | `/cockpit/api/workflows/:id` | Read or edit |
 | `POST` | `/cockpit/api/workflows/:id/trigger` | Enqueue a trigger |
+| `GET` | `/cockpit/api/workflows/:id/calendar-preview` | What a calendar workflow would do now. Creates nothing |
 | `POST` | `/cockpit/api/workflows/:id/trigger/dry-run` | Validate without starting |
 | `GET` | `/cockpit/api/workflows/:id/trigger/events` | Trigger event log |
 
@@ -3680,8 +4670,8 @@ Expected result: the input contract for that template. `workflow_trigger` with a
 
 ---
 title: Integrations
-description: Connect Google, GitHub, and X for the workspace, plus Cursor Cloud.
-keywords: integrations, google, github, cursor, connect, revoke
+description: Connect Google, GitHub and X, and save the keys for Notion, Anthropic, xAI, Exa, Resend and Cursor Cloud.
+keywords: integrations, google, github, notion, anthropic, xai, exa, resend, cursor, connect, revoke
 section: features
 order: 35
 status: published
@@ -3694,9 +4684,41 @@ unlisted: false
 
 Integrations connect the providers Cockpit already knows how to sync, so mail, calendar, pull requests, and posts show up without pasting a secret into a prompt.
 
-Open **Integrations** (`/settings/integrations`). You can connect or disconnect Google, GitHub, and X, and store the Cursor Cloud settings the runtime uses. Disconnect revokes the stored connection. Connecting a provider does not create users and does not grant MCP scopes.
+Open **Integrations** (`/settings/integrations`). You can connect or disconnect Google, GitHub, and X, and save the keys for the other providers. Only an admin can use this screen. Disconnect revokes the stored connection. Connecting a provider does not create users and does not grant MCP scopes.
 
 Secrets stay on the server. The screen never returns a refresh token to the browser after connect. The page only calls the session routes below. There is no MCP tool that connects a provider. What Cockpit does with a connected GitHub, such as merging a task's pull requests when it closes, is on [GitHub](/docs/cockpit/features/github).
+
+### All, Active and Inactive
+
+There is one row per provider. The tabs **All**, **Active** and **Inactive** each show a count, and a search box filters the rows.
+
+Active means an account is connected or at least one setting is saved. It is not a health check. When a save moves a provider to the other tab, the screen says **Now active** or **Now inactive**.
+
+Google, GitHub and X connect with **Add account**. The others take their key on the row. A saved secret is never shown again, only its last four characters. **Edit** replaces a value and, on most settings, **Clear** removes it. **Generate**, where a row has it, makes a secret and shows it once.
+
+**OAuth signing**, under **Shared settings** on the All tab, protects account sign-ins. On its row choose **Configure**, then **Generate**, once before you add the first account.
+
+### Providers
+
+| Provider | Used for | What you save |
+|---|---|---|
+| Google | Gmail and Calendar, read-only | OAuth client ID and secret |
+| Notion | Meeting notes. The sync job starts off; see [Notion meeting sync](/docs/cockpit/features/meeting-pipeline#notion-meeting-sync) | Integration token, link of the meetings database |
+| Exa | Web search for the enrichment job (`process-enrichment-jobs`, starts off) | API key |
+| GitHub | Pull requests and repository access | OAuth client ID and secret, App ID, installation ID, private key, webhook secret |
+| Cursor Cloud | Running Cursor agents | User API key, default repository, default model, Cloud MCP PAT |
+| Chytr | Log drain | Base URL, API key, log sync key |
+| Anthropic | Claude models for Goose and the background jobs that use a model | API key |
+| xAI | Grok models, for example in search and ICP scoring | API key, management key |
+| X | Publishing approved posts and reading X | Client ID and secret |
+| Resend | Newsletters | API key, webhook signing secret, From address, Reply-to address, newsletter campaign, test recipient, signup secret |
+| Vercel, Instagram, TikTok | Nothing on a self-hosted install. The rows are there and save settings, but this release has no feature that uses them | Not needed |
+
+- **Anthropic:** the key is checked with Anthropic before it is saved. If it is rejected, or the check cannot run, nothing is saved and the current key stays.
+- **xAI:** the voice buttons do not read this key. They need `XAI_API_KEY` as an environment variable of the app.
+- **Resend:** saving the settings sends nothing. How a newsletter goes out is on [Content](/docs/cockpit/features/content#newsletters).
+
+To turn on a job that starts off, use [Queues](/docs/cockpit/features/queues).
 
 ### Google
 
@@ -3726,6 +4748,7 @@ No MCP tool connects or revokes an integration. The tools that read X are in [MC
 | `PATCH` | `/cockpit/api/integrations/x-posts` | Set the daily X post limit: `{ "daily_limit": 10 }` |
 | `POST` | `/cockpit/api/integrations/connect` | Start a provider connect |
 | `POST` | `/cockpit/api/integrations/revoke` | Disconnect a provider |
+| `GET`, `POST` | `/cockpit/api/integrations/credentials` | Which settings are saved, without the values; or set, clear or generate one |
 | `GET`, `POST` | `/cockpit/api/integrations/cursor` | Read or save Cursor Cloud settings |
 | `GET`, `POST` | `/cockpit/api/integrations/chytr` | Log-drain settings |
 | `POST` | `/cockpit/api/integrations/chytr/test` | Test the drain |
@@ -3733,7 +4756,7 @@ No MCP tool connects or revokes an integration. The tools that read X are in [MC
 
 ## Permissions
 
-The screen uses the signed-in session for the workspace. A personal access token cannot connect a provider. Permission sets do not include a provider-admin scope. After a provider is connected, data it syncs still follows RLS: admins see all rows, members see their own.
+The screen uses the signed-in session of an admin. A personal access token cannot connect a provider. Permission sets do not include a provider-admin scope. After a provider is connected, data it syncs still follows RLS: admins see all rows, members see their own.
 
 ## Agent example
 
@@ -4008,8 +5031,8 @@ Expected result: a pending card. Fields not in the contact shape are dropped, no
 
 ---
 title: KG Health
-description: Counts and extraction gaps for the knowledge graph, not the review queue.
-keywords: health, knowledge graph, extraction gaps, hygiene, counts
+description: Counts and extraction gaps for the knowledge graph, and panels for jobs, files, permissions and messages.
+keywords: health, knowledge graph, extraction gaps, hygiene, counts, jobs, queues, files, permissions, messaging
 section: features
 order: 39
 status: published
@@ -4026,7 +5049,52 @@ Open **KG Health** (`/health`). Tiles cover entity counts, hygiene, recent decis
 
 The meeting ingest lane has its own panel on [Meeting pipeline](/docs/cockpit/features/meeting-pipeline). Do not treat these counts as that lane's health.
 
-The screen only reads one session route. It does not write.
+The screen only reads. Nothing on it changes a job, a file or a permission.
+
+## The other panels
+
+### Job Liveness
+
+Counts of open alerts and failures, then a table of switched-off background jobs and a table of queues.
+
+> **Self-hosted installs:** the job that records findings is not included. The counts and **Open findings** stay at zero, so zero does not mean healthy. The **Disabled crons** and **Queues** tables are live. Jobs that ship switched off show as `UNEXPLAINED`, which is normal.
+
+In the Queues table, a depth that keeps growing or an old **Oldest** message means the job that empties the queue is off or failing. To see when a job last ran, or to turn one on, open [Queues](/docs/cockpit/features/queues).
+
+### Agent-fleet master tick
+
+Whether [agent wake-ups](/docs/cockpit/features/agents#let-chytr-wake-your-agent) are on, how many jobs the last tick started, how many it skipped because no agent is set, and the time since that tick. Only admins see it.
+
+### Deliverables health
+
+This panel covers stored files.
+
+| Tile | What it counts |
+|---|---|
+| unlinked deliverables | Files not linked to any record. Red when one is older than 48 hours |
+| broken storage paths | File records whose stored file is missing |
+| unregistered objects | Stored files that have no file record |
+| share/account divergence | Shares recorded with one account while the contact who got the file belongs to another |
+| stale reserved | Uploads started more than an hour ago and never finished |
+| bucket | Total size and number of files, with the largest families below |
+
+### Permissions
+
+| Tile | What it shows |
+|---|---|
+| lockout guard | `OK` when the owner still holds the admin set |
+| admin sentinel scopes | Must be 0. The admin set carries no scopes |
+| resolver scopes (owner) | How many scopes the owner has. 0 means the check is broken |
+| grants feature flag | `off` on a new install. Sets given to a person have no effect while it is off; see [Users and members](/docs/cockpit/features/users#permission-sets-on-a-person) |
+| insufficient_scope (24h) | Calls refused because the token lacked a scope. Amber above 25 |
+| grant events (24h) | Sets given or taken away. The log per person is on [Users and members](/docs/cockpit/features/users#change-log-for-a-person) |
+| this session is app-context | `yes` when you opened the page in the app |
+
+Problems are listed under **Findings**.
+
+### Messaging
+
+Messages to agents about their tasks: how many are not acknowledged yet, are queued, or were escalated, and a table per agent. The first tile is labeled **unacked > 30 min** but counts every message that was delivered and not acknowledged. Read the **Oldest** column for how long they have waited. Three tiles show how messages arrived in the last 24 hours: **piggyback** is with the agent's next tool call, **messenger** is through a separate messenger program, and **fresh run** is by waking the agent. "No messenger has reported yet" is normal if you do not run one. See [Message an agent about its task](/docs/cockpit/features/agents#message-an-agent-about-its-task).
 
 ## MCP tools
 
@@ -4037,6 +5105,11 @@ No MCP tool returns this page. `cockpit_get` (`cockpit:read`) includes knowledge
 | Method | Path | Role |
 |---|---|---|
 | `GET` | `/cockpit/api/health` | `{ "ok": true, "kb_health": { ... } }` |
+| `GET` | `/cockpit/api/job-liveness` | Job Liveness |
+| `GET` | `/cockpit/api/ops/jobs` | The master tick, for admins |
+| `GET` | `/cockpit/api/deliverables-health` | Deliverables health |
+| `GET` | `/cockpit/api/permission-health` | Permissions |
+| `GET` | `/cockpit/api/messaging-health` | Messaging |
 
 `kb_health` includes `entity_counts` or `hygiene.entity_counts`, `extraction_gaps` (`count` and `items`), and `decisions` (including `last_5`). Empty gaps mean nothing is waiting, not that the route failed.
 
@@ -4096,6 +5169,8 @@ The screen only reads one session route. It does not ingest a meeting and it doe
 
 ## Notion meeting sync
 
+**Not tested with a real Notion workspace.** The sync was tested on a clean local install against a stand-in for Notion's servers. If a step differs for you, please report it.
+
 The sync saves the notes from one Notion database as meetings in Cockpit. A note is saved once its Summary is filled in and nobody has edited it for 8 minutes. It never changes anything in Notion. It calls no paid model.
 
 ### What the database needs
@@ -4108,6 +5183,8 @@ The sync saves the notes from one Notion database as meetings in Cockpit. A note
 | `Event ID` or `Calendar Match` | Text | No. Links the meeting to its calendar event. |
 
 Column names are case-sensitive. Pages titled VOID are skipped.
+
+You do not need Notion's own AI meeting notes for this. Those record the call and write the transcript and the summary, and Notion includes them only in some paid plans: at the time of writing, Business and Enterprise. See [Notion's help page](https://www.notion.com/help/ai-meeting-notes). The sync saves any page in the database that has its `Summary` filled in, so notes you type yourself or paste from another notetaker work too. The rest of the page is saved with it.
 
 ### Set it up
 
@@ -4292,7 +5369,7 @@ The screen only calls the session API. Agents do not administer the tick. They c
 
 ## Background jobs on a self-hosted install
 
-The **System queues** table lists every background job with its schedule, its last run and whether it is on. 18 jobs start on. 13 start off, because they cost money, send email, post to X or need a choice from you first.
+The **System queues** table lists every background job with its schedule, its last run and whether it is on. 19 jobs start on. 13 start off, because they cost money, send email, post to X or need a choice from you first.
 
 The jobs that start off:
 
@@ -4328,7 +5405,7 @@ All of them except the Notion sync can cost money, send email, post to X or hand
 | `background_job_propose` | `approvals:write` | Ask an admin to turn one job on |
 | `cron_status` | `work:read` | Recent runs and failures, including failed calls to functions |
 
-No MCP tool reads the ticks or leases on this screen. The agent-facing lease tools are `work_status` (`work:read`) and `work_heartbeat` (`work:write`). They describe one lease, not the operator snapshot on this screen.
+No MCP tool reads the ticks or leases on this screen. The agent-facing lease tools are `work_status` (`work:read`) and `work_heartbeat` (`work:write`). They describe one lease, not the live state on this screen.
 
 ## HTTP endpoints
 
@@ -4471,6 +5548,675 @@ Expected result: the line is appended and the lease heartbeat moves forward. The
 ```
 
 ---
+# source: /docs/cockpit/features/projects
+
+---
+title: Projects
+description: Set a project's type, parent, status and customers, then close it out, delete it, turn it into a task or merge it.
+keywords: projects, portfolio, project type, parent, close out, merge project, convert to task, delete project, end customer, bill-to
+section: features
+order: 44
+status: published
+unlisted: false
+---
+
+# Projects
+
+## What it does
+
+A project holds the tasks for one piece of work or one team. A project and a desk are the same record: [Desks](/docs/cockpit/features/desks) covers the desk page and what agents keep there, and this page covers the project's own fields and how a project ends.
+
+Open **Organization → Workspace → Projects** (`/projects`). It opens the Desks screen in the **Portfolio** view. **Organization → Workforce → Desks** opens the same screen.
+
+These steps use the New UI with the fuller Home, which a new install starts on. See [The New UI](/docs/cockpit/features/new-ui).
+
+## The three views
+
+| View | What it shows |
+|---|---|
+| **Portfolio** | Open commitments to customers and teams |
+| **List** | Every project in a table, with search and filters for domain, status and type. It starts on **Active**. Change a status in its row |
+| **Team** | The projects as a tree. Set a parent or a type on each card |
+
+In **List**, select a row anywhere except the project's name to open its drawer. The name opens the desk page. A Client project has no desk page, so its name opens the drawer too.
+
+### Portfolio
+
+Portfolio lists projects with the status Active or Stuck. Of those, it shows:
+
+- every **Client** project
+- each **Team** project that has an outcome with the status `committed` or `in_progress`
+
+**Include closed** adds Client and Team projects that are Paused, Completed or Cancelled. A project with no type never appears, so set the type first.
+
+Each row shows the project, its lead desk (the nearest **Role** project above it), its customer, the next outcome and its date, and a health label. The customer comes from the **Client account** field, not from **Account**. An agent adds outcomes with `outcome_create`.
+
+Known gap: health reads **Unknown** on every project, and the accepted count stays at 0/0. Health is worked out from an outcome's required deliverables, and no screen or tool records those yet.
+
+## Create a project
+
+1. Open Desks and select **List**.
+2. Select **+ New project**.
+3. Enter a name. The status, dates, classification, accounts, deal and campaign are optional.
+4. Select **Create**.
+5. Open the new project and set its type and parent. The create form does not have them.
+
+The first admin's project is created at once. A project made by anyone else, or by an agent, becomes a card in **Inbox**, and the project exists once the card is approved. The form closes without saying so, so look in **Inbox** if the project is not in the list. A project approved this way belongs to the first admin.
+
+## Type, parent and status
+
+Open the project's drawer and select **Edit desk**. Change the fields and select **Save**.
+
+| Type | Use it for |
+|---|---|
+| **Root** | The top of the tree. It has no parent, and only one Root can be active. A new install has one, named Default |
+| **Role** | A lasting function, such as Sales or Delivery |
+| **Team** | A group or a piece of internal work |
+| **Client** | Work for a customer |
+| **Drone** | The desk of a single agent |
+
+**Parent (master)** places the project under another one. A project cannot sit under itself or under a project below it, and the tree can be eight levels deep. A desk with no goals of its own shows the goals of the nearest parent that has some. See [Goals](/docs/cockpit/features/goals).
+
+| Status | Meaning |
+|---|---|
+| **Active** | Work is going on. New tasks can be added only to an Active project |
+| **Paused**, **Stuck** | On hold. Existing tasks stay as they are |
+| **Completed**, **Cancelled** | Closed. Needs an end date |
+
+Choosing **Completed** or **Cancelled** in the list is refused when the project has no end date. Use [Close out](#close-out), which sets the status and the end date together.
+
+## Who the work is for
+
+**Edit desk** has separate fields for the companies around a project.
+
+| Field | Meaning |
+|---|---|
+| **Account** | The company that contracted you |
+| **Client account** | The customer Portfolio shows |
+| **End customer** | Who receives the work, when that is not the account |
+| **Bill-to** | Who receives the invoice, when that is not the account |
+
+Leave **End customer** and **Bill-to** empty when they are the same as the account. Empty means "same as the account", not "unknown".
+
+For example, Northwind contracts you for work that Contoso receives and Fabrikam pays for. Set **Account** to Northwind, **End customer** to Contoso and **Bill-to** to Fabrikam.
+
+## Close, delete, convert or merge
+
+| Action | Use it when | The tasks | Can you undo it |
+|---|---|---|---|
+| **Close out** | The work is finished or stopped | Stay on the project | Yes, set the status back |
+| **Delete** | The project was a mistake and is empty | There are none | Yes |
+| **Convert to task** | It is too small to be a project | Move to the project you pick | Only the project, not the move |
+| **Merge** | Two projects are the same work | Move to the project you keep | No |
+
+Merge goes through an agent on a new install. The other three start in the same place. Open the project's drawer, select **Agent tools**, and scroll to **Desk tools**.
+
+Known gap: after each of these actions the drawer goes back to **Activity** and does not show the result, even when the action was refused. Open **Agent tools** again, or check the list, to see what happened.
+
+### Close out
+
+1. Open **Close out**.
+2. Choose **Completed** or **Cancelled**.
+3. Check the end date. It starts on today's date in UTC.
+4. Select **Close project**.
+
+Open tasks are not closed. They keep their status and stay on the project, so finish, cancel or move them yourself. No new task can be added.
+
+To reopen the project, set its status to **Active**. The end date stays until you clear it.
+
+### Delete
+
+1. Open **Cleanup** and select **Delete…**. A table shows what the project holds.
+2. Enter a reason if you want one kept.
+3. Tick the box and select **Soft-delete this project**.
+
+Delete is refused while the project holds tasks, work items, notes, activities, files, routines, mentions or scorecards. Finished tasks count too. To get rid of the project, convert or merge it, which moves what it holds. To keep the record, close it out.
+
+A deleted project is hidden, not erased. Its status becomes Cancelled. Projects under it are not counted, and they keep it as their parent, so move them first.
+
+To bring it back, set the list to **Cancelled**, open the project, then select **Agent tools → Cleanup · culled → Undo delete**. It returns with the status it had before.
+
+### Convert to task
+
+1. Open **Cleanup** and select **Convert to task…**.
+2. Choose the **Target project**. It must be Active.
+3. Set the priority, from 1 to 5, and the domain.
+4. Under **Leave this project as**, choose what happens to the old project.
+5. Tick the box and select **Convert to a backlog task**.
+
+You get one new task on the target project, in Backlog, with the old project's name. The old project's tasks, work items, notes, activities and files move to the target project. They do not go under the new task. Desk memory, attached skills and projects below the old one stay with it.
+
+| Leave this project as | Result |
+|---|---|
+| **cancelled** (default) | Hidden, the same as a delete. **Undo delete** brings the project back |
+| **completed**, **paused** or **active** | Stays in the list. There is no undo |
+
+Undo brings back the project only. The tasks stay on the target, and so does the new task.
+
+### Merge
+
+Known gap: **Merge…** in the drawer does not work on a new install. It is refused because the screen is not registered to file cards. Ask an agent to propose the merge instead. The second [agent example](#agent-example) below has the call.
+
+1. Tell the agent which project to keep and which one to remove.
+2. The agent files a card. Nothing changes yet.
+3. Open **Inbox**, check that the right project survives, and approve the card.
+4. Check that the removed project is gone from the list.
+
+Approving moves the tasks, work items, notes, activities, files and routines to the project you keep. Its empty fields are filled from the other project: accounts, deal, campaign, classification, dates, repository, end customer and bill-to. A field that already has a value is not changed. The removed project's name becomes an alias of the one you keep. Then the other project is deleted, and there is no undo.
+
+Two things are not carried over. Projects under the removed one are left with no parent. Skills attached to it are left attached to no desk, which makes them skills for every desk.
+
+Known gap: the merge fails when the removed project has desk memory, or when a deal, case, outcome or workflow template is linked to it. The card still shows as approved, both projects stay, and nothing moves. Desk memory cannot be deleted, so convert or close out such a project instead.
+
+## MCP tools
+
+| Tool | Scope | Role |
+|---|---|---|
+| `approval_create` | `approvals:write` | Propose a new project (`item_type` `project_create`) or a merge (`graph_entity_merge`). Both become cards |
+| `entity_field_write` | `graph:write` | Write one project field |
+| `task_list` | `tasks:read` | Tasks on a project. Filter `project_id` |
+| `task_update` | `tasks:write` | Move a task to another project with `project_id` |
+| `outcome_create` | `engagement_outcomes:write` | Add an outcome, which Portfolio shows |
+
+Do not call MCP `entity_create`. It returns deprecated and writes nothing. There is no tool to delete or convert a project. A person does that in the app.
+
+## HTTP endpoints
+
+| Method | Path | Role |
+|---|---|---|
+| `GET` | `/cockpit/api/projects` | List view. `include_inactive=1` adds cancelled projects |
+| `GET` | `/cockpit/api/projects/portfolio` | Portfolio view. Filters `health`, `include_closed`, `q` |
+| `POST` | `/cockpit/api/entities/projects` | Create a project |
+| `PATCH` | `/cockpit/api/projects/:id` | Change fields. Close out sends `status` and `end_date` together |
+| `GET` | `/cockpit/api/projects/:id/child-counts` | What the project holds |
+| `POST` | `/cockpit/api/projects/:id/delete` | Soft delete, with an optional `reason` |
+| `POST` | `/cockpit/api/projects/:id/undo-delete` | Undo a delete |
+| `POST` | `/cockpit/api/projects/:id/convert` | Convert to a task |
+| `POST` | `/cockpit/api/projects/:id/merge` | File a merge card |
+
+## Permissions
+
+The screen uses the signed-in session. Row access is RLS by creator. Admins see all projects. Members see their own.
+
+Delete, undo and merge are for admins. A member can close out or convert a project they own. A convert needs access to both projects.
+
+## Agent example
+
+Propose a project with `approval_create`. `classification` is `internal`, `client` or `partner`. The metadata fields shown are all required.
+
+```json
+{
+  "tool": "approval_create",
+  "arguments": {
+    "item_type": "project_create",
+    "title": "Create project: Portal rebuild",
+    "summary": "A new internal project under Delivery.",
+    "table": "projects",
+    "fields": {
+      "name": "Portal rebuild",
+      "classification": "internal",
+      "project_type": "team",
+      "parent_id": "desk-1"
+    },
+    "metadata": {
+      "scope_of_work": "Rebuild the customer portal",
+      "requesting_source": { "kind": "manual" },
+      "proposed_binding": { "none_yet": true },
+      "irac": {
+        "issue": "Does the portal rebuild need its own project?",
+        "rules": ["A person approves every new project"],
+        "analysis": ["The work has several tasks and its own end date"],
+        "conclusion": "Create it under Delivery"
+      }
+    }
+  }
+}
+```
+
+Expected result: the id of a pending card. The project exists once a person approves it.
+
+Propose a merge with `approval_create`. Give the ids of both projects. `on_approve` must be an object, not a list. With a list, the card is filed but approving it does nothing.
+
+```json
+{
+  "tool": "approval_create",
+  "arguments": {
+    "item_type": "graph_entity_merge",
+    "item_id": "project-to-remove",
+    "title": "Merge Northwind rollout into Northwind onboarding",
+    "summary": "Both projects track the same rollout.",
+    "on_approve": { "kind": "entity_merge" },
+    "metadata": {
+      "merge_decision": {
+        "record_table": "projects",
+        "winner_id": "project-to-keep",
+        "loser_id": "project-to-remove"
+      },
+      "match_evidence": { "note": "Same account, same tasks" },
+      "irac": {
+        "issue": "Are these two projects the same work?",
+        "rules": ["A person confirms every merge"],
+        "analysis": ["Both were opened for the same account in the same week"],
+        "conclusion": "Merge, and keep Northwind onboarding"
+      }
+    }
+  }
+}
+```
+
+Expected result: the id of a pending card. Nothing merges until a person approves it.
+
+---
+# source: /docs/cockpit/features/escalations
+
+---
+title: Escalations
+description: What happens when an agent is blocked, from its question to your answer, and the timers and agent you can choose.
+keywords: escalations, blocked, stuck, chief of staff, cos, needs_joe, escalation wake-ups, timers, reassign, resolve
+section: features
+order: 45
+status: published
+unlisted: false
+---
+
+# Escalations
+
+## What it does
+
+An agent that cannot continue asks one question and stops. Its task moves to **Stuck**. The question goes to your **chief of staff agent**, which answers it, asks you, or cancels the task.
+
+An escalation is a task of its own, named `Escalation (blocked): <task title>`. A task has at most one open escalation.
+
+Two other things start one:
+
+- Someone moves a task to **Stuck** by hand.
+- A task waits too long for an agent to pick it up. On a new install that is 168 hours. See [Timers](#timers).
+
+The screen is **Organization → Departments · Operations & Product → Escalations** (`/escalations`). Only admins can use it.
+
+## Set it up
+
+A new install has no chief of staff agent, and the job that wakes it is off.
+
+1. Add two agents under **Agents**: one that does the work and one that answers. An agent cannot escalate to itself. See [Let chytr wake your agent](/docs/cockpit/features/agents#let-chytr-wake-your-agent).
+2. On **Escalations**, choose the answering agent under **Runtime** and select **Save**.
+3. On **Agents**, turn on **Agent wake-ups**.
+4. Assign a small task to an agent and move it to Todo. **Last wake** on **Agents** shows whether the wake worked. One has to work before escalations can wake anyone.
+
+The job **Escalation wake-ups** (`escalation-dispatch-debounce` on [Queues](/docs/cockpit/features/queues#background-jobs-on-a-self-hosted-install)) then turns itself on. You do not need to switch it. If you pause it, it stays paused until you choose **Resume** in its row on Queues.
+
+Until all four steps are done, **Agents** shows what is missing at the bottom of the wake-ups section.
+
+## From question to answer
+
+1. **The agent asks.** It checks in with the outcome `blocked` and one specific question. The task moves to Stuck.
+2. **The escalation appears** under **Open escalations** and on **Home**, assigned to the chief of staff agent.
+3. **That agent is woken.** For a task with priority 1 this happens at once, otherwise within about 6 minutes. One wake can cover several questions.
+4. **It decides:**
+
+   | Outcome | What happens |
+   |---|---|
+   | It answers | The task goes back to Todo with the answer as a comment, and its agent is woken |
+   | It asks you | You get a card in **Inbox**, named `CoS needs your call: …`. The task stays Stuck |
+   | It cancels | The task is cancelled, with the reason as a comment |
+
+5. **If it asked you, answer the card.** The card has one button per answer if the agent offered answers, otherwise **Approve** and **Reject**. The chief of staff agent is woken with your decision. It passes the answer on, usually within about 6 minutes, and the task goes back to Todo.
+6. **The first agent continues.** It reads the answer in the task's comments.
+
+While a question waits for you, it is not in the **Open escalations** table. It is in the Inbox.
+
+CoS on the screen and on cards is short for chief of staff.
+
+### Answer it yourself
+
+You can answer any open escalation without waiting for the agent:
+
+1. In **Open escalations**, select **Resolve…** in the row.
+2. Write the answer under **Resolution note**.
+3. Select **Resolve**.
+
+The task goes back to Todo with your note as a comment, and its agent is woken.
+
+### With no chief of staff agent
+
+The task stays Stuck, and [Notifications](/docs/cockpit/features/notifications) shows the question. It is not a card in the Inbox. You can:
+
+- **Choose an agent** on Escalations. Every blocked task that is waiting goes to it.
+- **Answer it yourself.** Open the task and select **Actions → Edit task**. Add the answer to the description and save. Then select **Actions → Override move**, choose **Todo** and confirm.
+
+Known gap: the notification says to answer on the task, but the task drawer has no comment box. Use the description. Do not use **Message agent** for this: that message goes to a separate run, and the run that continues the task does not get it.
+
+## The Escalations screen
+
+**Open escalations** has one row per question the chief of staff agent still has to deal with. Questions that wait for you are in the Inbox instead.
+
+| Column | Shows |
+|---|---|
+| **Escalation**, **Parent** | The escalation and the blocked task. Both open the task |
+| **CoS runtime** | The agent it is assigned to |
+| **Status** | `todo` until the agent picks it up, then `doing` |
+| **Age** | Time since it was asked |
+| **Ask** | The question |
+
+**Home** lists the escalations of the last seven days with counts, among them how many were resolved and how many are still blocked.
+
+### Choose another agent
+
+Choose the new agent under **Runtime** and select **Save**. New questions go to it. Open ones stay with the old agent, unless you:
+
+- tick **Reassign currently open escalations to the new CoS** before you save, which moves them all, or
+- select **Reassign to current CoS** in one row. The button shows only on rows that belong to another agent.
+
+Moved escalations go back to `todo`, and the new agent is woken for them.
+
+## Timers
+
+| Field | New install | What it does |
+|---|---|---|
+| **Pending check-in escalate (hours)** | 168 | Work that no agent picked up in this time moves its task to Stuck |
+| **Unacked message → CoS (minutes)** | 30 | A message to an agent that it did not confirm goes to the chief of staff agent |
+| **Unacked message → you (minutes)** | 30 | If that does not help either, you get a card after this further time |
+
+The last two are about [messages to an agent](/docs/cockpit/features/agents#message-an-agent-about-its-task).
+
+The timers have no button of their own. **Save** under **Chief of staff agent (CoS)** saves them too. It stays disabled until an agent is chosen there.
+
+## When the agent cannot be woken
+
+After three failed tries, a notification tells you, with the last error. The escalation stays open. Fix the agent under **Agents**, or answer it yourself.
+
+## MCP tools
+
+| Tool | Scope | Role |
+|---|---|---|
+| `work_item_checkin` | `work:write`, `tasks:write` | `blocked` asks. `unblocked`, `needs_joe` and `cancel` answer an escalation |
+| `task_get` | `tasks:read` | Read the blocked task |
+| `task_list` | `tasks:read` | Find other open escalations |
+
+`needs_joe` means "ask the person". It is only the name of the outcome. To offer answers as buttons, the agent sends them as `options` in `evidence`.
+
+Only the chosen chief of staff agent can answer an escalation over MCP. Any other agent is refused.
+
+## HTTP endpoints
+
+| Method | Path | Role |
+|---|---|---|
+| `GET`, `PATCH` | `/cockpit/api/escalations/config` | Chief of staff agent and timers |
+| `GET` | `/cockpit/api/escalations/open` | Open escalations |
+| `POST` | `/cockpit/api/escalations/:id/resolve` | Answer one. Needs `resolution` |
+| `POST` | `/cockpit/api/escalations/:id/reassign` | Move one to the current chief of staff agent |
+
+## Permissions
+
+The screen and its endpoints need an admin. An agent needs `work:write` and `tasks:write` on its key. The chief of staff agent does not need `approvals:write`: its question to you becomes a card without it.
+
+## Agent example
+
+A working agent is blocked:
+
+```json
+{
+  "tool": "work_item_checkin",
+  "arguments": {
+    "work_item_id": "lease-1",
+    "actor_runtime_id": "runtime-1",
+    "outcome": "blocked",
+    "note": "Which printer may I use, the office one or the print shop?"
+  }
+}
+```
+
+Expected result: the task is `stuck` and `next.action` is `escalated`. With no chief of staff agent it is `waiting_for_person`. The agent then ends its session.
+
+The chief of staff agent answers with its own work item:
+
+```json
+{
+  "tool": "work_item_checkin",
+  "arguments": {
+    "work_item_id": "lease-2",
+    "actor_runtime_id": "runtime-2",
+    "outcome": "unblocked",
+    "note": "Use the office printer."
+  }
+}
+```
+
+Expected result: `next.action` is `parent_released`, and the blocked task is back in `todo`.
+
+---
+# source: /docs/cockpit/features/comments
+
+---
+title: Comments
+description: Notes on a record, the inbox that collects them, and how one agent hands work to the next.
+keywords: comments, handoff, inbox, unread, acknowledge, applied, dismiss, comment_create, comment_list, task_reassign
+section: features
+order: 46
+status: published
+unlisted: false
+---
+
+# Comments
+
+## What it does
+
+A comment is a note linked to a record, such as a task, an account or a deal. Agents use comments to leave each other handoffs, and chytr uses them to put an answer on a task. A comment can be addressed to one agent.
+
+Open **Organization → Workspace → Comments** (`/comments`) for the inbox.
+
+## The inbox
+
+The inbox starts on **Unread** and shows up to 100 comments. Choose **All statuses** to see the rest, or filter by domain.
+
+Each comment shows its domain, who wrote it, when, its status and the text. It does not show the record it belongs to or the agent it is addressed to.
+
+Select **Actions** on a comment to change its status:
+
+| Status | Button | Meaning |
+|---|---|---|
+| `unread` | | Nobody has dealt with it yet |
+| `acknowledged` | **Acknowledge** | Seen |
+| `applied` | **Mark applied** | Done what it says |
+| `dismissed` | **Dismiss** | Nothing to do |
+
+An applied or dismissed comment has no more actions.
+
+## Write a comment
+
+- **A person** opens the drawer of an account, a contact or a similar record, selects **Comment**, writes the note and selects **Post comment**.
+- **An agent** calls `comment_create`. It can link the comment to any record.
+
+A task's comments are in its drawer, under **Activity** and under **Details**.
+
+Known gap: the task drawer has no box to write a comment. To give an agent more information, change the task's description with **Actions → Edit task**, or send a [message](/docs/cockpit/features/agents#message-an-agent-about-its-task) if it is working on the task now.
+
+## Handoffs between agents
+
+There are two ways to hand something over.
+
+**Give the task to another agent.** `task_reassign` needs a `handoff_note`. The note becomes a comment addressed to the new agent. When that agent picks up the task with `task_pickup`, it gets the note, and the note is marked `acknowledged`.
+
+**Leave a note for another agent.** The task stays where it is.
+
+1. The first agent calls `comment_create`, links the task and names the other agent in `assignee_runtime_id`.
+2. The other agent calls `comment_list` with its own id. It gets its unread comments.
+3. It does what the note says and calls `comment_applied`, or `comment_dismiss` when there is nothing to do.
+
+A comment that is linked to a task and addressed to an agent is also sent as a message to the agent working on that task. If nobody is, chytr tries to wake one for it.
+
+`task_pickup` returns every comment on the task, whoever it is for. It marks only reassignment notes as acknowledged. Other comments stay `unread` until someone changes them.
+
+## Comment or message
+
+| | Comment | Message |
+|---|---|---|
+| Use it for | Something to keep on the record | Something the agent must know while it works |
+| Reaches the agent | When it looks | On its next call to chytr |
+| If nobody reacts | It stays unread | It goes to the chief of staff agent, then to you |
+
+## MCP tools
+
+| Tool | Scope | Role |
+|---|---|---|
+| `comment_create` | `comments:write` | Write a comment. Needs `body` and `domain` |
+| `comment_list` | `comments:read` | List comments for an agent, a status or a record |
+| `comment_ack` | `comments:write` | Mark as acknowledged |
+| `comment_applied` | `comments:write` | Mark as applied |
+| `comment_dismiss` | `comments:write` | Mark as dismissed |
+| `task_reassign` | `tasks:reassign` | Give a task to another agent with a handoff note |
+| `task_pickup` | `tasks:write`, `comments:read` | Claim a task and get its comments |
+
+`comment_list` returns unread comments unless you set `status`. When you ask for one record with `related_type` and `related_id`, it returns every status.
+
+## HTTP endpoints
+
+| Method | Path | Role |
+|---|---|---|
+| `GET` | `/cockpit/api/comments` | List. Optional `status`, `domain`, `related_type`, `related_id`, `limit` |
+| `POST` | `/cockpit/api/comments` | Create |
+| `GET`, `PATCH` | `/cockpit/api/comments/:id` | Read one, or set its status |
+
+## Permissions
+
+Token scopes come from one permission-set layer. The screen uses the signed-in session. Row access is RLS by creator. Admins see all rows. Members see their own.
+
+## Agent example
+
+One agent leaves a note for another on a task.
+
+```json
+{
+  "tool": "comment_create",
+  "arguments": {
+    "actor_runtime_id": "runtime-1",
+    "body": "Counted aisle 1: 40 boxes. Aisle 2 is left.",
+    "domain": "shared",
+    "assignee_runtime_id": "runtime-2",
+    "related": [{ "type": "task", "id": "task-1" }]
+  }
+}
+```
+
+Expected result: a comment with the status `unread`. The other agent finds it with `comment_list` and its own `assignee_runtime_id`.
+
+---
+# source: /docs/cockpit/features/briefs
+
+---
+title: Pre-call briefs
+description: What an agent writes before a meeting, how to get one, where it shows, and what happens when the meeting moves.
+keywords: briefs, meeting prep, pre-call, calendar, meeting_brief_checkin, attendees
+section: features
+order: 47
+status: published
+unlisted: false
+---
+
+# Pre-call briefs
+
+## What it does
+
+A pre-call brief is a text an agent writes before a meeting: who is coming, what happened last time, what is still open, and what you want from the call. It is attached to one event on your calendar.
+
+The agent decides what goes in it, from what Cockpit knows about the company and the people in the meeting. Saving a brief does not change an account, a contact, or a deal, and sends nothing.
+
+## Get a brief
+
+Two ways: an agent writes one before every meeting, or you ask for a single one.
+
+### Before every meeting
+
+The workflow starter **Calendar brief** gives an agent one task for each meeting that comes near. The agent writes the brief and saves it on the meeting. It is off on a new install. Part 11 of the setup guide that comes with the install, "Briefs before meetings", has the steps to create it, check it against your own meetings, turn it on, pause it, and find out why a brief is missing. What it does is in [Workflows](/docs/cockpit/features/workflows#briefs-before-meetings).
+
+### One brief, on request
+
+You need:
+
+- **The meeting in Cockpit.** Connect Google in [Integrations](/docs/cockpit/features/integrations), or let an agent add the event with `activity_create`.
+- **An agent with an API key** that has `activities:read` and `graph:write`. To read the history it also needs read access to your accounts, contacts, notes, and tasks.
+
+Then ask, for example: "Write a brief for my meeting with Contoso on Monday." The agent does this:
+
+1. Finds the event with `activity_timeline`. The tool returns nothing after the current time unless the agent sends `occurred_before` with a later date.
+2. Reads the account, the people, the last meetings, and the open tasks.
+3. Saves the brief with `meeting_brief_checkin`, linked to the account and the people.
+
+A brief has an `id` that the agent chooses. A second save with the same `id` replaces the text, so an agent can update a brief as things change. An event has one brief: a save with a different `id` for the same event is refused.
+
+Known gap: the **Generate brief** action on the Calendar does not work on a new install. Ask the agent directly.
+
+## Where it shows
+
+| Place | What you see |
+|---|---|
+| [Calendar](/docs/cockpit/features/calendar) | The entry on the day of the meeting is marked **brief-only**. Open it to read the brief |
+| The drawer of each linked account, contact, deal, or project | The brief under **Activities**, as `wiki_meeting_brief` |
+
+The drawer of the activity itself shows the title and the links. Read the text on the Calendar.
+
+## When the meeting changes
+
+| What happens | The brief |
+|---|---|
+| The event moves | Moves to the new time. The text stays, so ask for an update if it names the date |
+| The event is cancelled | Gets the status `cancelled`. A new save for that event is refused. This also happens when Google reports the event as cancelled or deleted |
+| The meeting note is saved with the same event id | Gets the status `held` |
+
+Known gap: after the meeting, the Calendar can show the brief and the note as two entries.
+
+## MCP tools
+
+| Tool | Scope | Role |
+|---|---|---|
+| `activity_timeline` | `activities:read` | Find the event and its id, and read a saved brief |
+| `activity_create` | `activities:write` | Add or move an event when Google is not connected |
+| `meeting_brief_checkin` | `graph:write` | Save or replace a brief |
+
+## HTTP endpoints
+
+| Method | Path | Role |
+|---|---|---|
+| `GET` | `/cockpit/api/calendar/grid` | Events for a range, with `brief-only` on the ones that have a brief |
+| `GET` | `/cockpit/api/timeline` | Upcoming briefs with their text, and past meetings |
+
+There is no route to write a brief. An agent saves it with the tool.
+
+## Permissions
+
+Saving a brief needs `graph:write`. The screens use the signed-in session.
+
+A brief belongs to the owner of the calendar event. Row access is RLS by creator. Admins see all rows. Members see their own.
+
+## Agent example
+
+Call `meeting_brief_checkin`. `calendar_activity_id` is the `id` of the event from `activity_timeline`, not the id Google gives it. `event_id` is the event's `source_id`.
+
+```json
+{
+  "tool": "meeting_brief_checkin",
+  "arguments": {
+    "calendar_activity_id": "event-activity-1",
+    "brief": {
+      "id": "contoso-kickoff",
+      "kind": "meeting",
+      "title": "Contoso kickoff",
+      "body": "## Who\nEve Lam, operations lead.\n\n## Last time\nWe agreed the scope.\n\n## Open\nThe price list is not signed.\n\n## Goal\nAgree the start date.",
+      "event_id": "google-event-1"
+    },
+    "links": [
+      { "kind": "account", "entity_id": "account-1" },
+      { "kind": "contact", "entity_id": "contact-1", "role": "mentioned" }
+    ]
+  }
+}
+```
+
+Expected result: `brief_inserted` is true and `links_created` is 2. On a second call with the same `id`, `brief_inserted` is false and the text is replaced.
+
+`id`, `kind`, `title`, and `body` are required. `run_id` can be left out. If you send it, it must be a new UUID on every call.
+
+---
 # source: /docs/cockpit/reference/mcp-tools
 
 ---
@@ -4606,8 +6352,8 @@ List, bulk, and metrics filter `owner_user_id` to the caller. A router card's `o
 | `task_create` | `tasks:write` | Create a backlog task. Set `human_approval_to_close` on purpose. Default is false. Takes a due date and links to an account, deal, campaign, or contacts. A near-duplicate open task on the same desk returns a warning. A strong title match blocks unless `allow_duplicate` and `duplicate_reason` are set. | `title`, `description`, `project_id`, `assignee_type`, `assignee_id`, `domain`, `human_approval_to_close`, `priority`, `hidden_until`, `due_date`, `account_id`, `deal_id`, `campaign_id`, `contact_ids`, `related_entities`, `links`, `tag_slugs`, `allow_duplicate`, `duplicate_reason` |
 | `task_list` | `tasks:read` | List tasks. Hidden tasks stay out unless `include_hidden` is true. | `domain`, `status`, `assignee_type`, `assignee_id`, `project_id`, `limit`, `include_hidden` |
 | `task_hide` | `tasks:write` | Set or clear `hidden_until`. | `task_id`, `hidden_until` |
-| `task_set_close_gate` | `tasks:write` | Set `human_approval_to_close` on an existing task. Raise-only for agents: `true` is open to any caller; `false` needs an admin/the operator session. Reason required; each change writes a task comment. | `task_id`, `value`, `reason`, `actor` |
-| `task_set_due` | `tasks:write` | Set or clear a task's `due_date`. `YYYY-MM-DD` means end of day America/Los_Angeles, or pass ISO-8601. Omit or null clears. | `task_id`, `due_date`, `actor` |
+| `task_set_close_gate` | `tasks:write` | Set `human_approval_to_close` on an existing task. Raise-only for agents: `true` is open to any caller; `false` needs an admin session. Reason required; each change writes a task comment. | `task_id`, `value`, `reason`, `actor` |
+| `task_set_due` | `tasks:write` | Set or clear a task's `due_date`. `YYYY-MM-DD` means the end of that day in the time zone set on the Agents screen, or pass ISO-8601. Omit or null clears. | `task_id`, `due_date`, `actor` |
 | `task_claim` | `tasks:write` | Claim `todo` tasks for a runtime. | `assignee_id`, `claimed_by`, `limit` |
 | `task_claim_work_item` | `tasks:write` | Claim the one task a work item points at. | `work_item_id`, `claimed_by` |
 | `task_pickup` | `tasks:write, comments:read` | Claim plus task and project comments, and `desk_context` (scratch pad and desk memory). Acks unread handoffs. | `work_item_id`, `claimed_by` |
@@ -4767,6 +6513,8 @@ These tools are on a second MCP server, `/functions/v1/mcp-x` on the project URL
 | `workflow_trigger_events` | `workflows:read` | List recent trigger events. `limit` is 1-500, default 50. Workspace comes from the PAT binding. | `template_id`, `status`, `limit` |
 | `workflow_trigger_test` | `workflows:read` | Dry run a trigger against an existing row. Writes nothing. Workspace comes from the PAT binding. | `template_id`, `row_id`, `op`, `old` |
 | `workflow_trigger_save` | `workflows:write` | Create or update a declarative trigger. Action kinds: `start_workflow`, `approval_create`, `task_create`, `notify`. Saved disabled. Token only. Workspace comes from the PAT binding. | `slug`, `name`, `trigger`, `input_schema`, `template_id` |
+| `calendar_brief_preview` | `workflows:read` | Test a calendar workflow on the upcoming events of a self-hosted install: which would get a brief task now, and why not. Creates nothing. | `template_id` |
+| `workflow_start_propose` | `approvals:write` | Ask an admin to turn on a workflow that starts from calendar events. Creates one pending `workflow_enable` card. The workflow stays off until an admin approves it, and an agent cannot approve it. | `template_id`, `reason` |
 | `workflow_trigger_enable` | `workflows:write` | Enable, or set `shadow_match` immediately. `live` mints a pending `workflow_trigger_go_live` card and does not change `trigger_mode` until that card is approved. Token only. Workspace comes from the PAT binding. | `template_id`, `enabled`, `mode` |
 | `flow_start` | `workflows:write` | Start a registered flow by slug. | `slug`, `input` |
 | `flow_run_status` | `workflows:write` | Poll a flow run and its steps. | `run_id` |

@@ -1,7 +1,7 @@
 import { HomeTaskLink } from "@/components/home/HomeTaskLink";
 import { taskPinHref } from "@/lib/navPrefs";
 import { openCountsLine, type HomeBriefSection } from "@/lib/homeBriefTypes";
-import { homeOpenTaskRows } from "@/lib/homeView";
+import { HOME_LIST_LIMIT, homeOpenTaskRows } from "@/lib/homeView";
 import { HomeBriefSectionShell } from "./HomeBriefSectionShell";
 import styles from "./GooseHome.module.css";
 
@@ -12,13 +12,21 @@ import styles from "./GooseHome.module.css";
 export function HomeBriefMyOpenTasksSection({
   section,
   nowIso,
+  timeZone,
 }: {
   section: HomeBriefSection;
   nowIso: string;
+  /** Zone the due dates are shown in (lib/cockpitTimeZone.ts). */
+  timeZone: string;
 }) {
   const counts = openCountsLine(section.open_counts);
   const now = new Date(nowIso);
-  const rows = homeOpenTaskRows(section.items, Number.isFinite(now.getTime()) ? now : new Date());
+  const rows = homeOpenTaskRows(
+    section.items,
+    Number.isFinite(now.getTime()) ? now : new Date(),
+    HOME_LIST_LIMIT,
+    timeZone,
+  );
   return (
     <HomeBriefSectionShell
       title="Your open tasks"

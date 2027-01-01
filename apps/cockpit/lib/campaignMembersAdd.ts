@@ -13,7 +13,8 @@
  *    `metadata.resend.segment_id` a database trigger queues each new member and
  *    the newsletter-list-sync job copies them to the segment (T#######).
  *  - It writes through the caller's session client, so RLS applies and the DB
- *    triggers (`campaign_members_relationship_guard_biu`,
+ *    triggers (`campaign_members_relationship_guard_biu`, which also refuses a
+ *    newsletter unsubscribe / complaint on a cold campaign with no override (T#######),
  *    `campaign_members_sdr_candidate_guard_bi`) still decide.
  */
 
@@ -21,6 +22,7 @@ export type AddResultStatus =
   | "added"
   | "already_member"
   | "blocked_relationship"
+  | "blocked_newsletter_opt_out"
   | "sdr_rejected"
   | "error";
 
@@ -89,6 +91,19 @@ export function mapCampaignMemberError(err: {
   message?: string | null;
 }): MappedError {
   const msg = String(err?.message || "");
+
+  // T####### — newsletter_opted_out: newsletter_opt_out=unsubscribe (contact <uuid>) — …
+  // Never overridable, so it must not map to blocked_relationship (which offers "Add anyway").
+  const opt = /newsletter_opted_out:\s*newsletter_opt_out=(\w+)/i.exec(msg);
+  if (opt || /newsletter_opted_out/i.test(msg)) {
+    const kind = opt?.[1]?.toLowerCase() || "unsubscribe";
+    const what = kind === "complaint" ? "marked the newsletter as spam" : "unsubscribed from the newsletter";
+    return {
+      status: "blocked_newsletter_opt_out",
+      code: `newsletter_opt_out_${kind}`,
+      message: `This person ${what}, so cold outreach leaves them out. This cannot be overridden.`,
+    };
+  }
 
   // outreach_blocked: relationship=warm (contact <uuid>) — pass metadata...
   const rel = /outreach_blocked:\s*relationship=(\w+)\s*\((\w+)?/i.exec(msg);
@@ -327,6 +342,7 @@ export function summarizeResults(results: AddResult[]): Record<AddResultStatus, 
     added: 0,
     already_member: 0,
     blocked_relationship: 0,
+    blocked_newsletter_opt_out: 0,
     sdr_rejected: 0,
     error: 0,
   };

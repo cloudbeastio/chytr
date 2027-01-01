@@ -46,7 +46,7 @@ export function TaskMessages({ taskId }: { taskId: string }) {
           <li key={m.id} className="tb-comment">
             <div className="tb-comment-meta">
               <span className="tb-comment-actor">
-                {m.from_name ?? m.from_label ?? "the operator"}
+                {m.from_name ?? m.from_label ?? "A person"}
               </span>{" "}
               <span className="tb-hint">
                 · {formatPtTimestamp(m.created_at)}

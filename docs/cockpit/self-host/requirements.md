@@ -35,7 +35,7 @@ Clone the repository and pin a release tag. Releases are tags named `vX.Y.Z`. Do
 ```bash
 git clone https://github.com/cloudbeastio/chytr.git
 cd chytr
-git checkout v0.1.9
+git checkout v0.1.10
 ```
 
 The tree holds three directories you use:

@@ -338,7 +338,7 @@ export function dbUpdatesFromCheckin(summary: unknown): DbUpdateRow[] {
     rows.push({
       kind: "flagged",
       label: `${flags} flag${flags === 1 ? "" : "s"} queued`,
-      detail: "needs the operator review",
+      detail: "needs your review",
     });
   }
   for (const raw of asArray(rec.cards_minted)) {

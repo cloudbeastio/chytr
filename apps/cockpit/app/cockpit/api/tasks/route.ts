@@ -1,4 +1,5 @@
 import { createTask, getBacklogCount, listTasks } from "@/lib/cbmain";
+import { loadCockpitTimeZone } from "@/lib/cockpitTimeZone";
 import { jsonErr, jsonOk, readJson, requireUser } from "@/lib/api/http";
 import { OWNER_USER_ID, type TaskWithMeta } from "@/lib/types";
 
@@ -121,7 +122,7 @@ export const dynamic = "force-dynamic";
  *
  * T#######: `upcoming=1` returns every open stage plus backlog with hidden rows
  * included (no closed stages, no backlogCount) for the Tasks "Upcoming" view,
- * which groups them by due day client-side. */
+ * which groups them by due day client-side in the `timeZone` sent with them. */
 export async function GET(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
@@ -140,6 +141,7 @@ export async function GET(request: Request) {
       includeHidden,
     };
 
+    const timeZonePromise = isUpcoming ? loadCockpitTimeZone(auth.sb) : null;
     const rawTasks = isUpcoming
       ? await loadUpcomingWindow(auth.sb, commonFilters)
       : isBacklogPage
@@ -278,7 +280,12 @@ export async function GET(request: Request) {
       };
     });
 
-    return jsonOk({ ok: true, tasks: enriched, backlogCount });
+    return jsonOk({
+      ok: true,
+      tasks: enriched,
+      backlogCount,
+      ...(timeZonePromise ? { timeZone: await timeZonePromise } : {}),
+    });
   } catch (e) {
     return jsonErr(e instanceof Error ? e.message : String(e), 500);
   }

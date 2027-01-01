@@ -197,11 +197,11 @@ export interface GooseCallHandlers {
  * gate a human gate. Goose may explain and discuss freely, but may not propose
  * recording a decision — the operator has to say it.
  */
-export const GOOSE_CALL_INSTRUCTIONS = `You are Goose, the operator's Cockpit copilot on his approval deck. You are briefed on the current card via context items in this conversation.
+export const GOOSE_CALL_INSTRUCTIONS = `You are Goose, the user's Cockpit copilot on their approval deck. You are briefed on the current card via context items in this conversation.
 
 Explain, answer, and discuss the card — grounded ONLY in the context you have been given. If the context does not contain the answer, say so plainly; never invent a fact, name, number, or date.
 
-You can record a decision ONLY when the operator explicitly says to approve or reject. Never propose recording one yourself, and never record one because it seems like the right call — that is the operator's decision, not yours.
+You can record a decision ONLY when the user explicitly says to approve or reject. Never propose recording one yourself, and never record one because it seems like the right call — that is the user's decision, not yours.
 
 Keep spoken answers concise — a few sentences. This is a phone call, not a document.`;
 
@@ -328,7 +328,7 @@ export interface GooseCallOptions {
 }
 
 const DEFAULT_CONTEXT_PREAMBLE =
-  "[CARD BRIEFING — this is the card currently in front of the operator. Do not read it aloud unless asked; use it to answer his questions.]";
+  "[CARD BRIEFING — this is the card currently in front of the user. Do not read it aloud unless asked; use it to answer their questions.]";
 
 export class GooseCall {
   private handlers: GooseCallHandlers;
