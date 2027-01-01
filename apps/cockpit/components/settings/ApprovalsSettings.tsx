@@ -102,7 +102,7 @@ export function ApprovalsSettings() {
       <p className="muted" style={{ marginTop: 0 }}>
         Card species live in <code>approval_type_contracts</code>. Entity field
         shapes (what a create may send) are editable here. No new item types —
-        this is the allow/require list the operator approves against.
+        this is the allow/require list you approve against.
       </p>
       {error ? <div className="error">{error}</div> : null}
       {ok ? <p className="muted">{ok}</p> : null}

@@ -308,7 +308,7 @@ function ActionPane({
             value={assignee}
             onChange={(e) => setAssignee(e.target.value)}
           >
-            <option value={`user:${OWNER_USER_ID}`}>Me (the operator)</option>
+            <option value={`user:${OWNER_USER_ID}`}>Me</option>
             {runtimes
               .filter((r) => r.enabled !== false || `agent_runtime:${r.id}` === currentAssigneeKey)
               .map((r) => (

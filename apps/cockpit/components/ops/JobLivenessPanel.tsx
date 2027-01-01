@@ -142,7 +142,7 @@ export function JobLivenessPanel() {
             failures <em>and cron absence</em>, queue depth and age —{" "}
             {data.generated_at ? fmtWhen(data.generated_at) : "—"}
             {data.in_business_window === false
-              ? " · outside the operator's window (recording, not alerting)"
+              ? " · outside the schedule window (recording, not alerting)"
               : ""}
           </p>
         </div>

@@ -10,7 +10,7 @@ Base path: **`/cockpit/api/*`** (`app/cockpit/api/`).
 | GET | `/cockpit/api/cockpit` | Full `cockpit_data` aggregate |
 | GET | `/cockpit/api/dash` | Dash tiles (`cockpit_dash`; `?domain=LD\|CB\|shared`) |
 | GET/POST | `/cockpit/api/tasks` | List / create |
-| POST | `/cockpit/api/tasks/:id/promote` | the operator promote (approval+resolve) |
+| POST | `/cockpit/api/tasks/:id/promote` | A person promotes the task (approval+resolve) |
 | POST | `/cockpit/api/tasks/:id/complete` | Complete ungated doing task |
 | POST | `/cockpit/api/tasks/:id/close` | Close-gated ack |
 | POST | `/cockpit/api/tasks/:id/stuck` | Mark stuck |
@@ -30,7 +30,7 @@ Base path: **`/cockpit/api/*`** (`app/cockpit/api/`).
 | GET | `/cockpit/api/runtimes` | Agent runtimes (`?all=1` includes disabled) |
 | POST | `/cockpit/api/runtimes` | Upsert runtime (token → Vault) |
 | POST | `/cockpit/api/runtimes/:id/disable` | Disable runtime |
-| POST | `/cockpit/api/runtimes/:id/instant-task` | the operator instant task — INSERT `todo` on the runtime desk |
+| POST | `/cockpit/api/runtimes/:id/instant-task` | A person's instant task — INSERT `todo` on the runtime desk |
 | GET | `/cockpit/api/integrations` | Provider connections |
 | GET/POST | `/cockpit/api/integrations/chytr` | Chytr drain status / save (Vault) |
 | POST | `/cockpit/api/integrations/chytr/test` | Ping chytr with stored chk_ |

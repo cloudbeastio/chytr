@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callTaskCloseGate, describeMergeGateBlock } from "@/lib/api/mergeGate";
+import { callTaskCloseGate, describeMergeGateBlock, overrideRefusal } from "@/lib/api/mergeGate";
 import { jsonErr, jsonOk, jsonWaiting, readJson, requireAdmin } from "@/lib/api/http";
 import { fetchApprovalDependencyState } from "@/lib/cbmain";
 
@@ -48,42 +48,59 @@ export async function POST(
   const note = `${baseNote} (closed by ${who})`;
 
   try {
+    let approvalId: string;
     if (body.waive_review_gates === true) {
-      const { data: waive, error: waiveErr } = await auth.sb.rpc(
-        "task_close_owner_waive_review_gates",
-        { p_task_id: id, p_note: body.note ?? null },
-      );
-      if (waiveErr) throw new Error(waiveErr.message || "task_close_owner_waive_review_gates failed");
-      if (waive && typeof waive === "object" && (waive as { ok?: boolean }).ok === false) {
-        throw new Error("task_close_owner_waive_review_gates refused");
-      }
-    }
+      // T#######: "Override and close" closes the task or changes nothing. What the
+      // override does not skip (pull requests, any other gate) is read first, and the
+      // waive and the close card are one transaction.
+      const pre = await callTaskCloseGate(auth.sb, "context", id);
+      const refused = overrideRefusal(pre);
+      if (refused) return jsonErr(describeMergeGateBlock(refused), 409);
 
-    const { data: approval, error } = await auth.sb.rpc("task_request_close", {
-      p_task_ids: [id],
-      p_note: note,
-      p_requested_by: "owner:cockpit-next",
-    });
-    if (error) {
-      const msg = error.message || "task_request_close failed";
-      if (parseReviewPending(msg) && body.waive_review_gates !== true) {
-        const { data: gates } = await auth.sb.rpc("task_close_pending_review_gates", {
-          p_task_id: id,
-        });
-        return NextResponse.json(
-          {
-            ok: false,
-            error: "review_pending",
-            message: msg,
-            gates: gates ?? null,
-            can_override: true,
-          },
-          { status: 409 },
-        );
+      const { data, error } = await auth.sb.rpc("task_close_owner_override", {
+        p_task_id: id,
+        p_note: body.note ?? null,
+        p_close_note: note,
+        p_requested_by: "owner:cockpit-next",
+      });
+      if (error) throw new Error(error.message || "task_close_owner_override failed");
+      const res = (data ?? {}) as {
+        ok?: boolean;
+        approval_id?: string;
+        reason?: string;
+        detail?: string;
+      };
+      if (!res.ok || !res.approval_id) {
+        return jsonErr(`close refused, nothing changed: ${res.detail ?? res.reason ?? "unknown"}`, 409);
       }
-      throw new Error(msg);
+      approvalId = res.approval_id;
+    } else {
+      const { data: approval, error } = await auth.sb.rpc("task_request_close", {
+        p_task_ids: [id],
+        p_note: note,
+        p_requested_by: "owner:cockpit-next",
+      });
+      if (error) {
+        const msg = error.message || "task_request_close failed";
+        if (parseReviewPending(msg)) {
+          const { data: gates } = await auth.sb.rpc("task_close_pending_review_gates", {
+            p_task_id: id,
+          });
+          return NextResponse.json(
+            {
+              ok: false,
+              error: "review_pending",
+              message: msg,
+              gates: gates ?? null,
+              can_override: true,
+            },
+            { status: 409 },
+          );
+        }
+        throw new Error(msg);
+      }
+      approvalId = (approval as { id: string }).id;
     }
-    const approvalId = (approval as { id: string }).id;
 
     // T#######: pre-check BEFORE the gate merges anything. The ack stays
     // pending as the trail. Rpc missing/erroring (null) ⇒ proceed.

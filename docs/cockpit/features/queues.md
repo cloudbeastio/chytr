@@ -22,7 +22,7 @@ The screen only calls the session API. Agents do not administer the tick. They c
 
 ## Background jobs on a self-hosted install
 
-The **System queues** table lists every background job with its schedule, its last run and whether it is on. 18 jobs start on. 13 start off, because they cost money, send email, post to X or need a choice from you first.
+The **System queues** table lists every background job with its schedule, its last run and whether it is on. 19 jobs start on. 13 start off, because they cost money, send email, post to X or need a choice from you first.
 
 The jobs that start off:
 
@@ -58,7 +58,7 @@ All of them except the Notion sync can cost money, send email, post to X or hand
 | `background_job_propose` | `approvals:write` | Ask an admin to turn one job on |
 | `cron_status` | `work:read` | Recent runs and failures, including failed calls to functions |
 
-No MCP tool reads the ticks or leases on this screen. The agent-facing lease tools are `work_status` (`work:read`) and `work_heartbeat` (`work:write`). They describe one lease, not the operator snapshot on this screen.
+No MCP tool reads the ticks or leases on this screen. The agent-facing lease tools are `work_status` (`work:read`) and `work_heartbeat` (`work:write`). They describe one lease, not the live state on this screen.
 
 ## HTTP endpoints
 

@@ -246,7 +246,7 @@ function MessageRows({ rows }: { rows: TaskMessage[] }) {
             <span className="chip chip-off">via {messageChannelLabel(m.channel)}</span>
           ) : null}{" "}
           <span className="tb-hint">
-            {m.from_name ?? m.from_label ?? "the operator"} · {formatPtTimestamp(m.created_at)}
+            {m.from_name ?? m.from_label ?? "A person"} · {formatPtTimestamp(m.created_at)}
             {m.acked_at ? ` · acked ${formatPtTimestamp(m.acked_at)}` : ""}
           </span>
           <div className="tb-wi-msg-body">{m.body}</div>

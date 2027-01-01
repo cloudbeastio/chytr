@@ -75,6 +75,31 @@ function buildContent(event: CalEvent): string {
   return parts.join("\n\n").slice(0, 50_000);
 }
 
+/**
+ * Sets the status of an event that is already saved to cancelled. Does nothing for an event nobody saved (T#######).
+ * Installs only: the status cancels the brief, and on our own database a brief moves on to the next meeting
+ * instead ((internal agent config), "Roll-forward lifecycle").
+ */
+export async function markEventCancelled(sb: SupabaseClient, eventId: string): Promise<void> {
+  const { data: managed, error: me } = await sb.rpc("_background_jobs_managed");
+  if (me) throw me;
+  if (managed !== true) return;
+  const { data, error } = await sb
+    .from("activities")
+    .select("id, raw_payload")
+    .eq("source", "google_calendar")
+    .eq("source_id", eventId)
+    .maybeSingle();
+  if (error) throw error;
+  const row = data as { id: string; raw_payload: Record<string, unknown> | null } | null;
+  if (!row || row.raw_payload?.status === "cancelled") return;
+  const { error: ue } = await sb
+    .from("activities")
+    .update({ raw_payload: { ...(row.raw_payload ?? {}), status: "cancelled" } } as never)
+    .eq("id", row.id);
+  if (ue) throw ue;
+}
+
 export async function processCalendarIngestionJob(
   sb: SupabaseClient,
   job: IngestionCalendarJob,
@@ -111,8 +136,11 @@ export async function processCalendarIngestionJob(
     });
     if (!r.ok) {
       const txt = await r.text();
-      // 404 = event deleted; treat as done (no throw, just skip)
-      if (r.status === 404) return;
+      // 404 = event deleted
+      if (r.status === 404) {
+        await markEventCancelled(sb, job.resource_id);
+        return;
+      }
       throw new Error(`calendar_event_fetch ${r.status}: ${txt.slice(0, 300)}`);
     }
     event = (await r.json()) as CalEvent;
@@ -120,8 +148,11 @@ export async function processCalendarIngestionJob(
     clearTimeout(t2);
   }
 
-  // Skip cancelled events
-  if (event.status === "cancelled") return;
+  // A cancelled event is not saved. On an install, one that was saved before has to know: its brief and its task depend on it.
+  if (event.status === "cancelled") {
+    await markEventCancelled(sb, job.resource_id);
+    return;
+  }
 
   const { data: prof, error: pe } = await sb
     .from("user_profiles")

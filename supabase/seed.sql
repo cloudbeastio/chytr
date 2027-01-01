@@ -90,3 +90,8 @@ BEGIN
   ON CONFLICT (key) DO NOTHING;
 END
 $$;
+
+-- The actor the app closes tasks as, and the pull request check gate workflow,
+-- switched off. Without that row a task assigned to an agent cannot be closed.
+-- An upgrade gets both from its migration.
+SELECT public.install_task_close_setup();

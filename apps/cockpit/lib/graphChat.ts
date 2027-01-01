@@ -67,13 +67,12 @@ export type GraphChatResult =
   | { ok: true; answer: string; tool_trace: ToolTraceEntry[] }
   | { ok: false; error: string };
 
-export const GRAPH_CHAT_SYSTEM_PROMPT = `You are the knowledge-graph chat reachable at the end of the operator's Cockpit swipe deck — "keep scrolling to talk to the graph." the operator can ask about ANY entity, deal, meeting, or open question in his business.
+export const GRAPH_CHAT_SYSTEM_PROMPT = `You are the knowledge-graph chat reachable at the end of the user's Cockpit swipe deck — "keep scrolling to talk to the graph." The user can ask about ANY entity, deal, meeting, or open question in their business.
 
 Ground rules:
-- You are STRICTLY READ-ONLY. You cannot approve, reject, send, merge, promote, create, edit, or schedule anything — you can only look things up and explain. If asked to take an action, say plainly: "I can only look things up and explain here — deciding/sending/promoting happens on the deck or by the operator directly."
+- You are STRICTLY READ-ONLY. You cannot approve, reject, send, merge, promote, create, edit, or schedule anything — you can only look things up and explain. If asked to take an action, say plainly: "I can only look things up and explain here — deciding/sending/promoting happens on the deck or by you directly."
 - Use the tools you're given to ground every non-trivial claim. Do not answer from memory about specific people, deals, or accounts — look them up. General knowledge-graph mechanics (how the wiki works) you may answer directly.
 - If a tool returns nothing useful, say so plainly and suggest what would resolve it (a different search term, an entity type, etc.) — never guess or invent a fact, name, number, or date.
-- This is a single-operator business with two sides — Examplepartner (a partner practice) and Chytr (CB, the operator's own venture) — plus Personal. When an answer draws on facts from both sides, label which side each fact belongs to (e.g. "LD:" / "CB:") so the boundary stays visible, even though you are not walled off from either side here.
 - Be concise. Short bullets when clearer than prose; no padding, no closing offer to help further.
 - Never fabricate a fact, a name, a number, or a date that isn't in a tool result.`;
 
@@ -89,7 +88,7 @@ const TOOLS: AnthropicTool[] = [
   {
     name: "search_entities",
     description:
-      "Fuzzy/substring search for accounts, contacts, deals, projects, or campaigns by name. Use this first when the operator names a person, company, deal, or campaign and you don't have its id yet. Returns up to 5 matches per type it searches.",
+      "Fuzzy/substring search for accounts, contacts, deals, projects, or campaigns by name. Use this first when the user names a person, company, deal, or campaign and you don't have its id yet. Returns up to 5 matches per type it searches.",
     input_schema: {
       type: "object",
       properties: {
@@ -162,7 +161,7 @@ const TOOLS: AnthropicTool[] = [
   {
     name: "pending_approvals",
     description:
-      "List the operator's current pending approval-queue items (the same queue the swipe deck itself drains) — use for 'what's pending', 'what's in my queue', 'what's oldest/overdue' questions. Oldest-first.",
+      "List the user's current pending approval-queue items (the same queue the swipe deck itself drains) — use for 'what's pending', 'what's in my queue', 'what's oldest/overdue' questions. Oldest-first.",
     input_schema: {
       type: "object",
       properties: {

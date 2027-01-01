@@ -283,7 +283,8 @@
       "search-maintenance-monthly-analyze",
       "cleanup-job-run-details",
       "pgflow_cleanup_logs",
-      "routine-missed-run-check"
+      "routine-missed-run-check",
+      "calendar-brief-tick"
     ],
     "off": [
       "notion-sync-poll",

@@ -2,7 +2,62 @@
 
 What changed in each release, newest first. Read the **Upgrade** part of every release between yours and the one you are moving to, then follow [Upgrading](docs/cockpit/self-host/upgrading.md). It names every database change, anything destructive, new settings or keys, and new background jobs.
 
-## v0.1.9
+## v0.1.10
+
+### Added
+
+- Briefs before meetings, set up by the guide. The **Calendar brief** starter on Workflows gives an agent you choose one task for each meeting that comes near, and the brief shows on the meeting in Calendar. You choose the desk, the agent and which meetings count. It ships off, and a person turns it on: each task can wake your agent on your own Claude or Cursor plan. The steps to create, test, switch on and pause it are part 11 of the setup guide, and `setup_status` shows what is missing.
+- **Check my meetings** on a calendar workflow, and the MCP tool `calendar_brief_preview`. They list your next meetings and say which would get a brief and why the others would not. Nothing is created.
+- The MCP tool `workflow_start_propose`. An agent asks to turn on a calendar workflow; only a signed-in admin can approve the card.
+- The text of a brief on the Calendar. Open the meeting to read it.
+- Agent logs link a session to its work item from the agent's own tool calls, so a session is linked without a correlation file.
+- Hooks that send Claude Code and Cursor sessions to your Logs page. The repository now holds `scripts/agent-hooks/agent-log.sh`, with a Claude Code project `settings.json` and `.cursor/hooks.json` to run it. It runs in every session you start in this repository. Until you set `COCKPIT_URL` and `COCKPIT_INGEST_PAT`, it makes no call and prints nothing.
+
+### Changed
+
+- An agent can no longer turn on a workflow that starts from calendar events or meeting notes, or change one that is live. It can still save a draft and pause one.
+- The Calendar brief starter no longer fills in the Trigger section. That trigger never created a task.
+- A newsletter unsubscribe or spam complaint now also keeps that person off cold outreach campaigns, any campaign without a Resend segment, also with **Add anyway**. When the opt-out comes in, their cold campaign memberships that have no reply yet are disqualified. A bounce alone does not do this. It works one way: leaving a cold campaign never changes the newsletter.
+
+### Fixed
+
+- A person can close a task on a self-hosted install. **Close task**, **Override and close** and the close card all failed, with `pr_gate_blocked` or "is not a registered actor".
+- With `human_approval_to_close` on, an agent's last check-in, or the last QA pass, opens the close card. It used to be refused.
+- **Override and close** closes the task or changes nothing. It used to skip QA and review and then fail, which left a task that nobody could check. It now looks at the linked pull requests first.
+- The app and the MCP tools no longer use our internal name for the person who runs the install. The assignee list says **Me**, a start card says it puts the task on your board, and cards, comments and tool messages say "you" or "a person". Internal notes are gone from most tool descriptions; a few still mention a date from our own development.
+- The setup guide says which argument `task_get` and `task_request_promote` take.
+- A workflow from the Calendar brief starter works on a new install. It used to look at an event only when the event was first saved, so a meeting further away than the chosen days never got a task, and the task told the agent to run a command it does not have.
+- Events you declined no longer get a brief task.
+- When a meeting is cancelled or deleted in Google, chytr knows. It used to keep the event as it was. The brief gets the status `cancelled` and a task nobody started is cancelled.
+- When a meeting moves, its open brief task gets the new time and title.
+- Setting a live workflow back to **draft** stops it. The screen used to say draft while the workflow went on.
+- Selecting an event on the Calendar opens it. It used to say "Event not found" for every event.
+- **New workflow** on a desk opens the form for that desk.
+- A meeting that has a brief shows once on the Calendar. It used to show a second time as a gap.
+- The Upcoming view, and the due dates and date heading on Home, use the time zone set on the Agents screen. They used US Pacific time on every install.
+- A plain date an agent gives as a due date means the end of that day in your time zone. It used to mean the end of the day in US Pacific time.
+
+### Known issues
+
+- Briefs were tested on a clean local install against a stand-in for Google's servers, not with a real Google calendar.
+- Notion meeting sync was tested on a clean local install against a stand-in for Notion's servers. It has not been run against a real Notion workspace.
+- A new, moved or cancelled meeting is noticed at the next calendar sync, at the full hour.
+- When a meeting moves after its brief was written, the time changes and the text stays.
+- A scheduled routine made with **New routine** on the Routines screen does not run. Each time it is due it fails, and a card says it missed its run. A schedule that an agent asks for and you approve does run.
+- The edit form of a task can show the due date a day late, and saving it keeps that day. This happens for a date saved as the end of a day in a time zone west of UTC. Check the date before you save.
+
+### Upgrade
+
+- **Database:** one new file, ending in `_release_v0_1_10.sql`. Nothing destructive. It adds functions and one card type, for turning on a workflow, replaces functions, among them the one that decides which events count, adds one table that links agent sessions to work items and fills it from the logs you have, and rewrites the title and text of a workflow task only where the old Calendar brief starter's text is unchanged. It also changes the wording of messages in functions and of descriptions in the metric, scope and approval lists.
+- **Cold campaigns:** the upgrade disqualifies members of cold campaigns who have not replied yet and whose contact already has a newsletter unsubscribe or complaint. Members who replied are left alone.
+- **Closing tasks:** the upgrade adds one workflow, **Pull request check gate**, switched off. Leave it off: switched on, agents' tasks cannot close. If you already have a workflow with the slug `pr-check-gate`, it stays as you set it. A task that was held up can be closed now.
+- **Calendar brief workflows:** one that is live stays live and now works. Within 15 minutes of the upgrade every meeting of the next days that counts gets a task, and each can wake your agent. Pause it first if you do not want that.
+- **Due dates:** an open task due at the end of a day keeps its calendar day when you upgrade, and when you change the time zone. A due date with another time of day is not changed.
+- **New settings or keys:** none that you must set. The API key of an agent that writes briefs needs `graph:write` and `rag:read`. To send agent sessions to Logs, set `COCKPIT_URL` (the address of your app) and `COCKPIT_INGEST_PAT` (an API key with only `agent_logs:write`) in the environment your agent runs in. Leave them out to send nothing.
+- **If you have your own Claude Code project `settings.json` or `.cursor/hooks.json` in the checkout:** the release adds both files. `git checkout` stops if yours is not committed. Move yours away, check out, then put your settings back in.
+- **Background jobs:** 1 is new, `calendar-brief-tick`. It starts on, calls no model, and does nothing without a live calendar workflow.
+
+## v0.1.9 (2026-12-31)
 
 ### Added
 
@@ -80,7 +135,7 @@ What changed in each release, newest first. Read the **Upgrade** part of every r
 - Meetings become searchable only after they have a quality label. The job that writes the label starts off because it calls a paid model. Notes are indexed without it.
 - A contact and an account created in the same meeting check-in are not linked to each other after you approve both.
 - The hosted Supabase path (`supabase link`, `supabase db push`, `supabase functions deploy`) has not been tested. Only a local stack has.
-- The Upcoming view and the due dates under Your open tasks use US Pacific time, not the time zone you set on the Agents screen.
+- The Upcoming view and the due dates under Your open tasks use US Pacific time, not the time zone you set on the Agents screen. Fixed in v0.1.10.
 
 ### Upgrade
 

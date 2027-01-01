@@ -109,7 +109,7 @@ function wouldActionLabel(a: string | null): string {
     case "would_create_task":
       return "Create task";
     case "would_ask_joe":
-      return "Ask the operator";
+      return "Ask you";
     case "would_fyi":
       return "FYI";
     default:

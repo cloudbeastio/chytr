@@ -71,7 +71,7 @@ export const REVIEW_PREAMBLE = [
   "(2) work_set_session(work_item_id, repo, branch, session_url, session_kind), then agent_bus_subscribe + agent_bus_inbox.",
   "(3) Do NOT claim the task (no task_pickup / task_claim_work_item) — it is not yours to build.",
   "(4) Load and run the skill `task-review`: read the task, every comment, the PR diff, the QA verdict and the qa-env state (source_ref is the task); run its eight checks; post the review on the task as a comment in the skill's section-4 format.",
-  "(5) Check in: work_item_checkin(work_item_id, outcome=approve|reject|needs_joe, note, evidence={head_sha, results}). reject goes back to the builder by default; pass evidence.return_to=\"qa\" when only QA is incomplete. Use needs_joe (note = the decision for the operator + your recommendation) when a business decision is needed or you are not independent of the work.",
+  "(5) Check in: work_item_checkin(work_item_id, outcome=approve|reject|needs_joe, note, evidence={head_sha, results}). reject goes back to the builder by default; pass evidence.return_to=\"qa\" when only QA is incomplete. Use needs_joe (note = the decision for the person + your recommendation) when a business decision is needed or you are not independent of the work.",
   "Never call work_clock_out for this ticket; the check-in closes it. " + CHECKIN_TAIL,
   "Do not hunt other work.",
 ].join(" ");
@@ -141,8 +141,8 @@ export const ESCALATION_PREAMBLE = [
   "(1) Call work_clock_in on the work_item_id below.",
   "(2) work_set_session(work_item_id, repo, branch, session_url, session_kind), then agent_bus_subscribe + agent_bus_inbox.",
   ESCALATION_CLAIM_STEP,
-  "(4) Read the escalation and its parent task. Resolve it, reassign it, or split the parent — or decide it needs the operator.",
-  "(5) Check in: work_item_checkin(work_item_id, outcome=unblocked|needs_joe|cancel, note (the resolution, the question for the operator, or the reason)).",
+  "(4) Read the escalation and its parent task. Resolve it, reassign it, or split the parent — or decide it needs a person.",
+  "(5) Check in: work_item_checkin(work_item_id, outcome=unblocked|needs_joe|cancel, note (the resolution, the question for the person, or the reason)).",
   "Never call work_clock_out for this ticket; the check-in closes it. " + CHECKIN_TAIL,
   "Do not hunt other work.",
 ].join(" ");

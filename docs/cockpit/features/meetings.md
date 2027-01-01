@@ -1,7 +1,7 @@
 ---
 title: Meetings and extraction
 description: Headless extraction contract — review calls, thresholds, statuses, and how a proposal is filed.
-keywords: meetings, extraction, graph check-in, thresholds, calendar, activities
+keywords: meetings, extraction, graph check-in, thresholds, calendar, activities, desk, follow-up
 section: features
 order: 26
 status: published
@@ -23,8 +23,28 @@ Adjacent screens read the same rows. They are not the review contract:
 | [Calendar](/docs/cockpit/features/calendar) | Events. `/timeline` redirects here |
 | [Activities](/docs/cockpit/features/activities) | Ingested mail, calendar, meetings, and other activity |
 | [Meeting pipeline](/docs/cockpit/features/meeting-pipeline) | Health of the ingest lane |
+| [Pre-call briefs](/docs/cockpit/features/briefs) | What an agent writes before a meeting |
 | [KG Health](/docs/cockpit/features/kg-health) | Counts and extraction gaps |
 | [Approvals](/docs/cockpit/features/approvals) | The queue where extraction proposals wait |
+
+## Which desk a meeting belongs to
+
+Follow-up cards from a meeting go to a desk. Cockpit picks it when the card is filed, from the company in the meeting:
+
+1. It takes the account linked to the meeting. If there is none, it matches the attendees' email domains with the **Domain** of your accounts. Attendees come from the calendar event. Addresses at Gmail, Outlook, and similar providers do not count, and neither do accounts with the relationship `partner`.
+2. It looks for that account's client project. The project must be Active, have the classification `client`, and have the account as its **Client account**. If **Client account** is empty, **Account** counts.
+
+| What it finds | Desk |
+|---|---|
+| One client project for the company | That project |
+| No client project, or more than one | Your default project |
+| Several companies, or none it knows | Your default project |
+
+On a new install the default project is the one named Default. The card then suggests the desk's own agent. A project without an agent suggests you.
+
+To get a customer's follow-ups on the right desk, set the account's domain and give the customer one client project. See [Projects](/docs/cockpit/features/projects#who-the-work-is-for).
+
+To see the answer for one meeting, an agent calls `resolve_meeting_desk` with the meeting's `activity_id`. It returns the project, the suggested agent, and the rule that decided. It changes nothing. When a card landed on the wrong desk, approve it and move the task with `task_update`.
 
 ## MCP tools
 
@@ -35,6 +55,7 @@ Adjacent screens read the same rows. They are not the review contract:
 | `extraction_review_bulk` | `approvals:write` | `action_type`, `decision`, `note` (optional), `limit` (default 20, max 100) | `{ ok, action_type, decision, updated, results }`. `updated` is how many ids were resolved |
 | `extraction_threshold_set` | `approvals:write` | `action_type`, `threshold` (0 to 1) | `{ ok, action_type, threshold }` |
 | `extraction_metrics` | `approvals:read` | `days` (default 30) | One object per action type: `pending`, `approved`, `rejected`, `agent_agreed`, `total_resolved`, `agreement_rate` |
+| `resolve_meeting_desk` | `graph:write` | `activity_id` of a meeting or calendar event | `project_id`, `project_name`, `runtime_id`, `account_id`, `evidence` |
 
 Extraction is headless. These tools are the API. The screens above only show the rows the tools write.
 
@@ -109,7 +130,7 @@ An agent files a meeting with `meeting_graph_checkin` (scope `graph:write`). Req
 
 The call writes the activity, links, and notes, and returns a report with `run_id`, `activity_id`, `activity_inserted`, `applied_fields`, `flags_created`, `links_created`, `notes_created`, plus `lane`. Creates, and any update that touches identity fields, become pending approvals in that same call. A recognized auto-pass tier on a plain update applies immediately. `graph_checkin` is the deprecated alias and adds `deprecated: true` and `use_instead: meeting_graph_checkin`. `graph_checkin_revert` undoes one run by `run_id`.
 
-`meeting_brief_checkin` (scope `graph:write`) attaches a pre-call brief to a calendar activity. It does not change entities. Required: `calendar_activity_id` and `brief`.
+`meeting_brief_checkin` (scope `graph:write`) attaches a pre-call brief to a calendar activity. It does not change entities. See [Pre-call briefs](/docs/cockpit/features/briefs).
 
 `activity_create` (scope `activities:write`) upserts a single activity when you are not sending a whole meeting. The activity belongs to the person the key acts for. To attach it to a person or an account, call `mention_add` with `entity_type` `contact` or `account` and that record's id: it saves the mention and writes the activity's contact or account link, so the meeting shows under that record. The response says so with `link_written: true`. Prefer `meeting_graph_checkin` for a whole meeting: one call writes the meeting, its links, its notes and its follow-up cards together.
 

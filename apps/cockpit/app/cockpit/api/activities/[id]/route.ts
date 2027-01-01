@@ -63,6 +63,8 @@ export async function GET(
         occurred_at: row.occurred_at ?? null,
         summary: row.summary ?? null,
         content_preview: content ? content.slice(0, 2000) : null,
+        // A brief is read in full on the calendar event; a preview would cut it off.
+        brief_body: row.type === "wiki_meeting_brief" ? content : null,
         metadata,
         domain,
         calendar_event_id: row.calendar_event_id ?? null,

@@ -175,7 +175,7 @@ export function emailReportCounts(rows: readonly EmailReportRow[]): Record<strin
     Sorted: rows.length,
     Skipped: 0,
     "Create task": 0,
-    "Ask the operator": 0,
+    "Ask you": 0,
     FYI: 0,
     Nothing: 0,
     "Over a limit": 0,
@@ -186,7 +186,7 @@ export function emailReportCounts(rows: readonly EmailReportRow[]): Record<strin
   for (const r of rows) {
     if (r.stage === "skip") c.Skipped++;
     else if (r.would_action === "would_create_task") c["Create task"]++;
-    else if (r.would_action === "would_ask_joe") c["Ask the operator"]++;
+    else if (r.would_action === "would_ask_joe") c["Ask you"]++;
     else if (r.would_action === "would_fyi") c.FYI++;
     else c.Nothing++;
     if (r.cap_state === "dup_open_task" || r.cap_state === "capped_hourly") c["Over a limit"]++;

@@ -34,8 +34,8 @@ Read these in order.
 
 ## Home
 
-- [The New UI](features/new-ui.md): Home, Inbox, Work and Organization, plus pins, recents, history, theme and the Goose bar.
-- [Dash](features/dash.md): The home screen for what needs a person today.
+- [The New UI](features/new-ui.md): Home, Inbox, Work and Organization, plus drawers, creating records, pins, history, theme, the Goose bar and the phone layout.
+- [Dash](features/dash.md): Counts, charts and trends for approvals, tasks, delivery, deals and agents.
 - [Search](features/search.md): Name search in the top bar versus semantic search over indexed text.
 
 ## Inbox
@@ -44,7 +44,7 @@ Read these in order.
 
 ## Work
 
-- [Tasks](features/tasks.md): The board for work, from backlog to done, including the close gate.
+- [Tasks](features/tasks.md): The board for work, from backlog to done, with the task drawer, files, checks and the close gate.
 
 ## Organization
 
@@ -52,11 +52,11 @@ The Organization directory (`/org`) lists every other screen. These sections are
 
 ### Strategy
 
-- [Goals](features/goals.md): Charters and the metrics that show whether a goal is moving.
+- [Goals](features/goals.md): Charters and metrics, and choosing which goals show on Home and on a desk.
 
 ### Departments · Sales
 
-- [Campaigns](features/campaigns.md): The motions that group members, products, and ICP profiles.
+- [Campaigns](features/campaigns.md): The motions that group members, products, and ICP profiles, how to add people, and what stops an add.
 - [Pipeline](features/pipeline.md): Campaign members, CRM prospects, and the inbound intake queue.
 - [Deals](features/deals.md): The deal board, the campaign pipeline, and the fields on a deal.
 - [Products](features/products.md): The catalog you attach to a deal or a campaign, with create and rename gated for agents.
@@ -70,6 +70,8 @@ The Organization directory (`/org`) lists every other screen. These sections are
 ### Departments · Operations & Product
 
 - [Calendar](features/calendar.md): Month, day, and list views of meetings, plus a proposal when a gap needs a decision.
+- [Pre-call briefs](features/briefs.md): What an agent writes before a meeting, how to get one, where it shows, and what happens when the meeting moves.
+- [Escalations](features/escalations.md): What happens when an agent is blocked, from its question to your answer, and the timers and agent you can choose.
 - [Work items](features/work-items.md): The lease an agent holds while it runs a task, from clock-in to clock-out.
 - [Pull requests](features/pull-requests.md): Open pull requests next to the tasks they close, and the check-in that links them.
 - [GitHub](features/github.md): How pull requests link to tasks, how a close merges them, and what a failed merge means.
@@ -81,14 +83,14 @@ The Organization directory (`/org`) lists every other screen. These sections are
 ### Workforce
 
 - [Users and members](features/users.md): Workspace roles, invites, and what a member can do.
-- [Connecting agents](features/agents.md): Runtimes, personal access tokens, and the MCP endpoint.
-- [Desks](features/desks.md): Projects as the home for tasks, shown as a team or as a list.
+- [Connecting agents](features/agents.md): Register an agent, let chytr wake it, start and watch its runs, and message it about its task.
+- [Desks](features/desks.md): The desk page and drawer, goals, knowledge, work and skills on a desk, and the notes agents keep there.
 - [Permission sets](features/permission-sets.md): Named bundles of scopes, which are the only authorization layer on a token.
 
 ### Knowledge
 
-- [Accounts](features/accounts.md): The company list, and how an agent proposes a company instead of inserting one.
-- [Contacts](features/contacts.md): People on accounts, and the approval an agent uses to propose one.
+- [Accounts](features/accounts.md): The company list, companies with two web domains, the relationship label, and account research by an agent.
+- [Contacts](features/contacts.md): People on accounts, one person with several addresses, the relationship label, and how an agent proposes a contact.
 - [Activities](features/activities.md): Mail, calendar, and meeting rows, and the feed an agent reads.
 - [Meetings and extraction](features/meetings.md): Headless extraction contract — review calls, thresholds, statuses, and how a proposal is filed.
 - [Territories](features/territories.md): Coverage slices for a channel partner, proposed by an agent and accepted by a person.
@@ -105,11 +107,11 @@ The Organization directory (`/org`) lists every other screen. These sections are
 
 ### Administration
 
-- [Integrations](features/integrations.md): Connect Google, GitHub, and X for the workspace, plus Cursor Cloud.
+- [Integrations](features/integrations.md): Connect Google, GitHub and X, and save the keys for Notion, Anthropic, xAI, Exa, Resend and Cursor Cloud.
 - [API keys](features/api-keys.md): Personal access tokens, the permission sets on them, and the one-time secret.
 - [Domains](features/domains.md): The workspace label catalog for tasks, projects, and filters.
 - [Approval types](features/approval-types.md): The field shapes and type contracts that decide what a create card may contain.
-- [KG Health](features/kg-health.md): Counts and extraction gaps for the knowledge graph, not the review queue.
+- [KG Health](features/kg-health.md): Counts and extraction gaps for the knowledge graph, and panels for jobs, files, permissions and messages.
 - [Meeting pipeline](features/meeting-pipeline.md): Health of the meeting ingest lane, including sync drift.
 - [Notifications](features/notifications.md): The in-app inbox, and the same read and dismiss calls an agent can make.
 - [Queues](features/queues.md): Queue depth, in-progress work, and the controls that repair or run a tick.
@@ -117,7 +119,10 @@ The Organization directory (`/org`) lists every other screen. These sections are
 
 ### Workspace
 
-Org Structure, Projects, Timeline, Comments, Chat and Deck are in the directory and have no page of their own yet. [Overview](getting-started/overview.md#the-app) lists them.
+- [Projects](features/projects.md): Set a project's type, parent, status and customers, then close it out, delete it, turn it into a task or merge it.
+- [Comments](features/comments.md): Notes on a record, the inbox that collects them, and how one agent hands work to the next.
+
+Org Structure, Timeline, Chat and Deck are in the directory and have no page of their own yet. [Overview](getting-started/overview.md#the-app) lists them.
 
 ## Reference
 

@@ -38,9 +38,9 @@
     {
       "name": "approval_create",
       "required_scopes": ["approvals:write"],
-      "description": "Create a pending approval. Entity create/update MUST send on_approve or table+fields (legal columns only). Never item_type=manual for a new account/contact/campaign. FKs: uuid or slug; card shows the name. Optional after[] (approval/task ids or task short_ids) + after_require_merged: edges written in the same call; the card waits until predecessors are satisfied after[] is validated before the card is inserted (unknown predecessor = no card). A caller-supplied metadata.dependency_override is dropped. cockpit_question cards: pass work_item_id (the work item you ask from) -> metadata.origin; the operator's answer wakes that session directly (omitted: your live claim; none -> origin_missing). Options in metadata.options are answered as decision_notes 'selected: <option>' + metadata.selected_option."
+      "description": "Create a pending approval. Entity create/update MUST send on_approve or table+fields (legal columns only). Never item_type=manual for a new account/contact/campaign. FKs: uuid or slug; card shows the name. Optional after[] (approval/task ids or task short_ids) + after_require_merged: edges written in the same call; the card waits until predecessors are satisfied after[] is validated before the card is inserted (unknown predecessor = no card). A caller-supplied metadata.dependency_override is dropped. cockpit_question cards: pass work_item_id (the work item you ask from) -> metadata.origin; the person's answer wakes that session directly (omitted: your live claim; none -> origin_missing). Options in metadata.options are answered as decision_notes 'selected: <option>' + metadata.selected_option."
     },
-    { "name": "approval_list", "required_scopes": ["approvals:read"], "description": "List approvals in the operator's queue order (public.approval_dependency_state, the same order Cockpit /deck and /approvals use). Pending cards carry queue_position, state (ready|waiting|flagged), waiting_on[], unblocks[] and kicks_off[] (what approving it starts). Promote cards are never hidden for unmet task dependencies. Args: status, item_type, ready_only (hide waiting cards), compact (drop item_snapshot/proposed_payload/agent_irac), limit." },
+    { "name": "approval_list", "required_scopes": ["approvals:read"], "description": "List approvals in the person's queue order (public.approval_dependency_state, the same order Cockpit /deck and /approvals use). Pending cards carry queue_position, state (ready|waiting|flagged), waiting_on[], unblocks[] and kicks_off[] (what approving it starts). Promote cards are never hidden for unmet task dependencies. Args: status, item_type, ready_only (hide waiting cards), compact (drop item_snapshot/proposed_payload/agent_irac), limit." },
     { "name": "approval_rank_set", "required_scopes": ["approvals:write"], "description": "T#######: set the CoS priority order of pending approvals. Ordering write only (never status, decision or on_approve). items [{approval_id, tier do_now|today|backlog|hold, rank?, reason?}], ready_as_of (the review date, default now), note, clear. Decided/missing cards come back in refused[]. Requires actor_runtime_id. Cockpit /approvals + deck render the order, tier chips, reasons and the as-of header." },
     { "name": "approval_resolve", "required_scopes": ["approvals:write"], "description": "Resolve an approval through public.resolve_approval(). A user session records auth.uid() as human (passed actor ignored). A PAT records the token as agent. Human-only classes can be approved only by an owner or admin. A member cannot approve their own card in those classes. A task start card (task_promote) can be approved only by a person signed in to Cockpit: this tool can reject or defer one, not approve it. A card waiting on unmet predecessors returns {ok:false, error:'waiting', waiting_on}; pass approve_anyway=true to override: one authorised call (resolve_approval_override), recorded in decision_notes and metadata.dependency_overridden; nothing is written to the card if the call is refused." },
     { "name": "deal_proposals", "required_scopes": ["deals:read"] },
@@ -160,10 +160,10 @@
       "required_scopes": ["cockpit:write"],
       "description": "Mark a cockpit notification read or dismissed."
     },
-    { "name": "task_create", "required_scopes": ["tasks:write"], "description": "Create a backlog task (project_id defaults to cb-ops). Decide human_approval_to_close deliberately (set true for any task whose PR/output touches prod, migrations, or external sends; later raise with task_set_close_gate): false (default) = PR auto-merges via label `routine` and the agent self-closes; true = human-merged + close-ack card. Any agent creating a task should ask whether human review is wanted (the operator, 2026-09-22, T#######). The flag is the sole gate — prose never gates; a mismatch returns a warning. Optional due_date (T#######; YYYY-MM-DD = EOD PT or ISO-8601) — a warning is returned when omitted. Optional entity links account_id / deal_id / campaign_id / contact_ids / related_entities (T#######; shown on the task in Cockpit, filter task_list by them). Optional verifier / reviewer {type: agent_runtime|user, id} (T#######, T#######) name the QA runtime (verifier = QA, e.g. Tester; runs first) and the reviewer (runs after QA) — T#######. Optional hidden_until (T#######) hides it from the default task_list/board load until that date — set it on future-dated backlog work instead of leaving it on the board." },
+    { "name": "task_create", "required_scopes": ["tasks:write"], "description": "Create a backlog task (project_id defaults to cb-ops). Decide human_approval_to_close deliberately (set true for any task whose PR/output touches prod, migrations, or external sends; later raise with task_set_close_gate): false (default) = PR auto-merges via label `routine` and the agent self-closes; true = human-merged + close-ack card. Any agent creating a task should ask whether human review is wanted. The flag is the sole gate — prose never gates; a mismatch returns a warning. Optional due_date (T#######; YYYY-MM-DD = end of that day in the Cockpit time zone, or ISO-8601) — a warning is returned when omitted. Optional entity links account_id / deal_id / campaign_id / contact_ids / related_entities (T#######; shown on the task in Cockpit, filter task_list by them). Optional verifier / reviewer {type: agent_runtime|user, id} (T#######, T#######) name the QA runtime (verifier = QA, e.g. Tester; runs first) and the reviewer (runs after QA) — T#######. Optional hidden_until (T#######) hides it from the default task_list/board load until that date — set it on future-dated backlog work instead of leaving it on the board." },
     { "name": "task_list", "required_scopes": ["tasks:read"], "description": "List tasks with board filters; rows include due_date and unmet_deps/blocked_by/predecessor_stuck (T#######); missing_due_date/due_before/due_after filters (T#######). include_hidden (T#######, default false) opts into tasks whose hidden_until is still in the future." },
-    { "name": "task_set_close_gate", "required_scopes": ["tasks:write"], "description": "Set human_approval_to_close on an existing task (T#######). Raise-only for agents: value=true open to tasks:write; value=false needs an admin/the operator session (PATs refused). Mandatory reason; every change writes a task comment (who, old->new, reason). Global default stays false." },
-    { "name": "task_set_due", "required_scopes": ["tasks:write"], "description": "Set or clear a task's due_date (T#######). YYYY-MM-DD = end of day America/Los_Angeles, or ISO-8601; null clears." },
+    { "name": "task_set_close_gate", "required_scopes": ["tasks:write"], "description": "Set human_approval_to_close on an existing task (T#######). Raise-only for agents: value=true open to tasks:write; value=false needs an admin session (PATs refused). Mandatory reason; every change writes a task comment (who, old->new, reason). Global default stays false." },
+    { "name": "task_set_due", "required_scopes": ["tasks:write"], "description": "Set or clear a task's due_date (T#######). YYYY-MM-DD = end of that day in the Cockpit time zone, or ISO-8601; null clears." },
     { "name": "task_hide", "required_scopes": ["tasks:write"], "description": "Hide/unhide a task via hidden_until (T#######). Pass hidden_until to hide, omit/null to unhide. Cleared automatically on any transition into todo/doing/review/stuck." },
     { "name": "task_review_verdict", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. QA/review loop verdict (T#######; T#######: QA runs BEFORE review). pass|bounce for a task in qa (QA runtime = verifier_*) or review (reviewer). qa+pass -> review when a reviewer is set, else it is the last gate; the last gate's pass mints the close-ack card (gated tasks). A task submitted under the old order (in review, QA runtime set, no QA pass) hands on to qa on its review pass. bounce (note required) -> todo (original assignee kept; the todo dispatch wakes it; findings on the task's work item brief) + task comment + Bus ping to the assignee runtime; resubmit goes back through QA. Actor must be the stage's QA runtime/reviewer; the assignee cannot check its own work." },
     { "name": "task_move_to_verify", "required_scopes": ["tasks:write"], "description": "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. DEPRECATED (T#######: the verify stage is now qa and runs before review). Kept for one release as an alias of task_review_verdict(verdict=pass) for a task in qa: the QA runtime passes it on to review. Refuses any other status. Prefer task_review_verdict." },
@@ -246,6 +246,8 @@
     { "name": "agent_setup_propose", "required_scopes": ["approvals:write"], "description": "T#######: ask a person to add an agent that can be woken. Mints one agent_setup card (human-only approval); approving adds the agent and its pickup routine. Never takes a token. Args: name, kind, reason, endpoint_url, repo_url, project_id, daily_wake_limit." },
     { "name": "setup_status", "required_scopes": ["work:read"], "description": "T#######: what a self-hosted install still needs, feature by feature: state (not_set_up, waiting_on_you, ready_to_test, on, failing), next_step, who does it, and links to the screen and the guide. Never returns a secret. Read-only." },
     { "name": "task_schedule_propose", "required_scopes": ["approvals:write"], "description": "T#######: ask a person to start a schedule made with task_scheduled_create. Mints one task_schedule_enable card (human-only approval); the schedule stays off until an admin approves. Args: task_id, reason." },
+    { "name": "calendar_brief_preview", "required_scopes": ["workflows:read"], "description": "T#######: dry run of a calendar workflow on the upcoming events of an install: which would get a brief task now, and why not. Creates nothing. Args: template_id." },
+    { "name": "workflow_start_propose", "required_scopes": ["approvals:write"], "description": "T#######: ask a person to turn on a calendar workflow. Mints one workflow_enable card (human-only approval); the workflow stays off until an admin approves. Args: template_id, reason." },
     { "name": "background_jobs_list", "required_scopes": ["work:read"], "description": "T#######: the background jobs of a self-hosted install: what each does, on or off, schedule, last run, what it needs, and whether it spends money or sends anything. Read-only." },
     { "name": "meeting_sync_check", "required_scopes": ["work:read"], "description": "T#######: count the Notion meeting notes a sync would save, saving none. Names the missing setting (key, database, column, first admin) when it cannot. notion-sync-poll cannot be turned on until a check has passed." },
     { "name": "background_job_propose", "required_scopes": ["approvals:write"], "description": "T#######: ask a person to turn on one background job. Mints one background_job_enable card (human-only approval); nothing changes until an admin approves. Args: jobname, reason." },
@@ -265,7 +267,7 @@
     {
       "name": "resolve_meeting_desk",
       "required_scopes": ["graph:write"],
-      "description": "Desk for meeting follow-up cards (T#######): meeting_desk_rules (Clientco/Partnerco, owner the operator), else the extraction task's final route, else meeting_route_resolve (client project / Sales / CoS). The calendar desk tag is no longer read."
+      "description": "Desk for meeting follow-up cards (T#######): meeting_desk_rules (Clientco/Partnerco, assigned to a person), else the extraction task's final route, else meeting_route_resolve (client project / Sales / CoS). The calendar desk tag is no longer read."
     },
     {
       "name": "calendar_event_desk_tag_set",
@@ -285,7 +287,7 @@
     {
       "name": "entity_graph_checkin",
       "required_scopes": ["graph:write"],
-      "description": "Per-entity check-in for the entity lanes — one generic tool with a REQUIRED `lane` validated against public.graph_checkin_lane_config (D-the operator-1). Carries NO activity (design §6.4). No entity lane is registered until M2, so every call refuses with lane_not_registered."
+      "description": "Per-entity check-in for the entity lanes — one generic tool with a REQUIRED `lane` validated against public.graph_checkin_lane_config. Carries NO activity (design §6.4). No entity lane is registered until M2, so every call refuses with lane_not_registered."
     },
     {
       "name": "graph_checkin",
@@ -300,7 +302,7 @@
     {
       "name": "entity_create",
       "required_scopes": ["graph:write"],
-      "description": "DEPRECATED 2026-08-11 (M0 governance) — writes nothing and returns {deprecated:true}. Entity creation is a human-only approval class (D-the operator-7): propose via graph_checkin entities[] op:create, approve in Cockpit. The public.entity_create RPC is unchanged and still backs the on_approve executor."
+      "description": "DEPRECATED 2026-08-11 (M0 governance) — writes nothing and returns {deprecated:true}. Entity creation is a human-only approval class: propose via graph_checkin entities[] op:create, approve in Cockpit. The public.entity_create RPC is unchanged and still backs the on_approve executor."
     },
     {
       "name": "entity_field_write",
@@ -330,7 +332,7 @@
     {
       "name": "file_share_record",
       "required_scopes": ["files:write"],
-      "description": "LEDGER ONLY — append one file_shares row for a share that ALREADY happened. Transmits nothing. Refuses when the confidentiality label forbids the audience (D-the operator-1)."
+      "description": "LEDGER ONLY — append one file_shares row for a share that ALREADY happened. Transmits nothing. Refuses when the confidentiality label forbids the audience."
     },
     {
       "name": "files_for_entity",
@@ -340,7 +342,7 @@
     {
       "name": "file_signed_url",
       "required_scopes": ["files:read"],
-      "description": "Short-lived signed download URL; TTL is config keyed off the file's confidentiality label (D-the operator-2: 7d shareable, 1h internal)."
+      "description": "Short-lived signed download URL; TTL is config keyed off the file's confidentiality label (7d shareable, 1h internal)."
     },
     {
       "name": "marketing_media_publish",
@@ -550,7 +552,7 @@
     {
       "name": "message_send",
       "required_scopes": ["agent_bus:write"],
-      "description": "THE way to message the session working a task/work item (routed by work item: piggyback on next tool call, live-session post, or fresh run; unacked escalate to CoS then the operator)."
+      "description": "THE way to message the session working a task/work item (routed by work item: piggyback on next tool call, live-session post, or fresh run; unacked escalate to CoS, then a person)."
     },
     {
       "name": "message_ack",
@@ -595,7 +597,7 @@
     {
       "name": "icp_propose_version",
       "required_scopes": ["icp:write"],
-      "description": "Propose a new/updated ICP profile version as a draft row; mints a the operator approval to activate it. Never activates inline. T####### Phase 1."
+      "description": "Propose a new/updated ICP profile version as a draft row; mints an approval a person decides to activate it. Never activates inline. T####### Phase 1."
     },
     {
       "name": "account_fit_score",

@@ -102,8 +102,9 @@ export function stepsToRpc(steps: WorkflowTemplateStep[]): unknown[] {
       description: n.description ?? null,
       project_ref: n.project_ref || "self",
       step_project_id: n.step_project_id ?? null,
-      assignee_type: n.assignee_type ?? "user",
-      assignee_id: n.assignee_id ?? OWNER_USER_ID,
+      // null = nobody chosen yet (the calendar starter); it stays that way until someone chooses.
+      assignee_type: n.assignee_type === undefined ? "user" : n.assignee_type,
+      assignee_id: n.assignee_id ?? (n.assignee_type === null ? null : OWNER_USER_ID),
       human_gate: false,
       require_predecessor_done: n.require_predecessor_done !== false,
       require_predecessor_merged: Boolean(n.require_predecessor_merged),

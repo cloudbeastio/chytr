@@ -13,6 +13,7 @@ import {
 import { evaluateReadiness, mergeIfReady, notifyTaskPrBlocked, parsePrUrl } from "../_shared/githubMergeGate.ts";
 import { CLOSED_UNMERGED_REASON, type LinkedPr, mergeFirstLivePr } from "../_shared/closedPrFallback.ts";
 import { fetchPrGateFacts } from "../_shared/githubMergeGate.ts"; // T#######
+import { dueDateArg } from "../_shared/dueDate.ts"; // T#######
 import { AFTER_SCHEMA, applyAfter, parseAfter, validateAfter } from "./approvalAfter.ts"; // T#######
 import { agentStatusWriteRefusal, isAgentCaller } from "../_shared/checkinContract.ts"; // T#######
 import { planReviewLoopSubmit } from "../_shared/reviewLoopSubmit.ts"; // T#######
@@ -65,42 +66,9 @@ function parseHiddenUntil(v: unknown): string | null | undefined {
   return d.toISOString();
 }
 
-/**
- * T#######: due_date parser. Bare YYYY-MM-DD = end of that day in
- * America/Los_Angeles (23:59:59 local, DST-aware); otherwise any ISO-8601.
- * null/empty clears it; undefined = not supplied.
- */
-export function parseDueDate(v: unknown): string | null | undefined {
-  if (v === undefined) return undefined;
-  if (v === null) return null;
-  const raw = String(v).trim();
-  if (!raw) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const [y, m, d] = raw.split("-").map(Number);
-    const probe = new Date(Date.UTC(y, m - 1, d, 23, 59, 59));
-    if (Number.isNaN(probe.getTime()) || probe.getUTCDate() !== d) {
-      throw new Error("due_date must be YYYY-MM-DD or an ISO-8601 timestamp");
-    }
-    // Offset of LA at that instant: try PDT (-7) then PST (-8).
-    for (const off of [7, 8]) {
-      const cand = new Date(Date.UTC(y, m - 1, d, 23 + off, 59, 59));
-      const hh = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/Los_Angeles", hour: "numeric", hour12: false,
-      }).format(cand);
-      if (Number(hh) % 24 === 23) return cand.toISOString();
-    }
-    return new Date(Date.UTC(y, m - 1, d, 31, 59, 59)).toISOString();
-  }
-  const dt = new Date(raw);
-  if (Number.isNaN(dt.getTime())) {
-    throw new Error("due_date must be YYYY-MM-DD or an ISO-8601 timestamp");
-  }
-  return dt.toISOString();
-}
-
 const DUE_DESC =
-  "Due date: YYYY-MM-DD (end of day America/Los_Angeles) or ISO-8601. null clears (task_set_due). " +
-  "Every Cockpit task should have one (the operator, 2026-10-09).";
+  "Due date: YYYY-MM-DD (end of that day in the Cockpit time zone) or ISO-8601. null clears (task_set_due). " +
+  "Every Cockpit task should have one.";
 
 export type UngatedTask = { id: string; short_id: string | null; status: string };
 export type CloseUngatedOpts = { prUrlArg: string; evidenceUrl: string; actor: string };
@@ -540,7 +508,7 @@ function gateProseWarning(
   if (!description || !HUMAN_GATE_PROSE.test(description)) return null;
   return (
     "description claims human gating but human_approval_to_close=false. " +
-    "Per the operator 2026-09-22 the default IS auto-merge (routine), so the prose is " +
+    "The default IS auto-merge (routine), so the prose is " +
     "probably the stale half — drop it. If human review really is wanted on " +
     "this task, pass human_approval_to_close: true instead. Task created as-is; " +
     "the checkbox remains the sole gate (T#######)."
@@ -645,7 +613,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
     scopes: ["tasks:write"],
     description:
       "Create a backlog task (project_id defaults to app_settings.default_project_id / cb-ops). Cannot create in todo/done. " +
-      "DECIDE human_approval_to_close DELIBERATELY — do not coast on the false default (the operator, 2026-09-22, T#######): " +
+      "DECIDE human_approval_to_close DELIBERATELY — do not coast on the false default: " +
       "the fleet always submits PRs for auto-merge (label `routine`) UNLESS human review is requested on the task, " +
       "and any agent creating a task should ASK whether human review is wanted rather than assume. " +
       "false (default) = agent self-closes and its PR auto-merges on green; true = the PR is human-merged and a close-ack card is minted. " +
@@ -668,8 +636,8 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
           default: false,
           description:
             "Is human review requested on this task? false (default) = the PR is submitted for auto-merge (label `routine`) " +
-            "and the agent closes the task itself; true = the operator merges the PR and a task_close_ack card is minted. " +
-            "Set it from an explicit answer, not from the default — ask whoever requested the work (the operator, 2026-09-22, T#######). " +
+            "and the agent closes the task itself; true = a person merges the PR and a task_close_ack card is minted. " +
+            "Set it from an explicit answer, not from the default — ask whoever requested the work. " +
             "This flag is the SOLE gate (T#######); description prose never gates.",
         },
         priority: { type: "integer", minimum: 1, maximum: 5, default: 3 },
@@ -723,7 +691,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
       const humanApprovalToClose = Boolean(ctx.args.human_approval_to_close);
       const warning = gateProseWarning(description, humanApprovalToClose);
       const hiddenUntil = parseHiddenUntil(ctx.args.hidden_until);
-      const dueDate = parseDueDate(ctx.args.due_date);
+      const dueDate = await dueDateArg(ctx.serviceSb, ctx.args.due_date);
       const linkPlan = parseEntityLinkArgs(ctx.args);
       await verifyEntitiesExist(ctx.serviceSb, linkPlan);
       const verifierPlan = parseVerifierArgs(ctx.args);
@@ -792,7 +760,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
       };
       const warnings = [
         ...(warning ? [warning] : []),
-        ...(dueDate ? [] : ["no due_date set — every Cockpit task should have one (the operator, 2026-10-09). Set it with task_set_due."]),
+        ...(dueDate ? [] : ["no due_date set — every Cockpit task should have one. Set it with task_set_due."]),
         ...dedupe.warnings,
       ];
       const created = warnings.length
@@ -823,8 +791,8 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
           default: false,
           description: "Only tasks with no due_date (T#######). Open tasks only unless status is given.",
         },
-        due_before: { type: "string", description: "Only tasks due at/before this date (YYYY-MM-DD EOD PT or ISO-8601)." },
-        due_after: { type: "string", description: "Only tasks due at/after this date (YYYY-MM-DD EOD PT or ISO-8601)." },
+        due_before: { type: "string", description: "Only tasks due at/before this date (YYYY-MM-DD, end of that day in the Cockpit time zone, or ISO-8601)." },
+        due_after: { type: "string", description: "Only tasks due at/after this date (YYYY-MM-DD, end of that day in the Cockpit time zone, or ISO-8601)." },
         include_hidden: {
           type: "boolean",
           default: false,
@@ -840,8 +808,8 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
       if (!owner) return { ok: false, error: "auth" };
       const limit = ctx.args.limit != null ? Number(ctx.args.limit) : 100;
       const missing = Boolean(ctx.args.missing_due_date);
-      const dueBefore = parseDueDate(ctx.args.due_before) ?? null;
-      const dueAfter = parseDueDate(ctx.args.due_after) ?? null;
+      const dueBefore = (await dueDateArg(ctx.serviceSb, ctx.args.due_before)) ?? null;
+      const dueAfter = (await dueDateArg(ctx.serviceSb, ctx.args.due_after)) ?? null;
       const status = str(ctx.args.status);
       const linkIds = await taskIdsWithLinks(ctx.serviceSb, {
         account_id: str(ctx.args.account_id) || undefined,
@@ -905,7 +873,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
   task_set_due: {
     scopes: ["tasks:write"],
     description:
-      "Set or clear a task's due_date (T#######). YYYY-MM-DD = end of day America/Los_Angeles; or ISO-8601. Omit/null clears.",
+      "Set or clear a task's due_date (T#######). YYYY-MM-DD = end of that day in the Cockpit time zone; or ISO-8601. Omit/null clears.",
     inputSchema: {
       type: "object",
       properties: {
@@ -917,7 +885,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
     },
     async run(ctx) {
       const owner = ownerOf(ctx);
-      const dueDate = parseDueDate(ctx.args.due_date) ?? null;
+      const dueDate = (await dueDateArg(ctx.serviceSb, ctx.args.due_date)) ?? null;
       const { data, error } = await ctx.serviceSb.rpc("task_set_due", {
         p_task_id: str(ctx.args.task_id),
         p_due_date: dueDate,
@@ -1091,7 +1059,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
       "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. Human escalation path (T#######). Creates exactly one " +
       "CoS-assigned escalation subtask (todo), blocks the parent on it and marks the parent stuck. A second call " +
       "while an escalation is open returns the existing escalation (created:false). Never self-close, never " +
-      "reroute, never ping the operator directly. When the CoS closes the escalation, the parent returns to the status it had (backlog stays backlog) with the " +
+      "reroute, never ping a person directly. When the CoS closes the escalation, the parent returns to the status it had (backlog stays backlog) with the " +
       "resolution as a comment and re-dispatches the assignee. kind: blocked | decision | access | scope. " +
       "ask must be the specific question or unblock needed.",
     inputSchema: {
@@ -1147,7 +1115,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
     description:
       "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. CoS-only close of an escalation (T#######). A resolution note is required (else escalation_resolution_required). " +
       "Closing returns the parent to the status it had before stuck (backlog stays backlog; unmet predecessors park it approved-waiting) with the note as a comment. CoS runtime only. " +
-      "outcome: resolved (default) | reassigned | split | parent_cancelled. To raise to the operator instead, use " +
+      "outcome: resolved (default) | reassigned | split | parent_cancelled. To raise it to a person instead, use " +
       "approval_create linked to the escalation and leave the escalation open.",
     inputSchema: {
       type: "object",
@@ -1244,7 +1212,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
   task_start: {
     scopes: ["tasks:write"],
     description:
-      "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. CAS todo→doing so a human (or the operator from Cockpit) can progress a task without waiting on agent claim.",
+      "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. CAS todo→doing so a person in Cockpit can progress a task without waiting on agent claim.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1307,7 +1275,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
       required: ["task_id"],
     },
     async run(ctx) {
-      const dueDate = parseDueDate(ctx.args.due_date);
+      const dueDate = await dueDateArg(ctx.serviceSb, ctx.args.due_date);
       const { data, error } = await ctx.serviceSb.rpc("task_demote", {
         p_task_id: str(ctx.args.task_id),
         p_note: str(ctx.args.note) || null,
@@ -1337,7 +1305,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
       required: ["task_id", "to_status"],
     },
     async run(ctx) {
-      const dueDate = parseDueDate(ctx.args.due_date);
+      const dueDate = await dueDateArg(ctx.serviceSb, ctx.args.due_date);
       const { data, error } = await ctx.serviceSb.rpc("task_reopen", {
         p_task_id: str(ctx.args.task_id),
         p_to_status: str(ctx.args.to_status),
@@ -1388,7 +1356,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
   task_request_promote: {
     scopes: ["tasks:write"],
     description:
-      "Open Approvals task_promote with task_ids[]. the operator approve → backlog→todo (DB trigger). " +
+      "Open Approvals task_promote with task_ids[]. A person approves → backlog→todo (DB trigger). " +
       "Before the card is minted, each task is matched against other open tasks on the same desk " +
       "(title and description; done tasks from the last 30 days count). A near match warns and still " +
       "opens the card, which lists the matches. A strong match (similarity >= 0.85) blocks until " +
@@ -1493,9 +1461,9 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
     scopes: ["tasks:write"],
     description:
       "HUMAN/Cockpit use only (T#######): agents use work_item_checkin. Agent callers get use_work_item_checkin. Human close-out call (T####### — folds work_clock_out into this tool so agents stop " +
-      "sequencing two calls for the happy path). Reads each task's human_approval_to_close (T#######, the operator " +
-      "2026-09-11: the checkbox is SoT for both the card and the merge gate). true: opens Approvals " +
-      "task_close_ack (with pr_url, flips doing→review first; the operator approves → done/review). false: NO close_ack " +
+      "sequencing two calls for the happy path). Reads each task's human_approval_to_close (" +
+      "the checkbox is SoT for both the card and the merge gate). true: opens Approvals " +
+      "task_close_ack (with pr_url, flips doing→review first; a person approves → done/review). false: NO close_ack " +
       "is minted. A linked PR (task_links 'pr' row, evidence.pr_url, or the pr_url arg) self-registers its " +
       "task↔PR binding (T####### — safe to call this before work_clock_out ran, and now this tool's own " +
       "work_item_id clock-out below makes that ordering question moot for the happy path) then is merged " +
@@ -1777,7 +1745,7 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
       "The identity source (token|declared) is recorded on the check and in mcp_audit_log. head_sha (the PR head you tested) is required evidence WHEN the task has a PR " +
       "(the parent refuses to close if it no longer matches the PR head); a task with no PR needs none. " +
       "A passing Tester verdict (last check) automatically " +
-      "requests the parent close so the operator gets the one final close card listing every subtask result.",
+      "requests the parent close so a person gets the one final close card listing every subtask result.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1858,13 +1826,13 @@ export const TASK_COMMENT_TOOLS: Record<string, TaskCommentToolDef> = {
     description:
       "Set tasks.human_approval_to_close on an existing task (T#######). RAISE-ONLY for agents: any tasks:write caller " +
       "may set value=true (require human review/merge); value=false (lowering an already-true gate) is refused unless " +
-      "the caller is an admin/the operator SESSION — PAT/agent callers can never lower it. A reason is mandatory and every real " +
+      "the caller is an admin SESSION — PAT/agent callers can never lower it. A reason is mandatory and every real " +
       "change writes a task comment (who, old->new, reason) plus metadata.close_gate_changes. The global default stays false.",
     inputSchema: {
       type: "object",
       properties: {
         task_id: { type: "string", description: "Task uuid or short_id (e.g. T#######)." },
-        value: { type: "boolean", description: "true = human review required; false = admin/the operator session only." },
+        value: { type: "boolean", description: "true = human review required; false = admin session only." },
         reason: { type: "string", description: "Why the gate is changing. Required." },
         actor: { type: "string", description: "Who is changing it (runtime slug / agent name)." },
       },

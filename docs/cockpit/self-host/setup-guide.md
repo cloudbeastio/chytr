@@ -23,10 +23,11 @@ These pages use the default ports. If your app runs on another port than 3000, u
 ## Rules
 
 - Keys, tokens and passwords never go through the agent. Do not ask for one, do not accept one in chat, a task or a comment. The person pastes it on the screen, or signs in at the provider. If the person sends you a key anyway: do not use or repeat it, tell them to replace it at the provider.
-- You ask, the person approves. Anything that spends money or sends something starts off. Ask for it with a card (`background_job_propose`, `agent_setup_propose`, `task_schedule_propose`). The person approves in Approvals. You cannot approve your own card.
+- You ask, the person approves. Anything that spends money or sends something starts off. Ask for it with a card (`background_job_propose`, `agent_setup_propose`, `task_schedule_propose`, `workflow_start_propose`). The person approves in Approvals. You cannot approve your own card.
 - Do not restart anything the person shares with others, such as Docker Desktop, without asking.
 - Accounts, contacts, deals and projects are always proposed as approval cards with `approval_create`, item type `graph_entity_create`, `table` and `fields`. Do not use `contact_intake` during setup: it writes without a card.
 - During setup, an answer can carry `actor_warning: actor_runtime_id not declared`. Ignore it: you have no agent id yet, and the write is recorded under the person whose key you use.
+- The tools name their task argument differently. `task_get` takes `task`: one id, or the short id that starts with T. `task_request_promote` takes `task_ids`: a list, also for one task, as in `{"task_ids": ["<task id>"]}`. Use the long `id` from the `task_create` answer there. A short id does not work.
 - One part at a time. Say what the person has to do, with the link, then wait. Test before you go to the next part.
 - Do not say a part works until `setup_status` says `on`.
 
@@ -83,7 +84,7 @@ Optional. Read-only. Tested only against a stand-in for Google's servers, not a 
 
 ## 6 Notion meetings
 
-Optional.
+Optional. Tested only against a stand-in for Notion's servers, not a real Notion workspace.
 
 - **Agent**: Calls `meeting_sync_check`, tells the person how many notes it would save, then calls `background_job_propose` with jobname `notion-sync-poll`.
 - **Person**: Creates a Notion internal integration, connects it to the meetings database, saves token and database link on Integrations, approves the card.
@@ -98,7 +99,7 @@ Do these in order:
 
 1. **Agent**: Calls `agent_setup_propose` with a name, a kind and a reason. The kind is `claude_ccr` (a Claude Code routine), `cursor_cloud`, `cursor_automation` or `grok_bot`.
 2. **Person**: Approves the card.
-3. **Person**: Creates a second API key for the woken agent, with `tasks:read`, `tasks:write`, `work:read`, `work:write`, `comments:read` and `comments:write`. Leaves `approvals:write` off, so it cannot approve its own work.
+3. **Person**: Creates a second API key for the woken agent, with `tasks:read`, `tasks:write`, `work:read`, `work:write`, `comments:read`, `comments:write`, `agent_bus:read` and `agent_bus:write`. Leaves `approvals:write` off, so it cannot approve its own work.
 4. **Person**: Creates the Claude Code routine, connects chytr to it with that key, adds an API trigger, then pastes the trigger address and token on Agents and sets the time zone there. The exact prompt is on [Connecting agents](/docs/cockpit/features/agents#set-it-up).
 5. **Agent**: Calls `background_job_propose` with jobname `ops-heartbeat-tick`.
 6. **Person**: Approves the card.
@@ -113,7 +114,7 @@ Optional, after part 7. It answers blocked tasks and asks the person the rest. U
 - **Agent**: Creates its schedule with `task_scheduled_create` (for example `0 9 * * 1-5`, weekdays at 9:00 in the time zone set on Agents), then `task_schedule_propose`.
 - **Person**: Chooses it on Escalations. Approves the schedule card.
 - **Test**: One small task for the working agent whose description says: check in as blocked and ask "Blue or green?". The chief of staff agent is woken, answers, and the task goes back to Todo with the answer.
-- **Switch on**: the schedule card. The wake-up for blocked tasks turns itself on. Details: [Escalations](/docs/cockpit/features/agents#escalations).
+- **Switch on**: the schedule card. The wake-up for blocked tasks turns itself on. Details: [Escalations](/docs/cockpit/features/escalations).
 
 ## 9 Newsletter
 
@@ -132,6 +133,80 @@ Optional. X charges the person for every post. An agent cannot approve a post.
 - **Person**: Creates the X app, buys credits, saves the client ID and secret, chooses Generate under OAuth signing if part 5 did not, adds the account, checks the daily limit, approves the card.
 - **Test**: Agent drafts one post with `content_item_draft`, then calls `content_item_request_approval`. Person approves. This is a real, public post, so agree on the text first. `setup_status` says `on` after it went out.
 - **Switch on**: the card for `x-publisher-tick`. Every post needs its own card as well.
+
+## 11 Briefs before meetings
+
+Optional, after parts 5 and 7. An agent writes a short brief before each meeting: who is coming, what happened last time, what is open. You read it on the meeting in Calendar. Every meeting that counts wakes the agent once, on the person's own Claude or Cursor plan. Tested only against a stand-in for Google's servers, not a real Google calendar.
+
+First, on API Keys: the key of the woken agent also needs `graph:write` and `rag:read`. For the agent that helps with setup, add `workflows:read` and `workflows:write` to its key.
+
+### Create it
+
+- **Person**, on the screen:
+  1. Open **Workflows** and choose **New workflow**.
+  2. Under **Starter**, choose **Calendar brief**.
+  3. Choose the **Desk** the tasks land on.
+  4. Under **Which meetings**, set **Days ahead** (14), **Guests, at least** (1) and the titles to leave out. All-day events, cancelled events and events the person declined never count.
+  5. Under **Tasks to create**, choose the agent as **Assignee**. In **Description**, say what the brief should cover. chytr adds the meeting and the steps for the agent.
+  6. Choose **Create draft**. Leave **Create + live** alone until the test is done.
+- **Agent**, instead of the person: calls `workflow_template_create` with the values below. Without a `status` it is saved as a draft. `project_id` is the desk, `assignee_id` comes from `agent_setup_status`. Ask the person which desk, which agent and which meetings first.
+
+```json
+{
+  "slug": "calendar-brief",
+  "name": "Calendar brief",
+  "project_id": "<desk id>",
+  "metadata": {
+    "filter": {
+      "on": "activities.insert_or_update",
+      "match": { "type": "calendar_event", "timed": true, "not_status": ["cancelled"], "attendee_count_gte": 1, "occurred_at_within_days": 14 },
+      "exclude": { "title_patterns": [] }
+    },
+    "client_key": "brief:{{event_id}}"
+  },
+  "steps": [
+    {
+      "position": 1,
+      "title": "Brief: {{summary}}",
+      "description": "Write a short brief that prepares me for this meeting.",
+      "assignee_type": "agent_runtime",
+      "assignee_id": "<agent id>"
+    }
+  ]
+}
+```
+
+### Test it
+
+Nothing is created and no agent is woken.
+
+- **Person**: opens the draft on Workflows and chooses **Check my meetings**.
+- **Agent**: calls `calendar_brief_preview` with the id of the workflow.
+- **A good result**: the next real meeting says **gets a brief**. Every other one says why not, for example "It lasts all day." or "You declined it." If too many meetings get a brief, lower **Days ahead** or leave out titles, save, and check again.
+
+### Switch it on
+
+It is off until a person turns it on. An agent cannot.
+
+- **Agent**: calls `workflow_start_propose` with the id and a reason. The card says which agent gets the tasks and how many meetings match now. If the workflow changes after that, the card is refused; ask again.
+- **Person**: approves the card **Turn on workflow: Calendar brief**. Without an agent: opens the workflow, sets **State** to **live — fires on match**, and chooses **Save**.
+- **See the first brief**: within 15 minutes, each meeting that counts has one task, **Brief: <title>**, on the desk. It sits in a group named **Calendar brief: <title>**, which closes by itself. A new meeting gets its task after the next calendar sync, at the full hour. When the agent has checked in, open the meeting on **Calendar**: the brief is there. `setup_status` says `on`.
+- **When a meeting moves**, its task and its brief get the new time. There is no second task. When it is cancelled or the person declines it, a task nobody started is cancelled.
+
+### Pause it
+
+On Workflows, open it, set **State** to **paused** and choose **Save**. No new tasks are created. Tasks that exist stay; cancel them on Tasks if you do not want them. Set it to live again and the meetings ahead get their tasks.
+
+### When no brief appears
+
+Go through these in order. `setup_status` checks 3, 4 and 5 for you.
+
+1. Is the meeting on **Calendar**? If not, wait for the next full hour, then look at Google under Integrations.
+2. What does **Check my meetings** say about it?
+3. Is the workflow live? Changing the agent or the desk sets it back to draft.
+4. On **Queues**, is **Meeting briefs** (`calendar-brief-tick`) on, and was its last run good?
+5. Is there a task **Brief: <title>**? In Todo: agent wake-ups are off, or the agent has reached its daily wake limit (20 on a new install). Stuck: open it, the agent asked something.
+6. Is the task done and the brief missing? Then the agent's key has no `graph:write`.
 
 ## Records
 
@@ -179,7 +254,8 @@ Known gap: a contact and an account that are created from two cards are not link
 | Choose the chief of staff agent | 8 |
 | Set up Resend, save its key and addresses, fill in the postal address | 9 |
 | Create the X app, buy credits, save its keys, sign in to X | 10 |
-| Approve every card | 6, 7, 8, 9, 10, records |
+| Choose the agent and which meetings count | 11 |
+| Approve every card | 6, 7, 8, 9, 10, 11, records |
 
 ## When you finish
 

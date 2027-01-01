@@ -62,7 +62,7 @@ export const WORKFLOW_STARTERS: WorkflowStarter[] = [
   {
     id: "calendar_brief",
     label: "Calendar brief",
-    blurb: "Timed calendar event → one brief todo. Tokens in the body.",
+    blurb: "Before each meeting, an agent gets one task to write a brief.",
     defaultName: "Calendar brief",
   },
   {
@@ -115,14 +115,11 @@ export function starterStep(
   if (id === "calendar_brief") {
     return {
       ...base,
-      title,
-      description:
-        "Run /briefs for this calendar event.\n" +
-        "activity_id={{activity_id}}\n" +
-        "event_id={{event_id}}\n" +
-        "occurred_at={{occurred_at}}\n" +
-        "title={{summary}}\n" +
-        "Claim this task. One event.",
+      title: "Brief: {{summary}}",
+      // The meeting and the steps for the agent are added when the task is created (T#######).
+      description: "Write a short brief that prepares me for this meeting.",
+      assignee_type: null,
+      assignee_id: null,
     };
   }
   if (id === "notion_extract") {
@@ -142,13 +139,18 @@ export function starterStep(
   return { ...base, title };
 }
 
+/** The calendar starter needs a choice of agent before it can go live. */
+export function missingAgent(filter: WorkflowActivityFilter | null, steps: WorkflowTemplateStep[]): boolean {
+  return filter?.match?.type === "calendar_event" && steps.some((s) => s.assignee_type !== "agent_runtime" || !s.assignee_id);
+}
+
 export function describeFilter(filter: WorkflowActivityFilter | null): string {
   if (!filter) return "Manual only — apply from a desk or MCP. No activity mint.";
   const type = filter.match?.type || "activity";
   if (type === "meeting_note") return "Mints when a Notion meeting note lands.";
   if (type === "calendar_event") {
     const days = filter.match?.occurred_at_within_days ?? 14;
-    return `Mints when a timed calendar event is within ${days} days.`;
+    return `One task for each meeting that starts within ${days} days. All-day, cancelled and declined events do not count.`;
   }
   return `Mints when a ${type} activity matches.`;
 }
@@ -168,5 +170,6 @@ export function rowFromLiveState(live: "draft" | "active" | "paused"): {
 } {
   if (live === "active") return { status: "active", enabled: true };
   if (live === "paused") return { status: "paused", enabled: false };
-  return { status: "draft", enabled: true };
+  // enabled: false, or a live workflow that is set back to draft would go on (T#######).
+  return { status: "draft", enabled: false };
 }

@@ -50,11 +50,11 @@ Sign-in lands on `/home` when the New UI and the fuller Home are both on for the
 | Administration | Integrations, API Keys, Organization settings, Goose, Domains, Email rules, Approval types, KG Health, Meeting Pipeline, Notifications, Queues, Logs |
 | Workspace | Org Structure, Projects, Timeline, Comments, Chat, Deck |
 
-Escalations (`/escalations`, admins): choose the chief of staff agent, which gets the questions of blocked agents, set the escalation timers, and view and resolve open escalation tickets.
+Escalations (`/escalations`, admins): choose the chief of staff agent, which gets the questions of blocked agents, set the escalation timers, and view and resolve open escalation tickets. See [Escalations](/docs/cockpit/features/escalations).
 
 Workflow Triggers (`/settings/workflow-triggers`): build triggers that fire on database events. A new trigger starts in shadow mode, which records matches and runs nothing until you take it live.
 
-**Goose** is the assistant bar at the bottom of every page. With the New UI on, `/chat` opens Goose. **Comments** (`/comments`) are the handoff inbox between people and agents. Most lists open an entity drawer for the record you click.
+**Goose** is the assistant bar at the bottom of every page. With the New UI on, `/chat` opens Goose. **Comments** (`/comments`) are the handoff inbox between people and agents. See [Comments](/docs/cockpit/features/comments). Most lists open an entity drawer for the record you click.
 
 **LLMs** is the provider and named-instance registry. **Classifiers** edits flow definitions and question sets, and shows usage stats. **Decision flows** lists and creates flows. A new flow starts disabled, thresholds at 1.0, and the act allowlist empty (mint, enqueue, and patch stay off until an admin opts in). The path canvas and dry-run are on `/decisions/<flowKey>`.
 

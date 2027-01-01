@@ -1,5 +1,32 @@
 # chytr
 
+Think of this site as a thesis to be tested against. It is my point of view on how an organization adopts AI, written down as work you can copy.
+
+A lot of what is sold about AI agents right now is snake oil. This is how it can really be done, shown on real work. The code opens to everyone soon, so you can check it yourself.
+
+A company can hand its work to AI agents and still own its business, if it keeps the decisions, keeps the record, and can check the work.
+
+Argue with it in public. Reply to us on X at [@cloudbeast_llc](https://x.com/cloudbeast_llc) and say which part you think is wrong.
+
+## What is here and where to find it
+
+Each row links the published page. When the same page is also in this repository, the last column has its path, so you can read it offline.
+
+| If you want | On the site | In this repository |
+|---|---|---|
+| What chytr is and how its screens are organized | [Overview](https://www.chytr.ai/docs/getting-started/overview) | [`docs/cockpit/getting-started/overview.md`](docs/cockpit/getting-started/overview.md) |
+| The ideas: agents propose, people decide | [Core concepts](https://www.chytr.ai/docs/getting-started/core-concepts) | [`docs/cockpit/getting-started/core-concepts.md`](docs/cockpit/getting-started/core-concepts.md) |
+| To see it working in a few minutes | [Quickstart](https://www.chytr.ai/docs/getting-started/quickstart) | [`docs/cockpit/getting-started/quickstart.md`](docs/cockpit/getting-started/quickstart.md) |
+| A real job done start to finish | [Guides](https://www.chytr.ai/docs/guides) | Site only |
+| What each screen does | [Feature pages](https://www.chytr.ai/docs/features) | [`docs/cockpit/features/`](docs/cockpit/features/) |
+| To run it yourself | [Self-host](https://www.chytr.ai/docs/self-host), [Requirements](https://www.chytr.ai/docs/self-host/requirements) | [`docs/cockpit/self-host/`](docs/cockpit/self-host/), [`docs/cockpit/self-host/requirements.md`](docs/cockpit/self-host/requirements.md) |
+| What an agent can call | [MCP tools](https://www.chytr.ai/docs/reference/mcp-tools) | [`docs/cockpit/reference/mcp-tools.md`](docs/cockpit/reference/mcp-tools.md) |
+| With which permissions, and how API keys work | [Permissions](https://www.chytr.ai/docs/reference/permissions), [API keys](https://www.chytr.ai/docs/features/api-keys) | [`docs/cockpit/reference/permissions.md`](docs/cockpit/reference/permissions.md), [`docs/cockpit/features/api-keys.md`](docs/cockpit/features/api-keys.md) |
+
+For agents: [`docs/cockpit/llms.txt`](docs/cockpit/llms.txt) lists the product and reference pages with a one-line summary each, and [`docs/cockpit/llms-full.txt`](docs/cockpit/llms-full.txt) is their full text in one file. The install pages are in [`docs/cockpit/self-host/`](docs/cockpit/self-host/). On the site, the same two files are [llms.txt](https://www.chytr.ai/docs/llms.txt) and [llms-full.txt](https://www.chytr.ai/docs/llms-full.txt), and they include the install pages and the guides.
+
+## What chytr is
+
 A self-hostable task, approvals and agent-coordination workspace: a Next.js app (`apps/cockpit`)
 over your own Supabase project (`supabase/`).
 

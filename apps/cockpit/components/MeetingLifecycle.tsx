@@ -137,9 +137,9 @@ export function MeetingLifecycleSections({
         />
       </Section>
 
-      <Section title="6. Action items — what the operator needs to do">
+      <Section title="6. Action items — what you need to do">
         {life.tasks.length ? null : (
-          <p className="timeline-work-empty">Nothing for the operator yet.</p>
+          <p className="timeline-work-empty">Nothing for you yet.</p>
         )}
         <TimelineCardWork
           work={{ ...mergedWork, approvals: [], activities: [] }}

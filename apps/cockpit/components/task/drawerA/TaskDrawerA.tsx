@@ -404,7 +404,7 @@ function DetailsPane({
     ["Delivery", assigneeLabel || "—"],
     ["QA", verifierLabel],
     ["Review", reviewerLabel],
-    ["Close approval", task.human_approval_to_close ? "the operator" : "Automatic on green"],
+    ["Close approval", task.human_approval_to_close ? "A person" : "Automatic on green"],
     ["Domain", task.domain],
     ["Due", task.due_date ? ptStamp(task.due_date) : "—"],
     ["Created", `${ptStamp(task.created_at)} PT`],

@@ -51,7 +51,7 @@ export const MESSAGE_TOOLS: Record<string, MessageToolDef> = {
   message_send: {
     scopes: ["agent_bus:write"],
     description:
-      "THE way to message the session working a task or work item. Routed by work item (a task resolves to its active work item): delivered on the target's next tool call (piggyback), else posted into its live session, else a fresh run is woken; unacked messages escalate to the CoS, then the operator. target = uuid or short_id (T####### / W#######). Use agent_bus_send only for broadcasts to runtimes, never for task-specific messages.",
+      "THE way to message the session working a task or work item. Routed by work item (a task resolves to its active work item): delivered on the target's next tool call (piggyback), else posted into its live session, else a fresh run is woken; unacked messages escalate to the CoS, then a person. target = uuid or short_id (T####### / W#######). Use agent_bus_send only for broadcasts to runtimes, never for task-specific messages.",
     inputSchema: {
       type: "object",
       properties: {
@@ -208,7 +208,7 @@ export const MESSAGE_TOOLS: Record<string, MessageToolDef> = {
   messenger_health_report: {
     scopes: ["agent_bus:write"],
     description:
-      "Messenger host only: report login/wrapper health. An unhealthy report opens an incident (Cockpit notification, CoS task, the operator card naming the re-login step).",
+      "Messenger host only: report login/wrapper health. An unhealthy report opens an incident (Cockpit notification, CoS task, an Approvals card naming the re-login step).",
     inputSchema: {
       type: "object",
       properties: {

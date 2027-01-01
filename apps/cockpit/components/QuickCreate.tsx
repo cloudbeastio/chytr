@@ -148,7 +148,7 @@ export function QuickCreateModals({
 
   const assigneeOptions = useMemo(() => {
     return [
-      { key: `user:${userId}`, label: "Me (the operator)" },
+      { key: `user:${userId}`, label: "Me" },
       ...runtimes.map((r) => ({
         key: `agent_runtime:${r.id}`,
         label: `${r.name} (${r.runtime})`,

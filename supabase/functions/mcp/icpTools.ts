@@ -313,7 +313,7 @@ export const ICP_TOOLS: Record<string, IcpToolDef> = {
         icp_profile: draft,
         approval_id: approval.id,
         supersedes: currentActive ? { id: currentActive.id, version: currentActive.version } : null,
-        next: "the operator approves in Cockpit to activate; the draft stays inert (and queryable) until then.",
+        next: "A person approves in Cockpit to activate; the draft stays inert (and queryable) until then.",
       };
     },
   },
@@ -491,7 +491,7 @@ export const ICP_TOOLS: Record<string, IcpToolDef> = {
     description:
       "Attach one or more ICPs to a campaign via campaign_icps (the pre-existing M:N join — " +
       "campaigns rotate through several ICPs, so there is no scalar campaigns.icp_id column by " +
-      "design, the operator 2026-07-26). replace=true (default) makes icp_ids the campaign's full ICP set; " +
+      "design). replace=true (default) makes icp_ids the campaign's full ICP set; " +
       "replace=false only adds.",
     inputSchema: {
       type: "object",

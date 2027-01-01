@@ -666,7 +666,7 @@ export function describeToggle(t: {
   return parts.join("; ") || "no change";
 }
 
-/** Who made a toggle: runtime name, else short user id, else "SQL" (via sql, no actor), else "unknown". */
+/** Who made a toggle: runtime name, else "a person", else "SQL" (via sql, no actor), else "unknown". */
 export function toggleActor(t: {
   via?: string | null;
   actor_user_id?: string | null;
@@ -675,12 +675,12 @@ export function toggleActor(t: {
 }): string {
   if (t.actor_runtime_name) return t.actor_runtime_name;
   if (t.actor_runtime_id) return t.actor_runtime_id.slice(0, 8);
-  if (t.actor_user_id) return "the operator";
+  if (t.actor_user_id) return "a person";
   if (t.via === "sql") return "SQL";
   return "unknown";
 }
 
-/** "Off by the operator via cockpit" style label for the list's Last change column (time added by caller). */
+/** "Off by a person via cockpit" style label for the list's Last change column (time added by caller). */
 export function lastChangeLabel(t: TriggerToggleSummary | null | undefined): string | null {
   if (!t) return null;
   const a = t.after ?? {};

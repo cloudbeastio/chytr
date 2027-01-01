@@ -2,7 +2,13 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 import { jsonResponse, preflight } from "../_shared/cors.ts";
 import { sha256Hex } from "../_shared/hash.ts";
-import { relationshipSkip, type OutreachRelationshipCheck } from "../_shared/outreachRelationship.ts";
+import {
+  isNewsletterCampaign,
+  newsletterOptOutSkip,
+  relationshipSkip,
+  type NewsletterOptOutCheck,
+  type OutreachRelationshipCheck,
+} from "../_shared/outreachRelationship.ts";
 import { toNumberVector384 } from "../_shared/embeddingVec.ts";
 import { getIntegrationSecretSvc } from "../_shared/integrationSecret.ts";
 import {
@@ -26,6 +32,7 @@ import { ROUTINE_TOOLS } from "./routineTools.ts";
 import { MCP_GAPS_BATCH1_TOOLS } from "./mcpGapsBatch1Tools.ts"; // T#######
 import { AGENT_SETUP_TOOLS } from "./agentSetupTools.ts"; // T#######
 import { SETUP_STATUS_TOOLS, setupOrigin } from "./setupStatusTools.ts"; // T#######
+import { CALENDAR_BRIEF_TOOLS } from "./calendarBriefTools.ts"; // T#######
 import { BACKGROUND_JOBS_TOOLS } from "./backgroundJobsTools.ts"; // T#######
 import { CONTENT_TOOLS } from "./contentTools.ts"; // T#######
 import { MCP_GAPS_BATCH2_TOOLS } from "./mcpGapsBatch2Tools.ts"; // T####### batch 2
@@ -85,6 +92,32 @@ import {
   withActorRuntimeArg,
   workItemRefViaRpc,
 } from "../_shared/actorRuntime.ts";
+
+/**
+ * T####### — a contact with a newsletter unsubscribe / complaint is never pulled into a
+ * COLD campaign (no override). Returns the skip, or null. Newsletter campaigns keep
+ * their own rules. The campaign_members trigger is the backstop for every other writer.
+ */
+async function coldNewsletterOptOutSkip(
+  // deno-lint-ignore no-explicit-any
+  sb: any,
+  campaignId: string,
+  contactId: string | null,
+) {
+  if (!contactId) return null;
+  const { data: camp, error: campErr } = await sb
+    .from("campaigns")
+    .select("metadata")
+    .eq("id", campaignId)
+    .limit(1)
+    .maybeSingle();
+  if (campErr) throw campErr;
+  if (isNewsletterCampaign((camp as { metadata?: Record<string, unknown> | null } | null)?.metadata)) return null;
+  const { data: opt, error: optErr } = await sb.rpc("outreach_newsletter_opt_out_check", { p_contact_id: contactId });
+  if (optErr) throw optErr;
+  return newsletterOptOutSkip(opt as NewsletterOptOutCheck | null);
+}
+
 
 type ToolCtx = {
   sb: SupabaseClient;
@@ -783,7 +816,7 @@ async function pendAliasCard(
     table,
     id,
     aliases,
-    next: "approve the card in Cockpit — a human-only class (D-the operator-7)",
+    next: "approve the card in Cockpit — a human-only class",
   };
 }
 
@@ -1610,6 +1643,15 @@ const TOOLS: Record<string, ToolDef> = {
       });
       if (error) throw error;
       const result = data as SdrDedupeResult | null;
+      // T####### — a newsletter opt-out is refused before the override is even looked at.
+      if (result == null || result.verdict === "new" || result.verdict === "reuse") {
+        const optSkip = await coldNewsletterOptOutSkip(
+          sb,
+          campaignId,
+          args.contact_id != null ? String(args.contact_id) : null,
+        );
+        if (optSkip) return { ...(result ?? {}), ...optSkip };
+      }
       // T####### — only a row that would otherwise proceed needs the relationship check.
       if (
         args.relationship_override !== true &&
@@ -1641,7 +1683,10 @@ const TOOLS: Record<string, ToolDef> = {
       "INSERT accounts or campaign_members with raw SQL. DQ/suppressed members are hits. " +
       "T#######: a contact/account whose relationship is warm|partner|customer|personal returns " +
       "{skipped:true, verdict:'skipped_relationship', reason:'relationship=warm'} without insert " +
-      "unless relationship_override=true (stamped on metadata.relationship_override).",
+      "unless relationship_override=true (stamped on metadata.relationship_override). " +
+      "T#######: on a cold (non-newsletter) campaign, a contact with a newsletter unsubscribe or " +
+      "complaint returns {skipped:true, verdict:'skipped_newsletter_opt_out', reason:'newsletter_opt_out=<kind>', " +
+      "overridable:false}; relationship_override does not get past it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1713,6 +1758,11 @@ const TOOLS: Record<string, ToolDef> = {
       if (check?.verdict === "reuse" && check.account_id && !contactId) {
         accountId = check.account_id;
       }
+
+      // T####### — a newsletter unsubscribe / complaint never enters a cold campaign,
+      // relationship_override or not. The campaign_members trigger is the backstop.
+      const optSkip = await coldNewsletterOptOutSkip(sb, campaignId, contactId);
+      if (optSkip) return optSkip;
 
       // T####### — warm / partner / customer / personal never enter an outreach pull
       // without an explicit override. The campaign_members trigger is the backstop.
@@ -1905,7 +1955,7 @@ const TOOLS: Record<string, ToolDef> = {
           type: "string",
           description:
             "cockpit_question cards (T#######): the work item you are asking from (uuid). It becomes " +
-            "metadata.origin, and the operator's answer wakes that work item's session directly. Omitted: your " +
+            "metadata.origin, and the person's answer wakes that work item's session directly. Omitted: your " +
             "live claim is used; no claim with a session -> the card is flagged origin_missing.",
         },
         ...AFTER_SCHEMA,
@@ -1997,7 +2047,7 @@ const TOOLS: Record<string, ToolDef> = {
   approval_list: {
     scopes: ["approvals:read"],
     description:
-      "List approvals in the operator's queue order (the same public.approval_dependency_state order Cockpit /deck and " +
+      "List approvals in the person's queue order (the same public.approval_dependency_state order Cockpit /deck and " +
       "/approvals use). Each pending card carries queue_position, state (ready|waiting|flagged), waiting_on[] " +
       "unblocks[] (ids) and kicks_off[] (what approving it starts), plus the CoS ranking (priority_tier, priority_rank, rank_reason, " +
       "ready_as_of, ranked_by, review_as_of, new_since_review, not_yet_reviewed — T#######; set it with approval_rank_set). " +
@@ -2012,7 +2062,7 @@ const TOOLS: Record<string, ToolDef> = {
         ready_only: {
           type: "boolean",
           default: false,
-          description: "Only pending cards that are not waiting on a predecessor (what the operator sees by default).",
+          description: "Only pending cards that are not waiting on a predecessor (what the person sees by default).",
         },
         compact: {
           type: "boolean",
@@ -2986,7 +3036,7 @@ const TOOLS: Record<string, ToolDef> = {
   workflow_template_create: {
     scopes: ["workflows:write"],
     description:
-      "Upsert a workflow template (+ optional replace-all steps). Each step is create_task only and mints a full standard task (title, description, priority, domain, due_offset_days, close gate, tags, account/deal/campaign, assignee). Wraps workflow_template_upsert. Pass status=active to activate (cross-desk grants recorded). Returns template + demoted_to_draft flag.",
+      "Upsert a workflow template (+ optional replace-all steps). Each step is create_task only and mints a full standard task (title, description, priority, domain, due_offset_days, close gate, tags, account/deal/campaign, assignee). Wraps workflow_template_upsert. Pass status=active to activate (cross-desk grants recorded); on a self-hosted install a workflow with metadata.filter is saved as draft and a person turns it on, ask with workflow_start_propose. Returns template + demoted_to_draft flag.",
     inputSchema: {
       type: "object",
       properties: {
@@ -3343,7 +3393,7 @@ const TOOLS: Record<string, ToolDef> = {
   workflow_trigger_enable: {
     scopes: ["workflows:write"],
     description:
-      "Enable/disable a workflow trigger and/or set its mode. Pass enabled (boolean) and/or mode ('shadow_match' = evaluate and log matches only, applied immediately; 'live' = request go-live). A live request from a named actor mints a pending Cockpit Approval (item_type workflow_trigger_go_live) and leaves trigger_mode unchanged until the operator approves — response is {ok:true, pending_approval:true, approval_id, template}, not an error. A second live request while that card is pending returns the same approval_id. activities and engine=pgflow still refuse live and mint nothing. At least one of enabled or mode is required. Every change is logged (who — PAT owner + declared actor_runtime_id —, when, before/after) in workflow_trigger_toggles. Workspace is derived from the PAT binding; do not pass workspace_id. Wraps workflow_trigger_set_state (→ workflow_trigger_set_mode / workflow_trigger_set_enabled).",
+      "Enable/disable a workflow trigger and/or set its mode. Pass enabled (boolean) and/or mode ('shadow_match' = evaluate and log matches only, applied immediately; 'live' = request go-live). A live request from a named actor mints a pending Cockpit Approval (item_type workflow_trigger_go_live) and leaves trigger_mode unchanged until a person approves — response is {ok:true, pending_approval:true, approval_id, template}, not an error. A second live request while that card is pending returns the same approval_id. activities and engine=pgflow still refuse live and mint nothing. At least one of enabled or mode is required. Every change is logged (who — PAT owner + declared actor_runtime_id —, when, before/after) in workflow_trigger_toggles. Workspace is derived from the PAT binding; do not pass workspace_id. Wraps workflow_trigger_set_state (→ workflow_trigger_set_mode / workflow_trigger_set_enabled).",
     inputSchema: {
       type: "object",
       properties: {
@@ -4555,7 +4605,7 @@ const TOOLS: Record<string, ToolDef> = {
     scopes: ["graph:write"],
     description:
       "Per-entity check-in — the DB-SoT write path for the entity lanes (accounts, contacts, " +
-      "deals, projects, campaigns), sharing one core with meeting_graph_checkin (§5.1b, D-the operator-1: " +
+      "deals, projects, campaigns), sharing one core with meeting_graph_checkin (§5.1b: " +
       "one generic tool with a REQUIRED lane, not six per-type tools). `lane` is the work_type, " +
       "the (internal design doc) directory and the ops.job_definitions job name — one identifier. " +
       "It is validated server-side against public.graph_checkin_lane_config: an unregistered lane " +
@@ -4682,9 +4732,9 @@ const TOOLS: Record<string, ToolDef> = {
     scopes: ["graph:write"],
     description:
       "DEPRECATED 2026-08-11 (M0 governance) — this tool no longer writes. `create` is a human-only " +
-      "approval class (D-the operator-7): a lane may PROPOSE an entity, but no agent credential may bring one " +
+      "approval class: a lane may PROPOSE an entity, but no agent credential may bring one " +
       "into existence. Propose it instead — graph_checkin `entities[]` with op:create (which always " +
-      "pends a graph_entity_create card), or an explicit flag — and the operator's approve-click fires the " +
+      "pends a graph_entity_create card), or an explicit flag — and a person's approve-click fires the " +
       "on_approve entity_create executor. The public.entity_create RPC is UNCHANGED and still backs " +
       "that executor; only this ungated tool is retired. Calling it returns {deprecated:true} and " +
       "writes nothing.",
@@ -4859,6 +4909,7 @@ const TOOLS: Record<string, ToolDef> = {
   ...(MCP_GAPS_BATCH1_TOOLS as unknown as Record<string, ToolDef>),
   ...(AGENT_SETUP_TOOLS as unknown as Record<string, ToolDef>), // T#######
   ...(SETUP_STATUS_TOOLS as unknown as Record<string, ToolDef>), // T#######
+  ...(CALENDAR_BRIEF_TOOLS as unknown as Record<string, ToolDef>), // T#######
   ...(BACKGROUND_JOBS_TOOLS as unknown as Record<string, ToolDef>),
   ...(CONTENT_TOOLS as unknown as Record<string, ToolDef>),
   // MCP access gaps batch 2 (T#######): workflow_template_step_update, routine_upsert, runtime_token_health

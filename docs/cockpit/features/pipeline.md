@@ -16,13 +16,13 @@ Pipeline shows who is in a motion, so a member, a prospect, and an inbound intak
 
 Open **Pipeline** (`/pipeline`). Three tabs:
 
-- **Members** — contacts or accounts on a campaign, with a member status.
+- **Members** — contacts or accounts on a campaign, with a member status. A `disqualified` member may have been taken off by a [relationship label](/docs/cockpit/features/contacts#what-it-blocks).
 - **Prospects** — CRM leads in the campaign motion.
 - **Intake** — inbound rows. This tab has no New button. It is a queue you read.
 
 This is not the deal board. Deal stages live on [Deals](/docs/cockpit/features/deals). The motion itself is a [Campaign](/docs/cockpit/features/campaigns).
 
-The screen only calls the session API. It reads one session route. Adding a member is `campaign_member_add`.
+The screen only calls the session API. It reads one session route and changes nothing. To add people, open the campaign or the contact: see [Add people to a campaign](/docs/cockpit/features/campaigns#add-people-to-a-campaign). An agent uses `campaign_member_add`. Only an agent can change a member's status, with `campaign_member_update`.
 
 ## MCP tools
 
@@ -41,7 +41,7 @@ The screen only calls the session API. It reads one session route. Adding a memb
 |---|---|---|
 | `GET` | `/cockpit/api/pipeline` | Members, prospects, and intake for this screen |
 
-The response is `{ "ok": true, "members": [], "prospects": [], "intake": [] }`. There is no POST on this route. Writes go through the member tools or the entity drawer.
+The response is `{ "ok": true, "members": [], "prospects": [], "intake": [] }`. There is no POST on this route. A person adds members with `POST /cockpit/api/campaign-members`, which the campaign and contact drawers use. An agent uses the member tools.
 
 ## Permissions
 

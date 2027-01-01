@@ -225,7 +225,7 @@ export const MCP_GAPS_BATCH2_TOOLS: Record<string, Batch2ToolDef> = {
       "max 720). verdict: auth_failing (last dispatch got 401/403 — token revoked or expired) | no_secret (endpoint but no " +
       "vault secret) | failing_other | no_recent_dispatch | ok, with auth_failures_since_last_ok and the open Cockpit " +
       "alert (kind runtime_auth_failed, raised automatically on a 401/403). Passive: sends nothing, never reads a secret. " +
-      "Rotation is the operator-only. Read-only.",
+      "Only a person can rotate a token. Read-only.",
     inputSchema: {
       type: "object",
       properties: {

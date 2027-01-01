@@ -17,7 +17,7 @@ npm run build   # verify
 npm run dev
 ```
 
-Open http://localhost:3000 — sign in as the operator (`owner@example.com`) via **email OTP**
+Open http://localhost:3000 — sign in with the owner's address (`owner@example.com`) via **email OTP**
 (same flow as auth-pages; no password).
 
 ## Vercel (Git-linked — required)

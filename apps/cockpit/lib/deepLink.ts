@@ -24,11 +24,13 @@ export type DeepLinkTarget = { table: string; id: string };
 /** Strips any number of leading `<table>:` prefixes from an id, so an
  * already-prefixed ref (`projects:<uuid>`, or the compounded
  * `projects:projects:<uuid>` minted by the old bug) collapses to the bare id.
- * Table names are `[a-z_]+`, so a bare id (uuid / short id) never matches. */
+ * Table names are `[a-z_]+`, so a bare id (uuid / short id) never matches.
+ * Not prefixes: the one letter of a calendar event key (`f:…`, `m:…`, see eventKey.ts) and the `new:` of a
+ * create drawer. Stripping them made every calendar event "Event not found" (T#######). */
 export function stripEntityPrefix(id: string): string {
   let out = (id || "").trim();
   for (;;) {
-    const m = /^[a-z][a-z_]*:(.+)$/i.exec(out);
+    const m = /^(?!new:)[a-z][a-z_]+:(.+)$/i.exec(out);
     if (!m) return out;
     out = m[1].trim();
   }

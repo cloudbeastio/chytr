@@ -18,6 +18,7 @@ import {
   resolveConversationId,
   type IngestBody,
 } from "./ingest.ts";
+import { extractWorkItemHint } from "./ingestWorkItemLink.ts";
 
 export const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -101,6 +102,8 @@ export async function handleIngest(
 
   const conversationId = resolveConversationId(body);
   const eventType = normalizeEventType(body.event_type);
+  // T#######: read the claimed work item BEFORE the 64 KB cap can replace the payload.
+  const workItemHint = extractWorkItemHint(eventType, body.raw_payload);
   const capped = capPayload(body.raw_payload);
   const rawCbmain =
     body.cbmain && typeof body.cbmain === "object" && !Array.isArray(body.cbmain)
@@ -138,6 +141,8 @@ export async function handleIngest(
       model: extractModel(body.raw_payload),
       source_repo_name: deriveRepoName(body.source_repo),
       cbmain,
+      // Checked against ops.work_items in chytr_agent_logs_upsert; never trusted as-is.
+      work_item_hint: workItemHint,
       created_at: new Date().toISOString(),
     }));
     if (err) {

@@ -116,7 +116,7 @@ export async function attachPriorCreateDecisions(
   const rejected = matches.find((m) => m.status === "rejected");
   if (rejected && isThinContact(fields)) {
     throw new Error(
-      `approval_create: prior reject for contact "${name}" (${rejected.id}). Do not remint — reuse or ask the operator.`,
+      `approval_create: prior reject for contact "${name}" (${rejected.id}). Do not remint — reuse or ask a person.`,
     );
   }
 

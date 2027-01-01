@@ -30,7 +30,7 @@ A task is a unit of work on a board: `backlog`, `todo`, `doing`, `review`, `stuc
 
 ## Desks
 
-A desk is the project a task hangs on. `/desks` shows the same projects as an org-style team view or a list. Routines and workflow templates bind to a desk so scheduled work has a home.
+A desk is the project a task hangs on. `/desks` shows the same projects as a portfolio, a list or an org-style team view. [Projects](/docs/cockpit/features/projects) covers a project's type, status and customers, and how to end one. Routines and workflow templates bind to a desk so scheduled work has a home.
 
 ## Work items
 

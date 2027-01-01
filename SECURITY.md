@@ -34,7 +34,7 @@ This project is in **pre-release**. Only the latest release line receives securi
 
 | Version | Supported |
 |---|---|
-| `v0.1.9` (latest release) | Yes |
+| `v0.1.10` (latest release) | Yes |
 | Anything older, or a modified fork | No |
 
 Releases are published as fresh snapshots. To pick up a fix, upgrade to the latest release

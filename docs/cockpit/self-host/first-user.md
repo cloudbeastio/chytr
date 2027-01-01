@@ -48,7 +48,7 @@ It does three things, in order, and stops at the first one that fails:
 
 1. Creates the auth user for that address, with a confirmed email, through the Auth admin API.
 2. Calls `public.bootstrap_owner`, which makes that user the first admin and the owner of the install.
-3. Runs `supabase/seed.sql` again, which creates the `Default` project for that owner and sets `app_settings.default_project_id`.
+3. Runs `supabase/seed.sql` again, which creates the `Default` project for that owner and sets `app_settings.default_project_id`. It also adds the **Pull request check gate** workflow, switched off. Leave it off: switched on, agents' tasks cannot close.
 
 It is safe to run again with the same address: it finds the user, changes nothing and re-runs the seed. A second run with a different address is refused. The install has one first admin; add everyone else from the users screen after you sign in.
 

@@ -30,7 +30,7 @@ export function messageStateLabel(m: MessageChipInput): string {
       return "Acked";
     case "escalated":
       return (m.escalation_level ?? 0) >= 2
-        ? "Escalated to the operator"
+        ? "Escalated to you"
         : "Escalated to CoS";
     case "refused":
       return "Refused";

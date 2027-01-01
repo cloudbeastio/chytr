@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { QuickCreateMode } from "@/components/QuickCreate";
 import { MeetingLifecycleSections } from "@/components/MeetingLifecycle";
+import { BriefText } from "@/components/timeline/BriefText";
 import { apiSend } from "@/lib/api/client";
 import { EMPTY_LIFECYCLE } from "@/lib/timelineLifecycle";
 import {
@@ -185,7 +186,7 @@ export function GapActionRow({ item }: { item: FusedItem }) {
               !eventId
                 ? "Waiting on the calendar event id (arm-C migration)"
                 : isProposed
-                  ? "Proposed — awaiting the operator's review in /approvals"
+                  ? "Proposed — awaiting your review in /approvals"
                   : undefined
             }
             onClick={() => void propose(action)}
@@ -399,6 +400,7 @@ export function FusedCard({
           ))}
         </div>
       ) : null}
+      {item.brief?.activity_id ? <BriefText activityId={item.brief.activity_id} /> : null}
       <MeetingLifecycleSections
         life={
           item.lifecycle ||
@@ -433,7 +435,7 @@ export function FusedCard({
             meeting
           </a>
         ) : null}
-        {!briefHref && !meetingHref && !isGap ? (
+        {!briefHref && !meetingHref && !isGap && !item.brief ? (
           <p className="timeline-work-empty">No wiki link yet.</p>
         ) : null}
       </div>

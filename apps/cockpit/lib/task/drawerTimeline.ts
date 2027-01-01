@@ -456,7 +456,7 @@ export function buildTimeline(input: BuildTimelineInput): TimelineEntry[] {
       at: m.created_at,
       category: "messages",
       icon: "send",
-      title: `${from === "the operator" ? "You" : from} messaged ${to}`,
+      title: `${from} messaged ${to}`,
       actor: ["Message", w ? roleLabel(w.role, w.kind) : null].filter(Boolean).join(" · "),
       detail: m.body,
       messageId: m.id,

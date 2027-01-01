@@ -445,7 +445,7 @@ export function AgentDetail({ runtimeId }: { runtimeId: string }) {
               <dt>Auth failures</dt>
               <dd>
                 {num(health.token?.auth_failures_since_last_ok)} since last ok — the routine
-                token needs rotating (the operator only).
+                token needs rotating (only a person can do this).
               </dd>
             </>
           ) : null}

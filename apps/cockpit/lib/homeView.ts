@@ -13,7 +13,7 @@
 
 export const HOME_TZ = "America/Los_Angeles";
 
-/** Hour 0–23 of `now` in the operator's timezone. */
+/** Hour 0–23 of `now` in `tz`. */
 export function hourInTz(now: Date, tz: string = HOME_TZ): number {
   const h = new Intl.DateTimeFormat("en-US", {
     timeZone: tz,
@@ -30,7 +30,7 @@ export function partOfDay(hour: number): "morning" | "afternoon" | "evening" {
   return "evening";
 }
 
-/** "WEDNESDAY, DECEMBER 16" — the eyebrow line, in the operator's timezone. */
+/** "WEDNESDAY, DECEMBER 16" — the eyebrow line, in `tz`. */
 export function dateEyebrow(now: Date, tz: string = HOME_TZ): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: tz,
@@ -544,14 +544,14 @@ const OPEN_STATUS_LABELS: Record<string, string> = {
   review: "Review",
 };
 
-/** "Jan 5, 2027" in PT; empty string for a missing/bad timestamp. Due dates
- * are stored as end of day PT, so formatting in UTC would show a day late. */
-export function formatPtDate(iso: string | null | undefined): string {
+/** "Jan 5, 2027" in `tz`; empty string for a missing/bad timestamp. Due dates
+ * are stored as end of day in that zone, so another zone can show the wrong day. */
+export function formatDueDate(iso: string | null | undefined, tz: string = HOME_TZ): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return "";
   return d.toLocaleDateString("en-US", {
-    timeZone: HOME_TZ,
+    timeZone: tz,
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -559,8 +559,12 @@ export function formatPtDate(iso: string | null | undefined): string {
 }
 
 /** "Due Jan 5, 2027", "Overdue, was due Jan 5, 2027" or "No due date". */
-export function dueLabel(iso: string | null | undefined, now: Date): string {
-  const date = formatPtDate(iso);
+export function dueLabel(
+  iso: string | null | undefined,
+  now: Date,
+  tz: string = HOME_TZ,
+): string {
+  const date = formatDueDate(iso, tz);
   if (!date) return "No due date";
   return Date.parse(iso as string) < now.getTime() ? `Overdue, was due ${date}` : `Due ${date}`;
 }
@@ -573,6 +577,7 @@ export function homeOpenTaskRows(
   items: Record<string, unknown>[],
   now: Date,
   limit: number = HOME_LIST_LIMIT,
+  tz: string = HOME_TZ,
 ): HomeOpenTaskRow[] {
   const rows: HomeOpenTaskRow[] = [];
   for (const item of items) {
@@ -582,7 +587,7 @@ export function homeOpenTaskRows(
     const title = str(item.task_title);
     const status = str(item.status);
     const statusLabel = status ? (OPEN_STATUS_LABELS[status] ?? status) : null;
-    const due = dueLabel(str(item.due_date), now);
+    const due = dueLabel(str(item.due_date), now, tz);
     rows.push({
       key: taskId,
       taskId,

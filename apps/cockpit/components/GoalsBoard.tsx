@@ -262,7 +262,7 @@ export function GoalsBoard() {
         summary: draft.summary.trim() || undefined,
       });
       setDraftResult(
-        `Draft v${res.charter.version} created — approval pending in /approvals. Stays inert until the operator publishes.`,
+        `Draft v${res.charter.version} created — approval pending in /approvals. Stays inert until you publish it.`,
       );
       await loadCharters();
     } catch (e) {

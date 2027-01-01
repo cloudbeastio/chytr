@@ -215,7 +215,7 @@ export const OUTCOME_TOOLS: Record<string, OutcomeToolDef> = {
         return {
           ok: false, error: "forbidden",
           message: "status=achieved cannot be set on create. Use outcome_confirm(action='achieve') with evidence " +
-            "once the outcome is ready — a human (CCO/the operator) must confirm it via a Cockpit approval.",
+            "once the outcome is ready — a human must confirm it via a Cockpit approval.",
         };
       }
       if (!STATUSES.includes(statusIn as typeof STATUSES[number])) {
@@ -295,7 +295,7 @@ export const OUTCOME_TOOLS: Record<string, OutcomeToolDef> = {
         return {
           ok: false, error: "forbidden",
           message: "status=achieved cannot be set via outcome_update. Use " +
-            "outcome_confirm(action='achieve') — a human (CCO/the operator) must confirm it via a Cockpit approval.",
+            "outcome_confirm(action='achieve') — a human must confirm it via a Cockpit approval.",
         };
       }
       if ("confirmed_state" in ctx.args) {
@@ -442,7 +442,7 @@ export const OUTCOME_TOOLS: Record<string, OutcomeToolDef> = {
           ok: true,
           approval_id: approval.id,
           outcome_id: outcomeId,
-          next: "A human (CCO/the operator) approves this in Cockpit to mark the outcome achieved — no agent can approve it.",
+          next: "A human approves this in Cockpit to mark the outcome achieved — no agent can approve it.",
         };
       }
 

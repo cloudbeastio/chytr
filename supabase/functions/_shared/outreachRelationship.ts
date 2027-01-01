@@ -67,3 +67,62 @@ export function relationshipSkip(
     override_hint: "pass relationship_override=true (with relationship_override_reason) to add anyway",
   };
 }
+
+/**
+ * T####### — newsletter opt-outs stay off cold outreach (one way only).
+ *
+ * The SQL half is public.outreach_newsletter_opt_out_check(contact_id) and the opt-out
+ * branch of campaign_members_relationship_guard_trg in
+ * supabase/migrations/(earlier migration).
+ * A contact (or its canonical / same-email contact) with a newsletter unsubscribe or
+ * complaint is never added to a cold campaign. relationship_override does NOT get past
+ * it. A plain bounce does not block. Newsletter campaigns keep their own rules.
+ */
+export type NewsletterOptOutCheck = {
+  blocked: boolean;
+  kind: "unsubscribe" | "complaint" | null;
+  level: "contact" | "canonical_contact" | "same_email" | null;
+  entity_id: string | null;
+  at: string | null;
+  reason: string | null;
+};
+
+export type NewsletterOptOutSkip = {
+  skipped: true;
+  verdict: "skipped_newsletter_opt_out";
+  reason: string;
+  newsletter_opt_out: string;
+  newsletter_opt_out_level: NewsletterOptOutCheck["level"];
+  newsletter_opt_out_entity_id: string | null;
+  overridable: false;
+};
+
+/** True when a campaign feeds a newsletter (a Resend segment, or the default newsletter). */
+export function isNewsletterCampaign(metadata: Record<string, unknown> | null | undefined): boolean {
+  if (!metadata || typeof metadata !== "object") return false;
+  if (Object.prototype.hasOwnProperty.call(metadata, "newsletter_default")) return true;
+  const resend = metadata.resend;
+  if (!resend || typeof resend !== "object") return false;
+  const seg = (resend as Record<string, unknown>).segment_id;
+  return typeof seg === "string" && seg.trim().length > 0;
+}
+
+/**
+ * Turn an outreach_newsletter_opt_out_check answer into the skip the MCP tools return,
+ * or null when the row may proceed. There is deliberately no override argument.
+ */
+export function newsletterOptOutSkip(
+  check: Partial<NewsletterOptOutCheck> | null | undefined,
+): NewsletterOptOutSkip | null {
+  if (!check || check.blocked !== true) return null;
+  const kind = check.kind != null ? String(check.kind) : "unsubscribe";
+  return {
+    skipped: true,
+    verdict: "skipped_newsletter_opt_out",
+    reason: check.reason ?? `newsletter_opt_out=${kind}`,
+    newsletter_opt_out: kind,
+    newsletter_opt_out_level: check.level ?? null,
+    newsletter_opt_out_entity_id: check.entity_id ?? null,
+    overridable: false,
+  };
+}

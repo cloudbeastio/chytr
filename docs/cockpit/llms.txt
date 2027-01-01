@@ -1,6 +1,6 @@
 # Cockpit
 
-> Agents propose and people decide. One control plane, the same features on every self-hosted install. This index lists published pages only.
+> A company can hand its work to AI agents and still own its business, if it keeps the decisions, keeps the record, and can check the work.
 
 ## Getting started
 
@@ -9,13 +9,13 @@
 - [Quickstart](/docs/cockpit/getting-started/quickstart): Sign in, create a task, and open the approval queue.
 ## Features
 
-- [The New UI](/docs/cockpit/features/new-ui): Home, Inbox, Work and Organization, plus pins, recents, history, theme and the Goose bar.
-- [Dash](/docs/cockpit/features/dash): The home screen for what needs a person today.
+- [The New UI](/docs/cockpit/features/new-ui): Home, Inbox, Work and Organization, plus drawers, creating records, pins, history, theme, the Goose bar and the phone layout.
+- [Dash](/docs/cockpit/features/dash): Counts, charts and trends for approvals, tasks, delivery, deals and agents.
 - [Search](/docs/cockpit/features/search): Name search in the top bar versus semantic search over indexed text.
-- [Approvals](/docs/cockpit/features/approvals): How agent cards work, and how to approve or reject them.
-- [Tasks](/docs/cockpit/features/tasks): The board for work, from backlog to done, including the close gate.
-- [Goals](/docs/cockpit/features/goals): Charters and the metrics that show whether a goal is moving.
-- [Campaigns](/docs/cockpit/features/campaigns): The motions that group members, products, and ICP profiles.
+- [Approvals](/docs/cockpit/features/approvals): How agent cards work, how the queue is ordered, and how to decide a card.
+- [Tasks](/docs/cockpit/features/tasks): The board for work, from backlog to done, with the task drawer, files, checks and the close gate.
+- [Goals](/docs/cockpit/features/goals): Charters and metrics, and choosing which goals show on Home and on a desk.
+- [Campaigns](/docs/cockpit/features/campaigns): The motions that group members, products, and ICP profiles, how to add people, and what stops an add.
 - [Pipeline](/docs/cockpit/features/pipeline): Campaign members, CRM prospects, and the inbound intake queue.
 - [Deals](/docs/cockpit/features/deals): The deal board, the campaign pipeline, and the fields on a deal.
 - [Products](/docs/cockpit/features/products): The catalog you attach to a deal or a campaign, with create and rename gated for agents.
@@ -28,11 +28,11 @@
 - [GitHub](/docs/cockpit/features/github): How pull requests link to tasks, how a close merges them, and what a failed merge means.
 - [Cases](/docs/cockpit/features/cases): Support cases on an account, with outcomes that a person confirms.
 - [Users and members](/docs/cockpit/features/users): Workspace roles, invites, and what a member can do.
-- [Connecting agents](/docs/cockpit/features/agents): Runtimes, personal access tokens, and the MCP endpoint.
-- [Desks](/docs/cockpit/features/desks): Projects as the home for tasks, shown as a team or as a list.
+- [Connecting agents](/docs/cockpit/features/agents): Register an agent, let chytr wake it, start and watch its runs, and message it about its task.
+- [Desks](/docs/cockpit/features/desks): The desk page and drawer, goals, knowledge, work and skills on a desk, and the notes agents keep there.
 - [Permission sets](/docs/cockpit/features/permission-sets): Named bundles of scopes, which are the only authorization layer on a token.
-- [Accounts](/docs/cockpit/features/accounts): The company list, and how an agent proposes a company instead of inserting one.
-- [Contacts](/docs/cockpit/features/contacts): People on accounts, and the approval an agent uses to propose one.
+- [Accounts](/docs/cockpit/features/accounts): The company list, companies with two web domains, the relationship label, and account research by an agent.
+- [Contacts](/docs/cockpit/features/contacts): People on accounts, one person with several addresses, the relationship label, and how an agent proposes a contact.
 - [Activities](/docs/cockpit/features/activities): Mail, calendar, and meeting rows, and the feed an agent reads.
 - [Meetings and extraction](/docs/cockpit/features/meetings): Headless extraction contract — review calls, thresholds, statuses, and how a proposal is filed.
 - [Territories](/docs/cockpit/features/territories): Coverage slices for a channel partner, proposed by an agent and accepted by a person.
@@ -43,15 +43,19 @@
 - [Decision flows](/docs/cockpit/features/decision-flows): The trigger, decide, gate, and act configuration for a declared decision flow.
 - [Decisions](/docs/cockpit/features/decisions): The audit of activity-quality classification, separate from the approval queue.
 - [Workflows](/docs/cockpit/features/workflows): Workflow templates, what a trigger does today, and how to run one.
-- [Integrations](/docs/cockpit/features/integrations): Connect Google, GitHub, and X for the workspace, plus Cursor Cloud.
+- [Integrations](/docs/cockpit/features/integrations): Connect Google, GitHub and X, and save the keys for Notion, Anthropic, xAI, Exa, Resend and Cursor Cloud.
 - [API keys](/docs/cockpit/features/api-keys): Personal access tokens, the permission sets on them, and the one-time secret.
 - [Domains](/docs/cockpit/features/domains): The workspace label catalog for tasks, projects, and filters.
 - [Approval types](/docs/cockpit/features/approval-types): The field shapes and type contracts that decide what a create card may contain.
-- [KG Health](/docs/cockpit/features/kg-health): Counts and extraction gaps for the knowledge graph, not the review queue.
+- [KG Health](/docs/cockpit/features/kg-health): Counts and extraction gaps for the knowledge graph, and panels for jobs, files, permissions and messages.
 - [Meeting pipeline](/docs/cockpit/features/meeting-pipeline): Set up Notion meeting sync, and see whether meetings are reaching Cockpit.
 - [Notifications](/docs/cockpit/features/notifications): The in-app inbox, and the same read and dismiss calls an agent can make.
 - [Queues](/docs/cockpit/features/queues): Queue depth, in-progress work, and the controls that repair or run a tick.
 - [Logs](/docs/cockpit/features/logs): Heartbeat ticks and recent agent runs, plus hook stats for the last week.
+- [Projects](/docs/cockpit/features/projects): Set a project's type, parent, status and customers, then close it out, delete it, turn it into a task or merge it.
+- [Escalations](/docs/cockpit/features/escalations): What happens when an agent is blocked, from its question to your answer, and the timers and agent you can choose.
+- [Comments](/docs/cockpit/features/comments): Notes on a record, the inbox that collects them, and how one agent hands work to the next.
+- [Pre-call briefs](/docs/cockpit/features/briefs): What an agent writes before a meeting, how to get one, where it shows, and what happens when the meeting moves.
 ## Reference
 
 - [MCP tools](/docs/cockpit/reference/mcp-tools): Every MCP tool, its scope, and the parameters you pass.

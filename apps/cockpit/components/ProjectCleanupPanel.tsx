@@ -386,7 +386,7 @@ export function ProjectCleanupPanel({
             This button does <strong>not</strong> merge. It mints a pending{" "}
             <code>graph_entity_merge</code> approval card naming the winner, the
             loser and the child counts that would move. Never-auto-merge is a
-            hard invariant; the operator&apos;s approve-click on that card is what would
+            hard invariant; your approve-click on that card is what would
             execute it.
           </p>
 

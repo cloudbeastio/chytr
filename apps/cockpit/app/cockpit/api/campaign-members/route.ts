@@ -21,7 +21,7 @@ import {
  *   { campaign_id, contact_ids: string[], override_contact_ids?: string[] }
  * Each contact is inserted on its own; one refusal never stops the others.
  * Returns `results[]` (per contact: added | already_member |
- * blocked_relationship | sdr_rejected | error, with a stable `code` and a
+ * blocked_relationship | blocked_newsletter_opt_out | sdr_rejected | error, with a stable `code` and a
  * plain `message`), `summary`, and `sending_list_note` when the campaign
  * feeds a Resend segment: the database queues new members for it (T#######).
  * Existing members are never updated, nothing is sent and this route makes no

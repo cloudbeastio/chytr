@@ -155,7 +155,7 @@ Both modes apply the baseline and every incremental strictly in one transaction,
   `service_role` for the first admin (the user holding the install owner id, which `scripts/setup.mjs`
   creates) it claims the install, any later call raises `owner already set`, and there is exactly one
   owner membership;
-- no function still carries the operator-named owner constant (the export renames it);
+- no function still carries our own name in its owner constant (the export renames it);
 - `anon` can EXECUTE only the allowlisted functions (`sql.dump.hardening.anonExecuteAllowlist` in the
   manifest) and `PUBLIC` can EXECUTE none, across `public`, `ops`, `decisions`, `util`;
 - `anon` and `authenticated` hold exactly the table, view and sequence grants listed in

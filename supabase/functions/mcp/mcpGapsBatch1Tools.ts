@@ -131,7 +131,7 @@ async function runBulk(ctx: TaskCommentToolCtx, mode: Mode) {
     if (TERMINAL.has(status)) { rows.push({ ...base, outcome: "already_terminal" }); continue; }
     if (mode === "complete" && t.human_approval_to_close) {
       rows.push({ ...base, outcome: "close_gated",
-        message: "human_approval_to_close=true: the operator closes it from Cockpit (task_request_close mints the card)" });
+        message: "human_approval_to_close=true: a person closes it from Cockpit (task_request_close mints the card)" });
       continue;
     }
     if (dryRun) { rows.push({ ...base, outcome: mode === "cancel" ? "would_cancel" : "would_complete" }); continue; }
